@@ -1,0 +1,319 @@
+{% extends 'base/base.html' %}
+
+{% block title %}User Details - Wellspring Clinic{% endblock %}
+{% block page_title %}User Details{% endblock %}
+{% block page_subtitle %}View user information and activity{% endblock %}
+
+{% block content %}
+<div x-data="userDetail('{{ user_id }}')" x-init="loadUser()">
+    <!-- Back Button -->
+    <div class="mb-6">
+        <a href="{% url 'user_list' %}" class="text-blue-600 hover:text-blue-800">
+            <i class="fas fa-arrow-left"></i> Back to User List
+        </a>
+    </div>
+
+    <!-- Loading State -->
+    <div x-show="loading" class="bg-white rounded-lg shadow-sm p-12 text-center">
+        <i class="fas fa-spinner fa-spin text-4xl text-gray-400 mb-4"></i>
+        <p class="text-gray-600">Loading user details...</p>
+    </div>
+
+    <!-- User Details -->
+    <div x-show="!loading && user" class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Left Column - User Info -->
+        <div class="lg:col-span-1 space-y-6">
+            <!-- Profile Card -->
+            <div class="bg-white rounded-lg shadow-sm p-6">
+                <div class="text-center mb-6">
+                    <div class="w-24 h-24 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                        <i class="fas fa-user text-blue-600 text-4xl"></i>
+                    </div>
+                    <h2 class="text-xl font-semibold text-gray-900" x-text="user.full_name"></h2>
+                    <p class="text-gray-600" x-text="'@' + user.username"></p>
+                    <span class="inline-block px-3 py-1 mt-2 text-sm font-semibold rounded-full"
+                          :class="user.is_active ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'"
+                          x-text="user.is_active ? 'Active' : 'Inactive'">
+                    </span>
+                </div>
+
+                <div class="space-y-3 text-sm">
+                    <div class="flex items-start gap-3">
+                        <i class="fas fa-envelope text-gray-400 mt-1"></i>
+                        <div>
+                            <p class="text-gray-500">Email</p>
+                            <p class="font-medium" x-text="user.email"></p>
+                        </div>
+                    </div>
+                    <div class="flex items-start gap-3" x-show="user.phone">
+                        <i class="fas fa-phone text-gray-400 mt-1"></i>
+                        <div>
+                            <p class="text-gray-500">Phone</p>
+                            <p class="font-medium" x-text="user.phone"></p>
+                        </div>
+                    </div>
+                    <div class="flex items-start gap-3">
+                        <i class="fas fa-user-tag text-gray-400 mt-1"></i>
+                        <div>
+                            <p class="text-gray-500">Role</p>
+                            <span class="inline-block px-2 py-1 text-xs font-semibold rounded-full"
+                                  :class="{
+                                      'bg-purple-100 text-purple-800': user.role === 'admin',
+                                      'bg-blue-100 text-blue-800': user.role === 'doctor',
+                                      'bg-green-100 text-green-800': user.role === 'nurse',
+                                      'bg-yellow-100 text-yellow-800': user.role === 'receptionist',
+                                      'bg-orange-100 text-orange-800': user.role === 'pharmacist'
+                                  }"
+                                  x-text="user.role.charAt(0).toUpperCase() + user.role.slice(1)">
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-6 pt-6 border-t space-y-2">
+                    <a :href="`/management/users/${user.user_id}/edit/`"
+                       class="block w-full px-4 py-2 bg-blue-600 text-white text-center rounded-lg hover:bg-blue-700 transition-colors">
+                        <i class="fas fa-edit"></i> Edit User
+                    </a>
+                    <button @click="toggleStatus()"
+                            :class="user.is_active ? 'bg-red-600 hover:bg-red-700' : 'bg-green-600 hover:bg-green-700'"
+                            class="block w-full px-4 py-2 text-white text-center rounded-lg transition-colors">
+                        <i :class="user.is_active ? 'fas fa-ban' : 'fas fa-check-circle'"></i>
+                        <span x-text="user.is_active ? 'Deactivate User' : 'Activate User'"></span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Account Info -->
+            <div class="bg-white rounded-lg shadow-sm p-6">
+                <h3 class="text-lg font-semibold text-gray-800 mb-4">
+                    <i class="fas fa-info-circle text-blue-600"></i> Account Information
+                </h3>
+                <div class="space-y-3 text-sm">
+                    <div>
+                        <p class="text-gray-500">Created</p>
+                        <p class="font-medium" x-text="formatDate(user.created_at)"></p>
+                    </div>
+                    <div>
+                        <p class="text-gray-500">Last Login</p>
+                        <p class="font-medium" x-text="formatDate(user.last_login)"></p>
+                    </div>
+                    <div x-show="user.two_factor_enabled">
+                        <p class="text-gray-500">Two-Factor Auth</p>
+                        <span class="inline-block px-2 py-1 text-xs font-semibold bg-green-100 text-green-800 rounded-full">
+                            <i class="fas fa-shield-alt"></i> Enabled
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Column - Activity & Permissions -->
+        <div class="lg:col-span-2 space-y-6">
+            <!-- Permissions -->
+            <div class="bg-white rounded-lg shadow-sm p-6">
+                <h3 class="text-lg font-semibold text-gray-800 mb-4">
+                    <i class="fas fa-key text-purple-600"></i> Permissions
+                </h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="p-4 border rounded-lg">
+                        <h4 class="font-semibold text-gray-700 mb-2">Patient Records</h4>
+                        <ul class="text-sm space-y-1">
+                            <li :class="canViewPatientRecords() ? 'text-green-600' : 'text-gray-400'">
+                                <i :class="canViewPatientRecords() ? 'fas fa-check' : 'fas fa-times'"></i>
+                                View Records
+                            </li>
+                            <li :class="canEditPatientRecords() ? 'text-green-600' : 'text-gray-400'">
+                                <i :class="canEditPatientRecords() ? 'fas fa-check' : 'fas fa-times'"></i>
+                                Edit Records
+                            </li>
+                        </ul>
+                    </div>
+
+                    <div class="p-4 border rounded-lg">
+                        <h4 class="font-semibold text-gray-700 mb-2">Medications</h4>
+                        <ul class="text-sm space-y-1">
+                            <li :class="canPrescribe() ? 'text-green-600' : 'text-gray-400'">
+                                <i :class="canPrescribe() ? 'fas fa-check' : 'fas fa-times'"></i>
+                                Prescribe
+                            </li>
+                            <li :class="canDispense() ? 'text-green-600' : 'text-gray-400'">
+                                <i :class="canDispense() ? 'fas fa-check' : 'fas fa-times'"></i>
+                                Dispense
+                            </li>
+                        </ul>
+                    </div>
+
+                    <div class="p-4 border rounded-lg">
+                        <h4 class="font-semibold text-gray-700 mb-2">Billing</h4>
+                        <ul class="text-sm space-y-1">
+                            <li :class="canManageBilling() ? 'text-green-600' : 'text-gray-400'">
+                                <i :class="canManageBilling() ? 'fas fa-check' : 'fas fa-times'"></i>
+                                Manage Billing
+                            </li>
+                        </ul>
+                    </div>
+
+                    <div class="p-4 border rounded-lg">
+                        <h4 class="font-semibold text-gray-700 mb-2">Inventory</h4>
+                        <ul class="text-sm space-y-1">
+                            <li :class="canManageInventory() ? 'text-green-600' : 'text-gray-400'">
+                                <i :class="canManageInventory() ? 'fas fa-check' : 'fas fa-times'"></i>
+                                Manage Inventory
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Recent Activity -->
+            <div class="bg-white rounded-lg shadow-sm p-6">
+                <h3 class="text-lg font-semibold text-gray-800 mb-4">
+                    <i class="fas fa-history text-indigo-600"></i> Recent Login History
+                </h3>
+                <div x-show="loadingHistory" class="text-center py-8">
+                    <i class="fas fa-spinner fa-spin text-gray-400"></i>
+                </div>
+                <div x-show="!loadingHistory && loginHistory.length > 0" class="space-y-3">
+                    <template x-for="record in loginHistory" :key="record.login_id">
+                        <div class="flex items-center justify-between p-3 border rounded-lg hover:bg-gray-50">
+                            <div class="flex items-center gap-3">
+                                <i :class="record.success ? 'fas fa-sign-in-alt text-green-600' : 'fas fa-times-circle text-red-600'"></i>
+                                <div>
+                                    <p class="text-sm font-medium" x-text="formatDate(record.login_time)"></p>
+                                    <p class="text-xs text-gray-500" x-text="record.ip_address"></p>
+                                    <p class="text-xs text-gray-400" x-text="record.user_agent.substring(0, 50) + '...'"></p>
+                                </div>
+                            </div>
+                            <span class="px-2 py-1 text-xs font-semibold rounded-full"
+                                  :class="record.success ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'"
+                                  x-text="record.success ? 'Success' : 'Failed'">
+                            </span>
+                        </div>
+                    </template>
+                </div>
+                <div x-show="!loadingHistory && loginHistory.length === 0" class="text-center py-8 text-gray-500">
+                    No login history available
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function userDetail(userId) {
+    return {
+        userId: userId,
+        user: null,
+        loginHistory: [],
+        loading: false,
+        loadingHistory: false,
+
+        async loadUser() {
+            this.loading = true;
+            try {
+                const response = await fetch(`/api/accounts/users/${this.userId}/`);
+                if (response.ok) {
+                    this.user = await response.json();
+                    await this.loadLoginHistory();
+                } else {
+                    alert('Failed to load user details');
+                }
+            } catch (error) {
+                console.error('Error loading user:', error);
+                alert('An error occurred');
+            } finally {
+                this.loading = false;
+            }
+        },
+
+        async loadLoginHistory() {
+            this.loadingHistory = true;
+            try {
+                const response = await fetch(`/api/accounts/login-history/?user=${this.userId}`);
+                if (response.ok) {
+                    const data = await response.json();
+                    this.loginHistory = data.slice(0, 10); // Show last 10 logins
+                }
+            } catch (error) {
+                console.error('Error loading login history:', error);
+            } finally {
+                this.loadingHistory = false;
+            }
+        },
+
+        async toggleStatus() {
+            if (!confirm(`Are you sure you want to ${this.user.is_active ? 'deactivate' : 'activate'} this user?`)) {
+                return;
+            }
+
+            try {
+                const response = await fetch(`/api/accounts/users/${this.userId}/`, {
+                    method: 'PATCH',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': this.getCookie('csrftoken')
+                    },
+                    body: JSON.stringify({ is_active: !this.user.is_active })
+                });
+
+                if (response.ok) {
+                    await this.loadUser();
+                    alert(`User ${this.user.is_active ? 'activated' : 'deactivated'} successfully`);
+                } else {
+                    alert('Failed to update user status');
+                }
+            } catch (error) {
+                console.error('Error updating user:', error);
+                alert('An error occurred');
+            }
+        },
+
+        canViewPatientRecords() {
+            return ['admin', 'doctor', 'nurse', 'pharmacist'].includes(this.user.role);
+        },
+
+        canEditPatientRecords() {
+            return ['admin', 'doctor', 'nurse'].includes(this.user.role);
+        },
+
+        canPrescribe() {
+            return ['admin', 'doctor'].includes(this.user.role);
+        },
+
+        canDispense() {
+            return ['admin', 'pharmacist'].includes(this.user.role);
+        },
+
+        canManageBilling() {
+            return ['admin', 'receptionist'].includes(this.user.role);
+        },
+
+        canManageInventory() {
+            return ['admin', 'pharmacist'].includes(this.user.role);
+        },
+
+        formatDate(dateString) {
+            if (!dateString) return 'Never';
+            const date = new Date(dateString);
+            return date.toLocaleDateString() + ' ' + date.toLocaleTimeString();
+        },
+
+        getCookie(name) {
+            let cookieValue = null;
+            if (document.cookie && document.cookie !== '') {
+                const cookies = document.cookie.split(';');
+                for (let i = 0; i < cookies.length; i++) {
+                    const cookie = cookies[i].trim();
+                    if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                        cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                        break;
+                    }
+                }
+            }
+            return cookieValue;
+        }
+    }
+}
+</script>
+{% endblock %}

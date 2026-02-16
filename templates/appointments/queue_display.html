@@ -1,0 +1,323 @@
+{% extends 'base/base.html' %}
+
+{% block title %}Queue Display - Wellspring Clinic{% endblock %}
+{% block page_title %}Patient Queue{% endblock %}
+{% block page_subtitle %}Real-time queue management{% endblock %}
+
+{% block content %}
+<div x-data="queueDisplay()" x-init="loadQueue()">
+    <!-- Queue Stats -->
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+        <div class="bg-white rounded-lg shadow-sm p-4 border-l-4 border-yellow-500">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-sm text-gray-600">Waiting</p>
+                    <p class="text-3xl font-bold text-gray-800" x-text="stats.waiting || '0'">0</p>
+                </div>
+                <i class="fas fa-users text-3xl text-yellow-500"></i>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-lg shadow-sm p-4 border-l-4 border-blue-500">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-sm text-gray-600">In Consultation</p>
+                    <p class="text-3xl font-bold text-gray-800" x-text="stats.in_consultation || '0'">0</p>
+                </div>
+                <i class="fas fa-user-md text-3xl text-blue-500"></i>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-lg shadow-sm p-4 border-l-4 border-green-500">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-sm text-gray-600">Completed Today</p>
+                    <p class="text-3xl font-bold text-gray-800" x-text="stats.completed || '0'">0</p>
+                </div>
+                <i class="fas fa-check-circle text-3xl text-green-500"></i>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-lg shadow-sm p-4 border-l-4 border-orange-500">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-sm text-gray-600">Avg Wait Time</p>
+                    <p class="text-3xl font-bold text-gray-800" x-text="stats.avg_wait_time || '0'">0</p>
+                </div>
+                <i class="fas fa-clock text-3xl text-orange-500"></i>
+            </div>
+        </div>
+    </div>
+
+    <!-- Display Mode Toggle -->
+    <div class="bg-white rounded-lg shadow-sm p-4 mb-6 flex items-center justify-between">
+        <div class="flex items-center gap-4">
+            <button @click="displayMode = 'normal'"
+                    :class="displayMode === 'normal' ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-700'"
+                    class="px-4 py-2 rounded-lg transition-colors">
+                <i class="fas fa-list mr-2"></i>Normal View
+            </button>
+            <button @click="displayMode = 'tv'"
+                    :class="displayMode === 'tv' ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-700'"
+                    class="px-4 py-2 rounded-lg transition-colors">
+                <i class="fas fa-tv mr-2"></i>TV Display
+            </button>
+        </div>
+
+        <div class="flex items-center gap-3">
+            <span class="text-sm text-gray-600">
+                Auto-refresh: <span class="font-semibold" x-text="refreshInterval / 1000 + 's'"></span>
+            </span>
+            <button @click="loadQueue()" class="p-2 bg-blue-100 text-blue-600 rounded-lg hover:bg-blue-200 transition-colors">
+                <i class="fas fa-sync-alt" :class="loading ? 'fa-spin' : ''"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- Normal View -->
+    <div x-show="displayMode === 'normal'" class="bg-white rounded-lg shadow-sm overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="min-w-full divide-y divide-gray-200">
+                <thead class="bg-gray-50">
+                    <tr>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Queue #</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Patient</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Service</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Priority</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Wait Time</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                    </tr>
+                </thead>
+                <tbody class="bg-white divide-y divide-gray-200">
+                    <template x-if="loading && queue.length === 0">
+                        <tr>
+                            <td colspan="7" class="px-6 py-8 text-center">
+                                <i class="fas fa-spinner fa-spin text-3xl text-gray-400 mb-2"></i>
+                                <p class="text-gray-500">Loading queue...</p>
+                            </td>
+                        </tr>
+                    </template>
+
+                    <template x-if="!loading && queue.length === 0">
+                        <tr>
+                            <td colspan="7" class="px-6 py-8 text-center">
+                                <i class="fas fa-check-circle text-4xl text-gray-300 mb-2"></i>
+                                <p class="text-gray-500">No patients in queue</p>
+                            </td>
+                        </tr>
+                    </template>
+
+                    <template x-for="item in queue" :key="item.queue_id">
+                        <tr class="hover:bg-gray-50" :class="item.status === 'in_consultation' ? 'bg-blue-50' : ''">
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <div class="w-10 h-10 bg-yellow-100 rounded-full flex items-center justify-center">
+                                    <span class="font-bold text-yellow-800" x-text="item.queue_number"></span>
+                                </div>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <div>
+                                    <div class="text-sm font-medium text-gray-900" x-text="item.patient_name"></div>
+                                    <div class="text-sm text-gray-500" x-text="item.patient_number"></div>
+                                </div>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900" x-text="item.service_type"></td>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <span class="px-2 py-1 text-xs font-semibold rounded-full"
+                                      :class="item.priority === 'urgent' ? 'bg-red-100 text-red-800' : 'bg-yellow-100 text-yellow-800'"
+                                      x-text="item.priority"></span>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900" x-text="item.wait_time"></td>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <span class="px-2 py-1 text-xs font-semibold rounded-full"
+                                      :class="{
+                                          'bg-yellow-100 text-yellow-800': item.status === 'waiting',
+                                          'bg-blue-100 text-blue-800': item.status === 'in_consultation',
+                                          'bg-green-100 text-green-800': item.status === 'completed'
+                                      }"
+                                      x-text="item.status"></span>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                                <div class="flex gap-2">
+                                    <button @click="callNext(item.queue_id)" x-show="item.status === 'waiting'"
+                                            class="text-blue-600 hover:text-blue-900">
+                                        <i class="fas fa-bell"></i> Call
+                                    </button>
+                                    <button @click="markComplete(item.queue_id)" x-show="item.status === 'in_consultation'"
+                                            class="text-green-600 hover:text-green-900">
+                                        <i class="fas fa-check"></i> Complete
+                                    </button>
+                                    <button @click="cancelQueue(item.queue_id)" x-show="item.status === 'waiting'"
+                                            class="text-red-600 hover:text-red-900">
+                                        <i class="fas fa-times"></i> Cancel
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                    </template>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- TV Display Mode -->
+    <div x-show="displayMode === 'tv'" class="bg-white rounded-lg shadow-sm p-8">
+        <template x-if="queue.length === 0">
+            <div class="text-center py-12">
+                <i class="fas fa-check-circle text-8xl text-gray-300 mb-4"></i>
+                <p class="text-3xl text-gray-500">No patients in queue</p>
+            </div>
+        </template>
+
+        <template x-if="queue.length > 0">
+            <div>
+                <!-- Now Serving -->
+                <div class="text-center mb-12">
+                    <h3 class="text-3xl font-semibold text-gray-700 mb-6">Now Serving</h3>
+                    <template x-for="item in queue.filter(q => q.status === 'in_consultation')" :key="item.queue_id">
+                        <div class="bg-blue-600 text-white p-12 rounded-2xl mb-4">
+                            <div class="text-8xl font-bold mb-4" x-text="item.queue_number"></div>
+                            <div class="text-3xl" x-text="item.service_type"></div>
+                        </div>
+                    </template>
+                    <template x-if="queue.filter(q => q.status === 'in_consultation').length === 0">
+                        <div class="bg-gray-100 text-gray-500 p-12 rounded-2xl">
+                            <div class="text-6xl">---</div>
+                        </div>
+                    </template>
+                </div>
+
+                <!-- Waiting Queue -->
+                <div>
+                    <h3 class="text-2xl font-semibold text-gray-700 mb-6 text-center">Waiting</h3>
+                    <div class="grid grid-cols-4 gap-6">
+                        <template x-for="item in queue.filter(q => q.status === 'waiting').slice(0, 8)" :key="item.queue_id">
+                            <div class="bg-yellow-50 border-2 border-yellow-200 p-6 rounded-xl text-center">
+                                <div class="text-5xl font-bold text-yellow-800 mb-2" x-text="item.queue_number"></div>
+                                <div class="text-sm text-gray-600" x-text="item.service_type"></div>
+                                <div x-show="item.priority === 'urgent'" class="mt-2">
+                                    <span class="px-3 py-1 bg-red-100 text-red-800 rounded-full text-xs font-semibold">
+                                        <i class="fas fa-exclamation-triangle mr-1"></i>Urgent
+                                    </span>
+                                </div>
+                            </div>
+                        </template>
+                    </div>
+                </div>
+            </div>
+        </template>
+    </div>
+</div>
+
+<script>
+function queueDisplay() {
+    return {
+        queue: [],
+        stats: {},
+        loading: false,
+        displayMode: 'normal',
+        refreshInterval: 15000, // 15 seconds
+        intervalId: null,
+
+        async loadQueue() {
+            this.loading = true;
+            try {
+                // Load current queue
+                const queueResponse = await fetch('/api/appointments/queue/current/');
+                if (queueResponse.ok) {
+                    this.queue = await queueResponse.json();
+                }
+
+                // Load stats
+                const statsResponse = await fetch('/api/appointments/queue/today_stats/');
+                if (statsResponse.ok) {
+                    this.stats = await statsResponse.json();
+                }
+            } catch (error) {
+                console.error('Error loading queue:', error);
+            } finally {
+                this.loading = false;
+            }
+        },
+
+        async callNext(queueId) {
+            try {
+                const response = await fetch(`/api/appointments/queue/${queueId}/call_next/`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': '{{ csrf_token }}'
+                    }
+                });
+
+                if (response.ok) {
+                    await this.loadQueue();
+                } else {
+                    alert('Failed to call next patient');
+                }
+            } catch (error) {
+                console.error('Error calling next:', error);
+            }
+        },
+
+        async markComplete(queueId) {
+            try {
+                const response = await fetch(`/api/appointments/queue/${queueId}/complete/`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': '{{ csrf_token }}'
+                    }
+                });
+
+                if (response.ok) {
+                    await this.loadQueue();
+                } else {
+                    alert('Failed to mark complete');
+                }
+            } catch (error) {
+                console.error('Error marking complete:', error);
+            }
+        },
+
+        async cancelQueue(queueId) {
+            if (!confirm('Are you sure you want to cancel this queue entry?')) {
+                return;
+            }
+
+            try {
+                const response = await fetch(`/api/appointments/queue/${queueId}/cancel/`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': '{{ csrf_token }}'
+                    }
+                });
+
+                if (response.ok) {
+                    await this.loadQueue();
+                } else {
+                    alert('Failed to cancel');
+                }
+            } catch (error) {
+                console.error('Error canceling:', error);
+            }
+        },
+
+        init() {
+            // Auto-refresh
+            this.intervalId = setInterval(() => {
+                this.loadQueue();
+            }, this.refreshInterval);
+
+            // Cleanup on page unload
+            window.addEventListener('beforeunload', () => {
+                if (this.intervalId) {
+                    clearInterval(this.intervalId);
+                }
+            });
+        }
+    }
+}
+</script>
+{% endblock %}

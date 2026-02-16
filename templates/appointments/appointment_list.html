@@ -1,0 +1,434 @@
+{% extends 'base/base.html' %}
+
+{% block title %}Appointments - Wellspring Clinic{% endblock %}
+{% block page_title %}Appointments{% endblock %}
+{% block page_subtitle %}Manage patient appointments{% endblock %}
+
+{% block content %}
+<div x-data="appointmentList()" x-init="loadAppointments()">
+    <!-- Header Actions -->
+    <div class="flex flex-col gap-4 mb-6">
+        <!-- Filters Row -->
+        <div class="flex flex-col sm:flex-row gap-3 sm:items-center">
+            <!-- Date Filter -->
+            <div class="flex items-center gap-2">
+                <input type="date" x-model="filters.date" @change="loadAppointments()"
+                       class="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 text-sm w-full sm:w-auto">
+                <button @click="setToday()"
+                        class="px-3 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors text-sm whitespace-nowrap">
+                    Today
+                </button>
+            </div>
+
+            <!-- Status Filter -->
+            <select x-model="filters.status" @change="loadAppointments()"
+                    class="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 text-sm">
+                <option value="">All Status</option>
+                <option value="scheduled">Scheduled</option>
+                <option value="confirmed">Confirmed</option>
+                <option value="checked_in">Checked In</option>
+                <option value="in_progress">In Progress</option>
+                <option value="completed">Completed</option>
+                <option value="cancelled">Cancelled</option>
+            </select>
+        </div>
+
+        <!-- Action Button -->
+        <div class="flex justify-end">
+            <a href="{% url 'appointment_create' %}"
+               class="bg-blue-600 text-white px-4 sm:px-6 py-2 rounded-lg hover:bg-blue-700 transition-colors flex items-center gap-2 text-sm sm:text-base">
+                <i class="fas fa-calendar-plus"></i>
+                <span>New Appointment</span>
+            </a>
+        </div>
+    </div>
+
+    <!-- Stats -->
+    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4 mb-6">
+        <div class="bg-white rounded-lg shadow-sm p-3 sm:p-4 border-l-4 border-gray-500">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-xs sm:text-sm text-gray-600">Total</p>
+                    <p class="text-xl sm:text-2xl font-bold text-gray-800" x-text="stats.total || '0'">0</p>
+                </div>
+                <i class="fas fa-calendar text-2xl sm:text-3xl text-gray-500 hidden sm:block"></i>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-lg shadow-sm p-3 sm:p-4 border-l-4 border-yellow-500">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-xs sm:text-sm text-gray-600">Scheduled</p>
+                    <p class="text-xl sm:text-2xl font-bold text-gray-800" x-text="stats.scheduled || '0'">0</p>
+                </div>
+                <i class="fas fa-clock text-2xl sm:text-3xl text-yellow-500 hidden sm:block"></i>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-lg shadow-sm p-3 sm:p-4 border-l-4 border-blue-500">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-xs sm:text-sm text-gray-600">Checked In</p>
+                    <p class="text-xl sm:text-2xl font-bold text-gray-800" x-text="stats.checked_in || '0'">0</p>
+                </div>
+                <i class="fas fa-user-check text-2xl sm:text-3xl text-blue-500 hidden sm:block"></i>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-lg shadow-sm p-3 sm:p-4 border-l-4 border-green-500">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-xs sm:text-sm text-gray-600">Completed</p>
+                    <p class="text-xl sm:text-2xl font-bold text-gray-800" x-text="stats.completed || '0'">0</p>
+                </div>
+                <i class="fas fa-check-circle text-2xl sm:text-3xl text-green-500 hidden sm:block"></i>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-lg shadow-sm p-3 sm:p-4 border-l-4 border-red-500 col-span-2 sm:col-span-1">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-xs sm:text-sm text-gray-600">Cancelled</p>
+                    <p class="text-xl sm:text-2xl font-bold text-gray-800" x-text="stats.cancelled || '0'">0</p>
+                </div>
+                <i class="fas fa-times-circle text-2xl sm:text-3xl text-red-500 hidden sm:block"></i>
+            </div>
+        </div>
+    </div>
+
+    <!-- Appointments Table (Desktop) / Cards (Mobile) -->
+    <div class="bg-white rounded-lg shadow-sm overflow-hidden">
+        <!-- Desktop Table -->
+        <div class="hidden md:block overflow-x-auto">
+            <table class="min-w-full divide-y divide-gray-200">
+                <thead class="bg-gray-50">
+                    <tr>
+                        <th class="px-4 lg:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Time</th>
+                        <th class="px-4 lg:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Patient</th>
+                        <th class="px-4 lg:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider hidden lg:table-cell">Service Type</th>
+                        <th class="px-4 lg:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider hidden lg:table-cell">Provider</th>
+                        <th class="px-4 lg:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                        <th class="px-4 lg:px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                    </tr>
+                </thead>
+                <tbody class="bg-white divide-y divide-gray-200">
+                    <template x-if="loading">
+                        <tr>
+                            <td colspan="6" class="px-6 py-8 text-center">
+                                <i class="fas fa-spinner fa-spin text-3xl text-gray-400 mb-2"></i>
+                                <p class="text-gray-500">Loading appointments...</p>
+                            </td>
+                        </tr>
+                    </template>
+
+                    <template x-if="!loading && appointments.length === 0">
+                        <tr>
+                            <td colspan="6" class="px-6 py-8 text-center">
+                                <i class="fas fa-calendar-times text-4xl text-gray-300 mb-2"></i>
+                                <p class="text-gray-500">No appointments found</p>
+                            </td>
+                        </tr>
+                    </template>
+
+                    <template x-for="apt in appointments" :key="apt.appointment_id">
+                        <tr class="hover:bg-gray-50">
+                            <td class="px-4 lg:px-6 py-4 whitespace-nowrap">
+                                <div class="text-sm font-medium text-gray-900" x-text="apt.appointment_time"></div>
+                                <div class="text-xs text-gray-500" x-text="apt.appointment_date"></div>
+                            </td>
+                            <td class="px-4 lg:px-6 py-4 whitespace-nowrap">
+                                <div class="flex items-center">
+                                    <div class="flex-shrink-0 h-8 w-8 lg:h-10 lg:w-10 bg-blue-100 rounded-full flex items-center justify-center">
+                                        <i class="fas fa-user text-blue-600 text-sm lg:text-base"></i>
+                                    </div>
+                                    <div class="ml-3">
+                                        <div class="text-sm font-medium text-gray-900" x-text="apt.patient_name"></div>
+                                        <div class="text-xs text-gray-500" x-text="apt.patient_number"></div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="px-4 lg:px-6 py-4 whitespace-nowrap text-sm text-gray-900 hidden lg:table-cell" x-text="apt.service_type"></td>
+                            <td class="px-4 lg:px-6 py-4 whitespace-nowrap text-sm text-gray-900 hidden lg:table-cell" x-text="apt.provider_name"></td>
+                            <td class="px-4 lg:px-6 py-4 whitespace-nowrap">
+                                <span class="px-2 py-1 text-xs font-semibold rounded-full"
+                                      :class="{
+                                          'bg-gray-100 text-gray-800': apt.status === 'scheduled',
+                                          'bg-yellow-100 text-yellow-800': apt.status === 'confirmed',
+                                          'bg-blue-100 text-blue-800': apt.status === 'checked_in',
+                                          'bg-purple-100 text-purple-800': apt.status === 'in_progress',
+                                          'bg-green-100 text-green-800': apt.status === 'completed',
+                                          'bg-red-100 text-red-800': apt.status === 'cancelled'
+                                      }"
+                                      x-text="apt.status"></span>
+                            </td>
+                            <td class="px-4 lg:px-6 py-4 whitespace-nowrap text-sm font-medium">
+                                <div class="flex gap-2">
+                                    <button @click="checkIn(apt.appointment_id)" x-show="apt.status === 'scheduled' || apt.status === 'confirmed'"
+                                            class="text-blue-600 hover:text-blue-900" title="Check In">
+                                        <i class="fas fa-user-check"></i>
+                                    </button>
+                                    <button @click="startConsultation(apt.appointment_id)" x-show="apt.status === 'checked_in'"
+                                            class="text-purple-600 hover:text-purple-900" title="Start">
+                                        <i class="fas fa-play"></i>
+                                    </button>
+                                    <button @click="complete(apt.appointment_id)" x-show="apt.status === 'in_progress'"
+                                            class="text-green-600 hover:text-green-900" title="Complete">
+                                        <i class="fas fa-check"></i>
+                                    </button>
+                                    <button @click="cancelAppointment(apt.appointment_id)" x-show="apt.status !== 'completed' && apt.status !== 'cancelled'"
+                                            class="text-red-600 hover:text-red-900" title="Cancel">
+                                        <i class="fas fa-times"></i>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                    </template>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Mobile Cards -->
+        <div class="md:hidden divide-y divide-gray-200">
+            <template x-if="loading">
+                <div class="px-4 py-8 text-center">
+                    <i class="fas fa-spinner fa-spin text-3xl text-gray-400 mb-2"></i>
+                    <p class="text-gray-500">Loading appointments...</p>
+                </div>
+            </template>
+
+            <template x-if="!loading && appointments.length === 0">
+                <div class="px-4 py-8 text-center">
+                    <i class="fas fa-calendar-times text-4xl text-gray-300 mb-2"></i>
+                    <p class="text-gray-500">No appointments found</p>
+                </div>
+            </template>
+
+            <template x-for="apt in appointments" :key="apt.appointment_id">
+                <div class="p-4 hover:bg-gray-50">
+                    <div class="flex items-start justify-between mb-2">
+                        <div class="flex items-center">
+                            <div class="flex-shrink-0 h-10 w-10 bg-blue-100 rounded-full flex items-center justify-center">
+                                <i class="fas fa-user text-blue-600"></i>
+                            </div>
+                            <div class="ml-3">
+                                <p class="text-sm font-medium text-gray-900" x-text="apt.patient_name"></p>
+                                <p class="text-xs text-gray-500" x-text="apt.patient_number"></p>
+                            </div>
+                        </div>
+                        <span class="px-2 py-1 text-xs font-semibold rounded-full"
+                              :class="{
+                                  'bg-gray-100 text-gray-800': apt.status === 'scheduled',
+                                  'bg-yellow-100 text-yellow-800': apt.status === 'confirmed',
+                                  'bg-blue-100 text-blue-800': apt.status === 'checked_in',
+                                  'bg-purple-100 text-purple-800': apt.status === 'in_progress',
+                                  'bg-green-100 text-green-800': apt.status === 'completed',
+                                  'bg-red-100 text-red-800': apt.status === 'cancelled'
+                              }"
+                              x-text="apt.status"></span>
+                    </div>
+                    <div class="flex flex-wrap gap-3 text-xs text-gray-600 mb-3">
+                        <span><i class="fas fa-clock mr-1"></i><span x-text="apt.appointment_time"></span></span>
+                        <span><i class="fas fa-calendar mr-1"></i><span x-text="apt.appointment_date"></span></span>
+                        <span x-show="apt.service_type"><i class="fas fa-stethoscope mr-1"></i><span x-text="apt.service_type"></span></span>
+                    </div>
+                    <div class="flex gap-3">
+                        <button @click="checkIn(apt.appointment_id)" x-show="apt.status === 'scheduled' || apt.status === 'confirmed'"
+                                class="flex items-center gap-1 text-xs text-blue-600">
+                            <i class="fas fa-user-check"></i> Check In
+                        </button>
+                        <button @click="startConsultation(apt.appointment_id)" x-show="apt.status === 'checked_in'"
+                                class="flex items-center gap-1 text-xs text-purple-600">
+                            <i class="fas fa-play"></i> Start
+                        </button>
+                        <button @click="complete(apt.appointment_id)" x-show="apt.status === 'in_progress'"
+                                class="flex items-center gap-1 text-xs text-green-600">
+                            <i class="fas fa-check"></i> Complete
+                        </button>
+                        <button @click="cancelAppointment(apt.appointment_id)" x-show="apt.status !== 'completed' && apt.status !== 'cancelled'"
+                                class="flex items-center gap-1 text-xs text-red-600">
+                            <i class="fas fa-times"></i> Cancel
+                        </button>
+                    </div>
+                </div>
+            </template>
+        </div>
+
+        <!-- Pagination -->
+        <div class="bg-white px-4 py-3 border-t border-gray-200 sm:px-6">
+            <div class="flex items-center justify-between">
+                <div class="text-sm text-gray-700">
+                    Showing <span class="font-medium" x-text="appointments.length"></span> of
+                    <span class="font-medium" x-text="pagination.count || '0'"></span> appointments
+                </div>
+                <div class="flex gap-2">
+                    <button @click="previousPage()" :disabled="!pagination.previous"
+                            class="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed">
+                        <i class="fas fa-chevron-left"></i> Previous
+                    </button>
+                    <button @click="nextPage()" :disabled="!pagination.next"
+                            class="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed">
+                        Next <i class="fas fa-chevron-right"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function appointmentList() {
+    return {
+        appointments: [],
+        stats: {},
+        loading: false,
+        filters: {
+            date: new Date().toISOString().split('T')[0],
+            status: ''
+        },
+        pagination: {
+            count: 0,
+            next: null,
+            previous: null
+        },
+        currentPage: 1,
+
+        async loadAppointments() {
+            this.loading = true;
+            try {
+                let url = '/api/appointments/appointments/?page=' + this.currentPage;
+
+                if (this.filters.date) {
+                    url += '&appointment_date=' + this.filters.date;
+                }
+                if (this.filters.status) {
+                    url += '&status=' + this.filters.status;
+                }
+
+                const response = await fetch(url);
+                const data = await response.json();
+
+                this.appointments = data.results || data;
+                this.pagination = {
+                    count: data.count,
+                    next: data.next,
+                    previous: data.previous
+                };
+
+                // Load stats
+                const statsResponse = await fetch('/api/appointments/appointments/stats/');
+                this.stats = await statsResponse.json();
+            } catch (error) {
+                console.error('Error loading appointments:', error);
+            } finally {
+                this.loading = false;
+            }
+        },
+
+        setToday() {
+            this.filters.date = new Date().toISOString().split('T')[0];
+            this.loadAppointments();
+        },
+
+        async checkIn(appointmentId) {
+            try {
+                const response = await fetch(`/api/appointments/appointments/${appointmentId}/check_in/`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': '{{ csrf_token }}'
+                    }
+                });
+
+                if (response.ok) {
+                    await this.loadAppointments();
+                } else {
+                    alert('Failed to check in');
+                }
+            } catch (error) {
+                console.error('Error checking in:', error);
+            }
+        },
+
+        async startConsultation(appointmentId) {
+            try {
+                const response = await fetch(`/api/appointments/appointments/${appointmentId}/start/`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': '{{ csrf_token }}'
+                    }
+                });
+
+                if (response.ok) {
+                    await this.loadAppointments();
+                } else {
+                    alert('Failed to start consultation');
+                }
+            } catch (error) {
+                console.error('Error starting consultation:', error);
+            }
+        },
+
+        async complete(appointmentId) {
+            try {
+                const response = await fetch(`/api/appointments/appointments/${appointmentId}/complete/`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': '{{ csrf_token }}'
+                    }
+                });
+
+                if (response.ok) {
+                    await this.loadAppointments();
+                } else {
+                    alert('Failed to complete');
+                }
+            } catch (error) {
+                console.error('Error completing:', error);
+            }
+        },
+
+        async cancelAppointment(appointmentId) {
+            if (!confirm('Are you sure you want to cancel this appointment?')) {
+                return;
+            }
+
+            try {
+                const reason = prompt('Cancellation reason (optional):');
+                const response = await fetch(`/api/appointments/appointments/${appointmentId}/cancel/`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': '{{ csrf_token }}'
+                    },
+                    body: JSON.stringify({ reason })
+                });
+
+                if (response.ok) {
+                    await this.loadAppointments();
+                } else {
+                    alert('Failed to cancel');
+                }
+            } catch (error) {
+                console.error('Error cancelling:', error);
+            }
+        },
+
+        nextPage() {
+            if (this.pagination.next) {
+                this.currentPage++;
+                this.loadAppointments();
+            }
+        },
+
+        previousPage() {
+            if (this.pagination.previous && this.currentPage > 1) {
+                this.currentPage--;
+                this.loadAppointments();
+            }
+        }
+    }
+}
+</script>
+{% endblock %}

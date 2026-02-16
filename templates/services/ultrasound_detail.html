@@ -1,0 +1,349 @@
+{% extends 'base/base.html' %}
+
+{% block title %}Ultrasound Scan Details - Wellspring Clinic{% endblock %}
+{% block page_title %}Ultrasound Scan{% endblock %}
+{% block page_subtitle %}Scan details and report{% endblock %}
+
+{% block extra_head %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
+{% endblock %}
+
+{% block content %}
+<div x-data="scanDetail()" x-init="loadScan()">
+    <!-- Loading State -->
+    <template x-if="loading">
+        <div class="flex justify-center items-center py-12">
+            <i class="fas fa-spinner fa-spin text-4xl text-purple-600"></i>
+        </div>
+    </template>
+
+    <!-- Scan Details -->
+    <template x-if="!loading && scan">
+        <div>
+            <!-- Header with Actions -->
+            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
+                <div>
+                    <span class="px-3 py-1 text-sm font-semibold rounded-full bg-purple-100 text-purple-800"
+                          x-text="scan.scan_type_display"></span>
+                    <span x-show="scan.scan_type === 'obstetric' && scan.gestational_age_weeks"
+                          class="px-3 py-1 text-sm font-semibold rounded-full bg-pink-100 text-pink-800 ml-2"
+                          x-text="`${scan.gestational_age_weeks}w ${scan.gestational_age_days || 0}d`"></span>
+                </div>
+                <div class="flex gap-2">
+                    <button @click="printReport()"
+                            class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors flex items-center gap-2">
+                        <i class="fas fa-print"></i>
+                        Print Report
+                    </button>
+                    <button @click="downloadReportPDF()"
+                            class="bg-purple-600 text-white px-4 py-2 rounded-lg hover:bg-purple-700 transition-colors flex items-center gap-2">
+                        <i class="fas fa-file-pdf"></i>
+                        Download PDF
+                    </button>
+                    <a href="/services/ultrasound/" 
+                       class="bg-gray-500 text-white px-4 py-2 rounded-lg hover:bg-gray-600 transition-colors flex items-center gap-2">
+                        <i class="fas fa-arrow-left"></i>
+                        Back to List
+                    </a>
+                </div>
+            </div>
+
+            <!-- Two Column Layout -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- Left Column - Patient & Scan Info -->
+                <div class="lg:col-span-1 space-y-6">
+                    <!-- Patient Info Card -->
+                    <div class="bg-white rounded-lg shadow-sm p-6">
+                        <h3 class="text-lg font-semibold text-gray-800 mb-4 flex items-center gap-2">
+                            <i class="fas fa-user text-purple-600"></i>
+                            Patient Information
+                        </h3>
+                        <div class="space-y-3">
+                            <div>
+                                <p class="text-sm text-gray-500">Full Name</p>
+                                <p class="font-medium text-gray-900" x-text="scan.patient_name"></p>
+                            </div>
+                            <div>
+                                <p class="text-sm text-gray-500">Patient Number</p>
+                                <p class="font-medium text-gray-900" x-text="scan.patient_number"></p>
+                            </div>
+                            <div>
+                                <p class="text-sm text-gray-500">Date of Birth</p>
+                                <p class="font-medium text-gray-900" x-text="scan.patient_dob || 'N/A'"></p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Scan Info Card -->
+                    <div class="bg-white rounded-lg shadow-sm p-6">
+                        <h3 class="text-lg font-semibold text-gray-800 mb-4 flex items-center gap-2">
+                            <i class="fas fa-wave-square text-purple-600"></i>
+                            Scan Details
+                        </h3>
+                        <div class="space-y-3">
+                            <div>
+                                <p class="text-sm text-gray-500">Scan Type</p>
+                                <p class="font-medium text-gray-900" x-text="scan.scan_type_display"></p>
+                            </div>
+                            <div>
+                                <p class="text-sm text-gray-500">Scan Date</p>
+                                <p class="font-medium text-gray-900" x-text="scan.scan_date"></p>
+                            </div>
+                            <div>
+                                <p class="text-sm text-gray-500">Performed By</p>
+                                <p class="font-medium text-gray-900" x-text="scan.performed_by_name || 'N/A'"></p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Obstetric Info (if applicable) -->
+                    <div x-show="scan.scan_type === 'obstetric'" class="bg-pink-50 rounded-lg shadow-sm p-6">
+                        <h3 class="text-lg font-semibold text-pink-800 mb-4 flex items-center gap-2">
+                            <i class="fas fa-baby text-pink-600"></i>
+                            Pregnancy Information
+                        </h3>
+                        <div class="space-y-3">
+                            <div>
+                                <p class="text-sm text-pink-600">Gestational Age</p>
+                                <p class="text-2xl font-bold text-pink-800">
+                                    <span x-text="scan.gestational_age_weeks || '?'"></span> weeks
+                                    <span x-text="scan.gestational_age_days || 0"></span> days
+                                </p>
+                            </div>
+                            <div class="bg-white rounded-lg p-3">
+                                <p class="text-sm text-gray-500">Estimated Due Date</p>
+                                <p class="font-medium text-gray-900" x-text="scan.edd || 'Calculate based on LMP'"></p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Column - Clinical Details -->
+                <div class="lg:col-span-2 space-y-6">
+                    <!-- Indication -->
+                    <div class="bg-white rounded-lg shadow-sm p-6">
+                        <h3 class="text-lg font-semibold text-gray-800 mb-4 flex items-center gap-2">
+                            <i class="fas fa-clipboard text-blue-600"></i>
+                            Indication
+                        </h3>
+                        <p class="text-gray-700 whitespace-pre-wrap" x-text="scan.indication || 'Not specified'"></p>
+                    </div>
+
+                    <!-- Findings -->
+                    <div class="bg-white rounded-lg shadow-sm p-6">
+                        <h3 class="text-lg font-semibold text-gray-800 mb-4 flex items-center gap-2">
+                            <i class="fas fa-search text-green-600"></i>
+                            Ultrasound Findings
+                        </h3>
+                        <div class="bg-gray-50 rounded-lg p-4">
+                            <p class="text-gray-700 whitespace-pre-wrap" x-text="scan.findings || 'No findings recorded'"></p>
+                        </div>
+                    </div>
+
+                    <!-- Impression -->
+                    <div class="bg-white rounded-lg shadow-sm p-6">
+                        <h3 class="text-lg font-semibold text-gray-800 mb-4 flex items-center gap-2">
+                            <i class="fas fa-diagnoses text-purple-600"></i>
+                            Impression / Conclusion
+                        </h3>
+                        <div class="bg-purple-50 rounded-lg p-4 border-l-4 border-purple-500">
+                            <p class="text-gray-800 whitespace-pre-wrap font-medium" x-text="scan.impression || 'No impression recorded'"></p>
+                        </div>
+                    </div>
+
+                    <!-- Images Gallery -->
+                    <div x-show="scan.images && scan.images.length > 0" class="bg-white rounded-lg shadow-sm p-6">
+                        <h3 class="text-lg font-semibold text-gray-800 mb-4 flex items-center gap-2">
+                            <i class="fas fa-images text-orange-600"></i>
+                            Scan Images
+                        </h3>
+                        <div class="grid grid-cols-2 md:grid-cols-3 gap-4">
+                            <template x-for="(image, index) in scan.images" :key="index">
+                                <div class="relative group">
+                                    <img :src="'/media/' + image" 
+                                         class="w-full h-32 object-cover rounded-lg border border-gray-200 cursor-pointer hover:opacity-75"
+                                         @click="openImage('/media/' + image)">
+                                    <div class="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                                        <i class="fas fa-expand text-white text-2xl"></i>
+                                    </div>
+                                </div>
+                            </template>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </template>
+
+    <!-- Error State -->
+    <template x-if="!loading && error">
+        <div class="text-center py-12">
+            <i class="fas fa-exclamation-circle text-4xl text-red-400 mb-4"></i>
+            <p class="text-gray-600" x-text="error"></p>
+            <a href="/services/ultrasound/" class="mt-4 inline-block text-purple-600 hover:text-purple-800">
+                <i class="fas fa-arrow-left mr-1"></i> Back to List
+            </a>
+        </div>
+    </template>
+</div>
+
+<script>
+function scanDetail() {
+    return {
+        scan: null,
+        loading: true,
+        error: null,
+        scanId: '{{ scan_id }}',
+
+        async loadScan() {
+            try {
+                const response = await fetch(`/api/services/ultrasound/${this.scanId}/`);
+                if (!response.ok) {
+                    throw new Error('Failed to load ultrasound scan details');
+                }
+                this.scan = await response.json();
+            } catch (error) {
+                console.error('Error loading scan:', error);
+                this.error = error.message;
+            } finally {
+                this.loading = false;
+            }
+        },
+
+        printReport() {
+            window.open(`/api/services/ultrasound/${this.scanId}/print/`, '_blank');
+        },
+
+        openImage(url) {
+            window.open(url, '_blank');
+        },
+
+        downloadReportPDF() {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            
+            // Clinic letterhead
+            doc.setFontSize(20);
+            doc.setTextColor(102, 51, 153);
+            doc.text('WELLSPRING CLINIC', 105, 20, { align: 'center' });
+            
+            doc.setFontSize(10);
+            doc.setTextColor(100);
+            doc.text('Medical Excellence & Compassionate Care', 105, 27, { align: 'center' });
+            doc.text('Tel: +xxx-xxx-xxxx | Email: info@wellspringclinic.com', 105, 33, { align: 'center' });
+            
+            // Line
+            doc.setDrawColor(102, 51, 153);
+            doc.setLineWidth(0.5);
+            doc.line(20, 38, 190, 38);
+            
+            // Report Title
+            doc.setFontSize(16);
+            doc.setTextColor(0, 0, 0);
+            doc.text('ULTRASOUND SCAN REPORT', 105, 50, { align: 'center' });
+            
+            // Scan type subtitle
+            doc.setFontSize(12);
+            doc.setTextColor(102, 51, 153);
+            doc.text(this.scan.scan_type_display, 105, 57, { align: 'center' });
+            
+            let y = 70;
+            const lineHeight = 7;
+            
+            // Patient Information
+            doc.setFontSize(12);
+            doc.setFont(undefined, 'bold');
+            doc.setTextColor(0, 0, 0);
+            doc.text('PATIENT INFORMATION', 20, y);
+            y += lineHeight;
+            doc.setFont(undefined, 'normal');
+            doc.setFontSize(10);
+            
+            doc.text(`Name: ${this.scan.patient_name}`, 20, y);
+            y += lineHeight;
+            doc.text(`Patient ID: ${this.scan.patient_number}`, 20, y);
+            doc.text(`Date: ${this.scan.scan_date}`, 120, y);
+            y += lineHeight;
+            if (this.scan.patient_dob) {
+                doc.text(`DOB: ${this.scan.patient_dob}`, 20, y);
+            }
+            y += lineHeight * 2;
+            
+            // Obstetric details if applicable
+            if (this.scan.scan_type === 'obstetric' && this.scan.gestational_age_weeks) {
+                doc.setFont(undefined, 'bold');
+                doc.setFontSize(12);
+                doc.text('GESTATIONAL AGE', 20, y);
+                y += lineHeight;
+                doc.setFont(undefined, 'normal');
+                doc.setFontSize(10);
+                doc.text(`${this.scan.gestational_age_weeks} weeks ${this.scan.gestational_age_days || 0} days`, 20, y);
+                y += lineHeight * 2;
+            }
+            
+            // Indication
+            doc.setFont(undefined, 'bold');
+            doc.setFontSize(12);
+            doc.text('INDICATION', 20, y);
+            y += lineHeight;
+            doc.setFont(undefined, 'normal');
+            doc.setFontSize(10);
+            
+            const indication = this.scan.indication || 'Not specified';
+            const indicationLines = doc.splitTextToSize(indication, 170);
+            doc.text(indicationLines, 20, y);
+            y += indicationLines.length * 5 + lineHeight;
+            
+            // Findings
+            doc.setFont(undefined, 'bold');
+            doc.setFontSize(12);
+            doc.text('FINDINGS', 20, y);
+            y += lineHeight;
+            doc.setFont(undefined, 'normal');
+            doc.setFontSize(10);
+            
+            const findings = this.scan.findings || 'No findings recorded';
+            const findingsLines = doc.splitTextToSize(findings, 170);
+            doc.text(findingsLines, 20, y);
+            y += findingsLines.length * 5 + lineHeight;
+            
+            // Check if we need a new page
+            if (y > 220) {
+                doc.addPage();
+                y = 20;
+            }
+            
+            // Impression
+            doc.setFont(undefined, 'bold');
+            doc.setFontSize(12);
+            doc.text('IMPRESSION', 20, y);
+            y += lineHeight;
+            doc.setFont(undefined, 'normal');
+            doc.setFontSize(10);
+            
+            const impression = this.scan.impression || 'No impression recorded';
+            const impressionLines = doc.splitTextToSize(impression, 170);
+            doc.text(impressionLines, 20, y);
+            y += impressionLines.length * 5 + lineHeight * 3;
+            
+            // Signature
+            doc.line(20, y, 80, y);
+            y += 5;
+            doc.text(`Sonographer: ${this.scan.performed_by_name || 'N/A'}`, 20, y);
+            y += lineHeight;
+            doc.text(`Date: ${this.scan.scan_date}`, 20, y);
+            
+            // Footer
+            doc.setFontSize(8);
+            doc.setTextColor(100);
+            doc.text('This report should be correlated with clinical findings.', 105, 280, { align: 'center' });
+            doc.text(`Report generated on: ${new Date().toLocaleDateString()}`, 105, 285, { align: 'center' });
+            
+            // Save PDF
+            doc.save(`Ultrasound_Report_${this.scan.patient_number}_${this.scan.scan_date}.pdf`);
+        }
+    }
+}
+</script>
+{% endblock %}

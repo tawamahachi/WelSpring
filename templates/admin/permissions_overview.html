@@ -1,0 +1,303 @@
+{% extends 'base/base.html' %}
+
+{% block title %}Permissions Overview - Wellspring Clinic{% endblock %}
+{% block page_title %}Permissions & Roles{% endblock %}
+{% block page_subtitle %}System access control and role management{% endblock %}
+
+{% block content %}
+<div x-data="permissionsOverview()">
+    <!-- Action Buttons -->
+    <div class="mb-6 flex justify-end">
+        <a href="{% url 'permissions_editor' %}"
+           class="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors">
+            <i class="fas fa-edit"></i> Edit Permissions
+        </a>
+    </div>
+
+    <!-- Role Summary -->
+    <div class="grid grid-cols-1 md:grid-cols-5 gap-4 mb-6">
+        <div class="bg-white rounded-lg shadow-sm p-6 border-l-4 border-purple-500">
+            <div class="flex items-center gap-3 mb-2">
+                <i class="fas fa-user-shield text-purple-600 text-2xl"></i>
+                <h3 class="text-lg font-semibold text-gray-800">Administrator</h3>
+            </div>
+            <p class="text-sm text-gray-600">Full system access</p>
+        </div>
+
+        <div class="bg-white rounded-lg shadow-sm p-6 border-l-4 border-blue-500">
+            <div class="flex items-center gap-3 mb-2">
+                <i class="fas fa-user-md text-blue-600 text-2xl"></i>
+                <h3 class="text-lg font-semibold text-gray-800">Doctor</h3>
+            </div>
+            <p class="text-sm text-gray-600">Medical care provider</p>
+        </div>
+
+        <div class="bg-white rounded-lg shadow-sm p-6 border-l-4 border-green-500">
+            <div class="flex items-center gap-3 mb-2">
+                <i class="fas fa-user-nurse text-green-600 text-2xl"></i>
+                <h3 class="text-lg font-semibold text-gray-800">Nurse</h3>
+            </div>
+            <p class="text-sm text-gray-600">Patient care support</p>
+        </div>
+
+        <div class="bg-white rounded-lg shadow-sm p-6 border-l-4 border-yellow-500">
+            <div class="flex items-center gap-3 mb-2">
+                <i class="fas fa-user-tie text-yellow-600 text-2xl"></i>
+                <h3 class="text-lg font-semibold text-gray-800">Receptionist</h3>
+            </div>
+            <p class="text-sm text-gray-600">Front desk operations</p>
+        </div>
+
+        <div class="bg-white rounded-lg shadow-sm p-6 border-l-4 border-orange-500">
+            <div class="flex items-center gap-3 mb-2">
+                <i class="fas fa-pills text-orange-600 text-2xl"></i>
+                <h3 class="text-lg font-semibold text-gray-800">Pharmacist</h3>
+            </div>
+            <p class="text-sm text-gray-600">Medication management</p>
+        </div>
+    </div>
+
+    <!-- Permissions Matrix -->
+    <div class="bg-white rounded-lg shadow-sm overflow-hidden mb-6">
+        <div class="p-6 border-b">
+            <h3 class="text-lg font-semibold text-gray-800">
+                <i class="fas fa-table text-blue-600"></i> Permissions Matrix
+            </h3>
+            <p class="text-sm text-gray-600 mt-1">Detailed access control for each role</p>
+        </div>
+
+        <div class="overflow-x-auto">
+            <table class="min-w-full divide-y divide-gray-200">
+                <thead class="bg-gray-50">
+                    <tr>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider sticky left-0 bg-gray-50">
+                            Permission
+                        </th>
+                        <th class="px-6 py-3 text-center text-xs font-medium text-purple-600 uppercase tracking-wider">
+                            Admin
+                        </th>
+                        <th class="px-6 py-3 text-center text-xs font-medium text-blue-600 uppercase tracking-wider">
+                            Doctor
+                        </th>
+                        <th class="px-6 py-3 text-center text-xs font-medium text-green-600 uppercase tracking-wider">
+                            Nurse
+                        </th>
+                        <th class="px-6 py-3 text-center text-xs font-medium text-yellow-600 uppercase tracking-wider">
+                            Receptionist
+                        </th>
+                        <th class="px-6 py-3 text-center text-xs font-medium text-orange-600 uppercase tracking-wider">
+                            Pharmacist
+                        </th>
+                    </tr>
+                </thead>
+                <tbody class="bg-white divide-y divide-gray-200">
+                    <!-- Patient Records -->
+                    <tr class="bg-blue-50">
+                        <td colspan="6" class="px-6 py-3 text-sm font-semibold text-blue-900">
+                            <i class="fas fa-users"></i> Patient Records
+                        </td>
+                    </tr>
+                    <tr class="hover:bg-gray-50">
+                        <td class="px-6 py-4 text-sm text-gray-900 sticky left-0 bg-white">View Patient Records</td>
+                        <td class="px-6 py-4 text-center"><i class="fas fa-check text-green-600 text-lg"></i></td>
+                        <td class="px-6 py-4 text-center"><i class="fas fa-check text-green-600 text-lg"></i></td>
+                        <td class="px-6 py-4 text-center"><i class="fas fa-check text-green-600 text-lg"></i></td>
+                        <td class="px-6 py-4 text-center"><i class="fas fa-times text-red-400 text-lg"></i></td>
+                        <td class="px-6 py-4 text-center"><i class="fas fa-check text-green-600 text-lg"></i></td>
+                    </tr>
+                    <tr class="hover:bg-gray-50">
+                        <td class="px-6 py-4 text-sm text-gray-900 sticky left-0 bg-white">Edit Patient Records</td>
+                        <td class="px-6 py-4 text-center"><i class="fas fa-check text-green-600 text-lg"></i></td>
+                        <td class="px-6 py-4 text-center"><i class="fas fa-check text-green-600 text-lg"></i></td>
+                        <td class="px-6 py-4 text-center"><i class="fas fa-check text-green-600 text-lg"></i></td>
+                        <td class="px-6 py-4 text-center"><i class="fas fa-times text-red-400 text-lg"></i></td>
+                        <td class="px-6 py-4 text-center"><i class="fas fa-times text-red-400 text-lg"></i></td>
+                    </tr>
+                    <tr class="hover:bg-gray-50">
+                        <td class="px-6 py-4 text-sm text-gray-900 sticky left-0 bg-white">Register New Patients</td>
+                        <td class="px-6 py-4 text-center"><i class="fas fa-check text-green-600 text-lg"></i></td>
+                        <td class="px-6 py-4 text-center"><i class="fas fa-check text-green-600 text-lg"></i></td>
+                        <td class="px-6 py-4 text-center"><i class="fas fa-check text-green-600 text-lg"></i></td>
+                        <td class="px-6 py-4 text-center"><i class="fas fa-check text-green-600 text-lg"></i></td>
+                        <td class="px-6 py-4 text-center"><i class="fas fa-times text-red-400 text-lg"></i></td>
+                    </tr>
+
+                    <!-- Appointments -->
+                    <tr class="bg-purple-50">
+                        <td colspan="6" class="px-6 py-3 text-sm font-semibold text-purple-900">
+                            <i class="fas fa-calendar-alt"></i> Appointments
+                        </td>
+                    </tr>
+                    <tr class="hover:bg-gray-50">
+                        <td class="px-6 py-4 text-sm text-gray-900 sticky left-0 bg-white">View Appointments</td>
+                        <td class="px-6 py-4 text-center"><i class="fas fa-check text-green-600 text-lg"></i></td>
+                        <td class="px-6 py-4 text-center"><i class="fas fa-check text-green-600 text-lg"></i></td>
+                        <td class="px-6 py-4 text-center"><i class="fas fa-check text-green-600 text-lg"></i></td>
+                        <td class="px-6 py-4 text-center"><i class="fas fa-check text-green-600 text-lg"></i></td>
+                        <td class="px-6 py-4 text-center"><i class="fas fa-check text-green-600 text-lg"></i></td>
+                    </tr>
+                    <tr class="hover:bg-gray-50">
+                        <td class="px-6 py-4 text-sm text-gray-900 sticky left-0 bg-white">Create & Modify Appointments</td>
+                        <td class="px-6 py-4 text-center"><i class="fas fa-check text-green-600 text-lg"></i></td>
+                        <td class="px-6 py-4 text-center"><i class="fas fa-check text-green-600 text-lg"></i></td>
+                        <td class="px-6 py-4 text-center"><i class="fas fa-check text-green-600 text-lg"></i></td>
+                        <td class="px-6 py-4 text-center"><i class="fas fa-check text-green-600 text-lg"></i></td>
+                        <td class="px-6 py-4 text-center"><i class="fas fa-times text-red-400 text-lg"></i></td>
+                    </tr>
+
+                    <!-- Medications -->
+                    <tr class="bg-green-50">
+                        <td colspan="6" class="px-6 py-3 text-sm font-semibold text-green-900">
+                            <i class="fas fa-pills"></i> Medications
+                        </td>
+                    </tr>
+                    <tr class="hover:bg-gray-50">
+                        <td class="px-6 py-4 text-sm text-gray-900 sticky left-0 bg-white">Prescribe Medications</td>
+                        <td class="px-6 py-4 text-center"><i class="fas fa-check text-green-600 text-lg"></i></td>
+                        <td class="px-6 py-4 text-center"><i class="fas fa-check text-green-600 text-lg"></i></td>
+                        <td class="px-6 py-4 text-center"><i class="fas fa-times text-red-400 text-lg"></i></td>
+                        <td class="px-6 py-4 text-center"><i class="fas fa-times text-red-400 text-lg"></i></td>
+                        <td class="px-6 py-4 text-center"><i class="fas fa-times text-red-400 text-lg"></i></td>
+                    </tr>
+                    <tr class="hover:bg-gray-50">
+                        <td class="px-6 py-4 text-sm text-gray-900 sticky left-0 bg-white">Dispense Medications</td>
+                        <td class="px-6 py-4 text-center"><i class="fas fa-check text-green-600 text-lg"></i></td>
+                        <td class="px-6 py-4 text-center"><i class="fas fa-times text-red-400 text-lg"></i></td>
+                        <td class="px-6 py-4 text-center"><i class="fas fa-times text-red-400 text-lg"></i></td>
+                        <td class="px-6 py-4 text-center"><i class="fas fa-times text-red-400 text-lg"></i></td>
+                        <td class="px-6 py-4 text-center"><i class="fas fa-check text-green-600 text-lg"></i></td>
+                    </tr>
+
+                    <!-- Billing -->
+                    <tr class="bg-yellow-50">
+                        <td colspan="6" class="px-6 py-3 text-sm font-semibold text-yellow-900">
+                            <i class="fas fa-dollar-sign"></i> Billing & Payments
+                        </td>
+                    </tr>
+                    <tr class="hover:bg-gray-50">
+                        <td class="px-6 py-4 text-sm text-gray-900 sticky left-0 bg-white">View Bills</td>
+                        <td class="px-6 py-4 text-center"><i class="fas fa-check text-green-600 text-lg"></i></td>
+                        <td class="px-6 py-4 text-center"><i class="fas fa-check text-green-600 text-lg"></i></td>
+                        <td class="px-6 py-4 text-center"><i class="fas fa-check text-green-600 text-lg"></i></td>
+                        <td class="px-6 py-4 text-center"><i class="fas fa-check text-green-600 text-lg"></i></td>
+                        <td class="px-6 py-4 text-center"><i class="fas fa-check text-green-600 text-lg"></i></td>
+                    </tr>
+                    <tr class="hover:bg-gray-50">
+                        <td class="px-6 py-4 text-sm text-gray-900 sticky left-0 bg-white">Create & Modify Bills</td>
+                        <td class="px-6 py-4 text-center"><i class="fas fa-check text-green-600 text-lg"></i></td>
+                        <td class="px-6 py-4 text-center"><i class="fas fa-times text-red-400 text-lg"></i></td>
+                        <td class="px-6 py-4 text-center"><i class="fas fa-times text-red-400 text-lg"></i></td>
+                        <td class="px-6 py-4 text-center"><i class="fas fa-check text-green-600 text-lg"></i></td>
+                        <td class="px-6 py-4 text-center"><i class="fas fa-times text-red-400 text-lg"></i></td>
+                    </tr>
+                    <tr class="hover:bg-gray-50">
+                        <td class="px-6 py-4 text-sm text-gray-900 sticky left-0 bg-white">Process Payments</td>
+                        <td class="px-6 py-4 text-center"><i class="fas fa-check text-green-600 text-lg"></i></td>
+                        <td class="px-6 py-4 text-center"><i class="fas fa-times text-red-400 text-lg"></i></td>
+                        <td class="px-6 py-4 text-center"><i class="fas fa-times text-red-400 text-lg"></i></td>
+                        <td class="px-6 py-4 text-center"><i class="fas fa-check text-green-600 text-lg"></i></td>
+                        <td class="px-6 py-4 text-center"><i class="fas fa-times text-red-400 text-lg"></i></td>
+                    </tr>
+
+                    <!-- Inventory -->
+                    <tr class="bg-orange-50">
+                        <td colspan="6" class="px-6 py-3 text-sm font-semibold text-orange-900">
+                            <i class="fas fa-boxes"></i> Inventory Management
+                        </td>
+                    </tr>
+                    <tr class="hover:bg-gray-50">
+                        <td class="px-6 py-4 text-sm text-gray-900 sticky left-0 bg-white">View Inventory</td>
+                        <td class="px-6 py-4 text-center"><i class="fas fa-check text-green-600 text-lg"></i></td>
+                        <td class="px-6 py-4 text-center"><i class="fas fa-check text-green-600 text-lg"></i></td>
+                        <td class="px-6 py-4 text-center"><i class="fas fa-check text-green-600 text-lg"></i></td>
+                        <td class="px-6 py-4 text-center"><i class="fas fa-check text-green-600 text-lg"></i></td>
+                        <td class="px-6 py-4 text-center"><i class="fas fa-check text-green-600 text-lg"></i></td>
+                    </tr>
+                    <tr class="hover:bg-gray-50">
+                        <td class="px-6 py-4 text-sm text-gray-900 sticky left-0 bg-white">Manage Inventory</td>
+                        <td class="px-6 py-4 text-center"><i class="fas fa-check text-green-600 text-lg"></i></td>
+                        <td class="px-6 py-4 text-center"><i class="fas fa-times text-red-400 text-lg"></i></td>
+                        <td class="px-6 py-4 text-center"><i class="fas fa-times text-red-400 text-lg"></i></td>
+                        <td class="px-6 py-4 text-center"><i class="fas fa-times text-red-400 text-lg"></i></td>
+                        <td class="px-6 py-4 text-center"><i class="fas fa-check text-green-600 text-lg"></i></td>
+                    </tr>
+
+                    <!-- Reports -->
+                    <tr class="bg-indigo-50">
+                        <td colspan="6" class="px-6 py-3 text-sm font-semibold text-indigo-900">
+                            <i class="fas fa-chart-bar"></i> Reports & Analytics
+                        </td>
+                    </tr>
+                    <tr class="hover:bg-gray-50">
+                        <td class="px-6 py-4 text-sm text-gray-900 sticky left-0 bg-white">View Reports</td>
+                        <td class="px-6 py-4 text-center"><i class="fas fa-check text-green-600 text-lg"></i></td>
+                        <td class="px-6 py-4 text-center"><i class="fas fa-check text-green-600 text-lg"></i></td>
+                        <td class="px-6 py-4 text-center"><i class="fas fa-times text-red-400 text-lg"></i></td>
+                        <td class="px-6 py-4 text-center"><i class="fas fa-times text-red-400 text-lg"></i></td>
+                        <td class="px-6 py-4 text-center"><i class="fas fa-times text-red-400 text-lg"></i></td>
+                    </tr>
+
+                    <!-- User Management -->
+                    <tr class="bg-red-50">
+                        <td colspan="6" class="px-6 py-3 text-sm font-semibold text-red-900">
+                            <i class="fas fa-users-cog"></i> User Management
+                        </td>
+                    </tr>
+                    <tr class="hover:bg-gray-50">
+                        <td class="px-6 py-4 text-sm text-gray-900 sticky left-0 bg-white">Manage Users</td>
+                        <td class="px-6 py-4 text-center"><i class="fas fa-check text-green-600 text-lg"></i></td>
+                        <td class="px-6 py-4 text-center"><i class="fas fa-times text-red-400 text-lg"></i></td>
+                        <td class="px-6 py-4 text-center"><i class="fas fa-times text-red-400 text-lg"></i></td>
+                        <td class="px-6 py-4 text-center"><i class="fas fa-times text-red-400 text-lg"></i></td>
+                        <td class="px-6 py-4 text-center"><i class="fas fa-times text-red-400 text-lg"></i></td>
+                    </tr>
+                    <tr class="hover:bg-gray-50">
+                        <td class="px-6 py-4 text-sm text-gray-900 sticky left-0 bg-white">View Audit Logs</td>
+                        <td class="px-6 py-4 text-center"><i class="fas fa-check text-green-600 text-lg"></i></td>
+                        <td class="px-6 py-4 text-center"><i class="fas fa-times text-red-400 text-lg"></i></td>
+                        <td class="px-6 py-4 text-center"><i class="fas fa-times text-red-400 text-lg"></i></td>
+                        <td class="px-6 py-4 text-center"><i class="fas fa-times text-red-400 text-lg"></i></td>
+                        <td class="px-6 py-4 text-center"><i class="fas fa-times text-red-400 text-lg"></i></td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Legend -->
+    <div class="bg-white rounded-lg shadow-sm p-6">
+        <h3 class="text-lg font-semibold text-gray-800 mb-4">
+            <i class="fas fa-info-circle text-blue-600"></i> Permission Legend
+        </h3>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+            <div class="flex items-center gap-2">
+                <i class="fas fa-check text-green-600"></i>
+                <span>Permission granted</span>
+            </div>
+            <div class="flex items-center gap-2">
+                <i class="fas fa-times text-red-400"></i>
+                <span>Permission denied</span>
+            </div>
+        </div>
+
+        <div class="mt-6 p-4 bg-blue-50 border-l-4 border-blue-500">
+            <h4 class="text-sm font-semibold text-blue-900 mb-2">
+                <i class="fas fa-shield-alt"></i> Security Note
+            </h4>
+            <p class="text-sm text-blue-800">
+                All actions are logged in the audit trail. Users can only access features permitted by their role.
+                Contact an administrator to request additional permissions or role changes.
+            </p>
+        </div>
+    </div>
+</div>
+
+<script>
+function permissionsOverview() {
+    return {
+        // This component is primarily static, showing the permissions matrix
+        // Could be extended to dynamically load permissions from API if needed
+    }
+}
+</script>
+{% endblock %}

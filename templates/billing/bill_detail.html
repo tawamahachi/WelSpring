@@ -1,0 +1,388 @@
+{% extends 'base/base.html' %}
+
+{% block title %}Bill Details - Wellspring Clinic{% endblock %}
+{% block page_title %}Bill Details{% endblock %}
+{% block page_subtitle %}Invoice Management{% endblock %}
+
+{% block content %}
+<div x-data="billDetail('{{ bill_id }}')" x-init="loadBill()">
+    <!-- Loading State -->
+    <template x-if="loading">
+        <div class="flex justify-center items-center py-12">
+            <i class="fas fa-spinner fa-spin text-4xl text-blue-500"></i>
+        </div>
+    </template>
+
+    <!-- Error State -->
+    <template x-if="error">
+        <div class="bg-red-50 border border-red-200 rounded-lg p-6 text-center">
+            <i class="fas fa-exclamation-triangle text-4xl text-red-500 mb-4"></i>
+            <h3 class="text-lg font-medium text-red-800">Error Loading Bill</h3>
+            <p class="text-red-600 mt-2" x-text="error"></p>
+            <a href="{% url 'bill_list' %}" class="mt-4 inline-block text-blue-600 hover:underline">
+                &larr; Back to Bills
+            </a>
+        </div>
+    </template>
+
+    <!-- Bill Details -->
+    <template x-if="!loading && !error && bill">
+        <div>
+            <!-- Header -->
+            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
+                <div class="flex items-center gap-4">
+                    <a href="{% url 'bill_list' %}" class="text-gray-500 hover:text-gray-700">
+                        <i class="fas fa-arrow-left text-xl"></i>
+                    </a>
+                    <div>
+                        <h2 class="text-xl font-bold text-gray-800" x-text="'Invoice ' + bill.bill_number"></h2>
+                        <p class="text-sm text-gray-500" x-text="'Date: ' + bill.bill_date"></p>
+                    </div>
+                </div>
+                <div class="flex gap-2">
+                    <button @click="downloadPDF()" 
+                            class="bg-purple-600 text-white px-4 py-2 rounded-lg hover:bg-purple-700 transition-colors flex items-center gap-2">
+                        <i class="fas fa-file-pdf"></i>
+                        <span>Download PDF</span>
+                    </button>
+                    <a :href="`/billing/${bill.bill_id}/payment/`" x-show="bill.status !== 'paid' && bill.status !== 'cancelled'"
+                       class="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 transition-colors flex items-center gap-2">
+                        <i class="fas fa-dollar-sign"></i>
+                        <span>Record Payment</span>
+                    </a>
+                    <span class="px-3 py-2 rounded-full text-sm font-medium"
+                          :class="{
+                              'bg-green-100 text-green-800': bill.status === 'paid',
+                              'bg-yellow-100 text-yellow-800': bill.status === 'partial',
+                              'bg-red-100 text-red-800': bill.status === 'pending',
+                              'bg-gray-100 text-gray-800': bill.status === 'cancelled'
+                          }"
+                          x-text="bill.status"></span>
+                </div>
+            </div>
+
+            <!-- Bill Info Cards -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                <!-- Patient Info -->
+                <div class="bg-white rounded-lg shadow-sm p-6">
+                    <h3 class="text-sm font-medium text-gray-500 uppercase tracking-wider mb-4">Bill To</h3>
+                    <div class="flex items-center gap-4">
+                        <div class="h-12 w-12 bg-blue-100 rounded-full flex items-center justify-center">
+                            <i class="fas fa-user text-xl text-blue-600"></i>
+                        </div>
+                        <div>
+                            <p class="font-bold text-gray-800" x-text="bill.patient_name"></p>
+                            <p class="text-sm text-gray-500" x-text="'Patient #' + bill.patient_number"></p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Bill Summary -->
+                <div class="bg-white rounded-lg shadow-sm p-6">
+                    <h3 class="text-sm font-medium text-gray-500 uppercase tracking-wider mb-4">Summary</h3>
+                    <div class="space-y-2">
+                        <div class="flex justify-between">
+                            <span class="text-gray-600">Subtotal:</span>
+                            <span class="font-medium">$<span x-text="parseFloat(bill.subtotal).toFixed(2)"></span></span>
+                        </div>
+                        <div class="flex justify-between" x-show="parseFloat(bill.tax_amount) > 0">
+                            <span class="text-gray-600">Tax:</span>
+                            <span class="font-medium">$<span x-text="parseFloat(bill.tax_amount).toFixed(2)"></span></span>
+                        </div>
+                        <div class="flex justify-between" x-show="parseFloat(bill.discount_amount) > 0">
+                            <span class="text-gray-600">Discount:</span>
+                            <span class="font-medium text-green-600">-$<span x-text="parseFloat(bill.discount_amount).toFixed(2)"></span></span>
+                        </div>
+                        <div class="border-t pt-2 flex justify-between">
+                            <span class="font-bold text-gray-800">Total:</span>
+                            <span class="font-bold text-xl">$<span x-text="parseFloat(bill.total_amount).toFixed(2)"></span></span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-gray-600">Paid:</span>
+                            <span class="font-medium text-green-600">$<span x-text="parseFloat(bill.amount_paid).toFixed(2)"></span></span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="font-bold text-gray-800">Balance Due:</span>
+                            <span class="font-bold text-xl" :class="parseFloat(bill.amount_outstanding) > 0 ? 'text-red-600' : 'text-green-600'">
+                                $<span x-text="parseFloat(bill.amount_outstanding).toFixed(2)"></span>
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Line Items -->
+            <div class="bg-white rounded-lg shadow-sm overflow-hidden mb-6">
+                <div class="px-6 py-4 border-b border-gray-200">
+                    <h3 class="text-lg font-bold text-gray-800">Line Items</h3>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="min-w-full divide-y divide-gray-200">
+                        <thead class="bg-gray-50">
+                            <tr>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">#</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Description</th>
+                                <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase">Qty</th>
+                                <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase">Unit Price</th>
+                                <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase">Total</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-200">
+                            <template x-for="(item, index) in bill.items" :key="item.item_id">
+                                <tr>
+                                    <td class="px-6 py-4 text-sm text-gray-500" x-text="index + 1"></td>
+                                    <td class="px-6 py-4">
+                                        <div class="text-sm font-medium text-gray-900" x-text="item.description"></div>
+                                        <div class="text-sm text-gray-500" x-text="item.service_name || ''"></div>
+                                    </td>
+                                    <td class="px-6 py-4 text-right text-sm text-gray-900" x-text="item.quantity"></td>
+                                    <td class="px-6 py-4 text-right text-sm text-gray-900">$<span x-text="parseFloat(item.unit_price).toFixed(2)"></span></td>
+                                    <td class="px-6 py-4 text-right text-sm font-medium text-gray-900">$<span x-text="parseFloat(item.total_price).toFixed(2)"></span></td>
+                                </tr>
+                            </template>
+                            <template x-if="!bill.items || bill.items.length === 0">
+                                <tr>
+                                    <td colspan="5" class="px-6 py-8 text-center text-gray-500">No items</td>
+                                </tr>
+                            </template>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Notes -->
+            <template x-if="bill.notes">
+                <div class="bg-white rounded-lg shadow-sm p-6 mb-6">
+                    <h3 class="text-lg font-bold text-gray-800 mb-2">Notes</h3>
+                    <p class="text-gray-700 whitespace-pre-wrap" x-text="bill.notes"></p>
+                </div>
+            </template>
+
+            <!-- Meta -->
+            <div class="bg-gray-50 rounded-lg p-4 text-sm text-gray-500">
+                <div class="flex flex-wrap gap-4">
+                    <span><strong>Bill ID:</strong> <span x-text="bill.bill_id"></span></span>
+                    <span><strong>Created by:</strong> <span x-text="bill.created_by_name || 'N/A'"></span></span>
+                    <template x-if="bill.payment_due_date">
+                        <span><strong>Due Date:</strong> <span x-text="bill.payment_due_date"></span></span>
+                    </template>
+                </div>
+            </div>
+        </div>
+    </template>
+</div>
+
+<!-- Include jsPDF library for PDF generation -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
+
+<script>
+function billDetail(billId) {
+    return {
+        billId: billId,
+        bill: null,
+        loading: true,
+        error: null,
+
+        async loadBill() {
+            this.loading = true;
+            this.error = null;
+            
+            try {
+                const response = await fetch(`/api/billing/bills/${this.billId}/`);
+                
+                if (!response.ok) {
+                    if (response.status === 404) {
+                        throw new Error('Bill not found');
+                    }
+                    throw new Error('Failed to load bill details');
+                }
+                
+                this.bill = await response.json();
+            } catch (err) {
+                console.error('Error loading bill:', err);
+                this.error = err.message;
+            } finally {
+                this.loading = false;
+            }
+        },
+
+        downloadPDF() {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            
+            // Colors
+            const primaryColor = [30, 64, 175]; // Blue
+            const grayColor = [107, 114, 128];
+            
+            // Letterhead Header
+            doc.setFillColor(30, 64, 175);
+            doc.rect(0, 0, 220, 45, 'F');
+            
+            // Clinic Logo/Name
+            doc.setTextColor(255, 255, 255);
+            doc.setFontSize(28);
+            doc.setFont('helvetica', 'bold');
+            doc.text('WELLSPRING CLINIC', 20, 22);
+            
+            doc.setFontSize(10);
+            doc.setFont('helvetica', 'normal');
+            doc.text('Healthcare Excellence | Compassionate Care', 20, 30);
+            doc.text('123 Medical Center Road, Bangkok 10110', 20, 36);
+            doc.text('Tel: +66 2-XXX-XXXX | Email: info@wellspringclinic.com', 20, 42);
+            
+            // Invoice Title
+            doc.setTextColor(30, 64, 175);
+            doc.setFontSize(24);
+            doc.setFont('helvetica', 'bold');
+            doc.text('INVOICE', 150, 60, { align: 'center' });
+            
+            // Invoice Number & Date
+            doc.setFontSize(10);
+            doc.setTextColor(107, 114, 128);
+            doc.setFont('helvetica', 'normal');
+            doc.text(`Invoice #: ${this.bill.bill_number}`, 150, 68, { align: 'center' });
+            doc.text(`Date: ${this.bill.bill_date}`, 150, 74, { align: 'center' });
+            
+            // Bill To Section
+            doc.setTextColor(30, 64, 175);
+            doc.setFontSize(12);
+            doc.setFont('helvetica', 'bold');
+            doc.text('BILL TO:', 20, 60);
+            
+            doc.setTextColor(0, 0, 0);
+            doc.setFontSize(11);
+            doc.setFont('helvetica', 'normal');
+            doc.text(this.bill.patient_name || 'N/A', 20, 68);
+            doc.setTextColor(107, 114, 128);
+            doc.setFontSize(10);
+            doc.text(`Patient #: ${this.bill.patient_number || 'N/A'}`, 20, 74);
+            
+            // Line Items Table
+            const tableData = (this.bill.items || []).map((item, index) => [
+                index + 1,
+                item.description || 'Service',
+                item.quantity,
+                `$${parseFloat(item.unit_price).toFixed(2)}`,
+                `$${parseFloat(item.total_price).toFixed(2)}`
+            ]);
+            
+            doc.autoTable({
+                startY: 85,
+                head: [['#', 'Description', 'Qty', 'Unit Price', 'Amount']],
+                body: tableData.length > 0 ? tableData : [['', 'No items', '', '', '']],
+                theme: 'striped',
+                headStyles: {
+                    fillColor: [30, 64, 175],
+                    textColor: [255, 255, 255],
+                    fontStyle: 'bold'
+                },
+                columnStyles: {
+                    0: { cellWidth: 15, halign: 'center' },
+                    1: { cellWidth: 80 },
+                    2: { cellWidth: 20, halign: 'center' },
+                    3: { cellWidth: 35, halign: 'right' },
+                    4: { cellWidth: 35, halign: 'right' }
+                },
+                margin: { left: 20, right: 20 }
+            });
+            
+            // Summary Section
+            const finalY = doc.lastAutoTable.finalY + 10;
+            
+            // Summary Box
+            doc.setFillColor(249, 250, 251);
+            doc.rect(120, finalY, 70, 55, 'F');
+            
+            doc.setFontSize(10);
+            doc.setTextColor(107, 114, 128);
+            doc.text('Subtotal:', 125, finalY + 10);
+            doc.text('Tax:', 125, finalY + 18);
+            doc.text('Discount:', 125, finalY + 26);
+            
+            doc.setTextColor(0, 0, 0);
+            doc.text(`$${parseFloat(this.bill.subtotal || 0).toFixed(2)}`, 185, finalY + 10, { align: 'right' });
+            doc.text(`$${parseFloat(this.bill.tax_amount || 0).toFixed(2)}`, 185, finalY + 18, { align: 'right' });
+            doc.text(`-$${parseFloat(this.bill.discount_amount || 0).toFixed(2)}`, 185, finalY + 26, { align: 'right' });
+            
+            // Total Line
+            doc.setDrawColor(30, 64, 175);
+            doc.line(125, finalY + 30, 185, finalY + 30);
+            
+            doc.setFontSize(12);
+            doc.setFont('helvetica', 'bold');
+            doc.setTextColor(30, 64, 175);
+            doc.text('TOTAL:', 125, finalY + 38);
+            doc.text(`$${parseFloat(this.bill.total_amount || 0).toFixed(2)}`, 185, finalY + 38, { align: 'right' });
+            
+            doc.setFontSize(10);
+            doc.setFont('helvetica', 'normal');
+            doc.setTextColor(34, 197, 94);
+            doc.text('Amount Paid:', 125, finalY + 46);
+            doc.text(`$${parseFloat(this.bill.amount_paid || 0).toFixed(2)}`, 185, finalY + 46, { align: 'right' });
+            
+            // Balance Due (highlighted if outstanding)
+            const balance = parseFloat(this.bill.amount_outstanding || 0);
+            if (balance > 0) {
+                doc.setFillColor(254, 242, 242);
+                doc.rect(120, finalY + 50, 70, 12, 'F');
+                doc.setTextColor(220, 38, 38);
+            } else {
+                doc.setTextColor(34, 197, 94);
+            }
+            doc.setFont('helvetica', 'bold');
+            doc.text('Balance Due:', 125, finalY + 58);
+            doc.text(`$${balance.toFixed(2)}`, 185, finalY + 58, { align: 'right' });
+            
+            // Payment Status
+            const statusY = finalY + 75;
+            let statusColor, statusText;
+            switch(this.bill.status) {
+                case 'paid':
+                    statusColor = [34, 197, 94];
+                    statusText = 'PAID IN FULL';
+                    break;
+                case 'partial':
+                    statusColor = [234, 179, 8];
+                    statusText = 'PARTIALLY PAID';
+                    break;
+                case 'cancelled':
+                    statusColor = [107, 114, 128];
+                    statusText = 'CANCELLED';
+                    break;
+                default:
+                    statusColor = [220, 38, 38];
+                    statusText = 'PAYMENT PENDING';
+            }
+            
+            doc.setFontSize(14);
+            doc.setTextColor(...statusColor);
+            doc.text(statusText, 105, statusY, { align: 'center' });
+            
+            // Notes
+            if (this.bill.notes) {
+                doc.setFontSize(10);
+                doc.setTextColor(107, 114, 128);
+                doc.text('Notes:', 20, statusY + 10);
+                doc.setTextColor(0, 0, 0);
+                const splitNotes = doc.splitTextToSize(this.bill.notes, 170);
+                doc.text(splitNotes, 20, statusY + 16);
+            }
+            
+            // Footer
+            const pageHeight = doc.internal.pageSize.height;
+            doc.setFillColor(249, 250, 251);
+            doc.rect(0, pageHeight - 25, 220, 25, 'F');
+            
+            doc.setFontSize(9);
+            doc.setTextColor(107, 114, 128);
+            doc.text('Thank you for choosing Wellspring Clinic!', 105, pageHeight - 15, { align: 'center' });
+            doc.text(`Generated on: ${new Date().toLocaleString()}`, 105, pageHeight - 8, { align: 'center' });
+            
+            // Save the PDF
+            doc.save(`Invoice_${this.bill.bill_number}.pdf`);
+        }
+    }
+}
+</script>
+{% endblock %}

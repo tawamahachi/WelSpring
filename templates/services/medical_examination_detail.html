@@ -1,0 +1,427 @@
+{% extends 'base/base.html' %}
+
+{% block title %}Medical Examination Details - Wellspring Clinic{% endblock %}
+{% block page_title %}Medical Examination{% endblock %}
+{% block page_subtitle %}Examination record and certificate generation{% endblock %}
+
+{% block extra_head %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
+{% endblock %}
+
+{% block content %}
+<div x-data="examDetail()" x-init="loadExam()">
+    <!-- Loading State -->
+    <template x-if="loading">
+        <div class="flex justify-center items-center py-12">
+            <i class="fas fa-spinner fa-spin text-4xl text-blue-600"></i>
+        </div>
+    </template>
+
+    <!-- Exam Details -->
+    <template x-if="!loading && exam">
+        <div>
+            <!-- Header with Actions -->
+            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
+                <div>
+                    <span class="px-3 py-1 text-sm font-semibold rounded-full"
+                          :class="{
+                              'bg-green-100 text-green-800': exam.fit_for_purpose,
+                              'bg-red-100 text-red-800': !exam.fit_for_purpose
+                          }"
+                          x-text="exam.fit_for_purpose ? 'Fit for Purpose' : 'Not Fit'"></span>
+                    <span class="px-3 py-1 text-sm font-semibold rounded-full bg-blue-100 text-blue-800 ml-2"
+                          x-text="exam.exam_type_display"></span>
+                </div>
+                <div class="flex gap-2">
+                    <button @click="generateCertificate()" 
+                            x-show="!exam.certificate_generated && exam.fit_for_purpose"
+                            class="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 transition-colors flex items-center gap-2">
+                        <i class="fas fa-certificate"></i>
+                        Generate Certificate
+                    </button>
+                    <button @click="printCertificate()" 
+                            x-show="exam.certificate_generated"
+                            class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors flex items-center gap-2">
+                        <i class="fas fa-print"></i>
+                        Print Certificate
+                    </button>
+                    <button @click="downloadCertificatePDF()" 
+                            x-show="exam.certificate_generated"
+                            class="bg-purple-600 text-white px-4 py-2 rounded-lg hover:bg-purple-700 transition-colors flex items-center gap-2">
+                        <i class="fas fa-file-pdf"></i>
+                        Download PDF
+                    </button>
+                    <a href="/services/medical-examinations/" 
+                       class="bg-gray-500 text-white px-4 py-2 rounded-lg hover:bg-gray-600 transition-colors flex items-center gap-2">
+                        <i class="fas fa-arrow-left"></i>
+                        Back to List
+                    </a>
+                </div>
+            </div>
+
+            <!-- Certificate Number Banner -->
+            <div x-show="exam.certificate_generated" 
+                 class="bg-green-50 border border-green-200 rounded-lg p-4 mb-6 flex items-center gap-4">
+                <i class="fas fa-certificate text-3xl text-green-600"></i>
+                <div>
+                    <p class="text-sm text-green-700">Certificate Number</p>
+                    <p class="text-xl font-bold text-green-800" x-text="exam.certificate_number"></p>
+                </div>
+            </div>
+
+            <!-- Two Column Layout -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- Left Column - Patient & Exam Info -->
+                <div class="lg:col-span-1 space-y-6">
+                    <!-- Patient Info Card -->
+                    <div class="bg-white rounded-lg shadow-sm p-6">
+                        <h3 class="text-lg font-semibold text-gray-800 mb-4 flex items-center gap-2">
+                            <i class="fas fa-user text-blue-600"></i>
+                            Patient Information
+                        </h3>
+                        <div class="space-y-3">
+                            <div>
+                                <p class="text-sm text-gray-500">Full Name</p>
+                                <p class="font-medium text-gray-900" x-text="exam.patient_name"></p>
+                            </div>
+                            <div>
+                                <p class="text-sm text-gray-500">Patient Number</p>
+                                <p class="font-medium text-gray-900" x-text="exam.patient_number"></p>
+                            </div>
+                            <div>
+                                <p class="text-sm text-gray-500">Date of Birth</p>
+                                <p class="font-medium text-gray-900" x-text="exam.patient_dob || 'N/A'"></p>
+                            </div>
+                            <div>
+                                <p class="text-sm text-gray-500">Gender</p>
+                                <p class="font-medium text-gray-900 capitalize" x-text="exam.patient_gender || 'N/A'"></p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Exam Info Card -->
+                    <div class="bg-white rounded-lg shadow-sm p-6">
+                        <h3 class="text-lg font-semibold text-gray-800 mb-4 flex items-center gap-2">
+                            <i class="fas fa-clipboard-check text-green-600"></i>
+                            Examination Details
+                        </h3>
+                        <div class="space-y-3">
+                            <div>
+                                <p class="text-sm text-gray-500">Exam Type</p>
+                                <p class="font-medium text-gray-900" x-text="exam.exam_type_display"></p>
+                            </div>
+                            <div>
+                                <p class="text-sm text-gray-500">Exam Date</p>
+                                <p class="font-medium text-gray-900" x-text="exam.exam_date"></p>
+                            </div>
+                            <div>
+                                <p class="text-sm text-gray-500">Requesting Organization</p>
+                                <p class="font-medium text-gray-900" x-text="exam.requesting_organization || 'N/A'"></p>
+                            </div>
+                            <div>
+                                <p class="text-sm text-gray-500">Examiner</p>
+                                <p class="font-medium text-gray-900" x-text="exam.examiner_name || 'N/A'"></p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Vitals Card -->
+                    <div class="bg-white rounded-lg shadow-sm p-6">
+                        <h3 class="text-lg font-semibold text-gray-800 mb-4 flex items-center gap-2">
+                            <i class="fas fa-heartbeat text-red-600"></i>
+                            Vital Signs
+                        </h3>
+                        <div class="grid grid-cols-2 gap-4">
+                            <div class="bg-gray-50 p-3 rounded-lg text-center">
+                                <p class="text-sm text-gray-500">Blood Pressure</p>
+                                <p class="text-lg font-bold text-gray-900" x-text="exam.blood_pressure || 'N/A'"></p>
+                            </div>
+                            <div class="bg-gray-50 p-3 rounded-lg text-center">
+                                <p class="text-sm text-gray-500">Pulse</p>
+                                <p class="text-lg font-bold text-gray-900" x-text="exam.pulse ? exam.pulse + ' bpm' : 'N/A'"></p>
+                            </div>
+                            <div class="bg-gray-50 p-3 rounded-lg text-center">
+                                <p class="text-sm text-gray-500">Vision (Right)</p>
+                                <p class="text-lg font-bold text-gray-900" x-text="exam.vision_right || 'N/A'"></p>
+                            </div>
+                            <div class="bg-gray-50 p-3 rounded-lg text-center">
+                                <p class="text-sm text-gray-500">Vision (Left)</p>
+                                <p class="text-lg font-bold text-gray-900" x-text="exam.vision_left || 'N/A'"></p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Column - Examination Findings -->
+                <div class="lg:col-span-2 space-y-6">
+                    <!-- Physical Examination -->
+                    <div class="bg-white rounded-lg shadow-sm p-6">
+                        <h3 class="text-lg font-semibold text-gray-800 mb-4 flex items-center gap-2">
+                            <i class="fas fa-stethoscope text-blue-600"></i>
+                            Physical Examination Findings
+                        </h3>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div class="border border-gray-200 rounded-lg p-4">
+                                <p class="text-sm font-medium text-gray-500 mb-1">General Appearance</p>
+                                <p class="text-gray-900" x-text="exam.general_appearance || 'Not recorded'"></p>
+                            </div>
+                            <div class="border border-gray-200 rounded-lg p-4">
+                                <p class="text-sm font-medium text-gray-500 mb-1">Cardiovascular</p>
+                                <p class="text-gray-900" x-text="exam.cardiovascular || 'Not recorded'"></p>
+                            </div>
+                            <div class="border border-gray-200 rounded-lg p-4">
+                                <p class="text-sm font-medium text-gray-500 mb-1">Respiratory</p>
+                                <p class="text-gray-900" x-text="exam.respiratory || 'Not recorded'"></p>
+                            </div>
+                            <div class="border border-gray-200 rounded-lg p-4">
+                                <p class="text-sm font-medium text-gray-500 mb-1">Abdominal</p>
+                                <p class="text-gray-900" x-text="exam.abdominal || 'Not recorded'"></p>
+                            </div>
+                            <div class="border border-gray-200 rounded-lg p-4">
+                                <p class="text-sm font-medium text-gray-500 mb-1">Neurological</p>
+                                <p class="text-gray-900" x-text="exam.neurological || 'Not recorded'"></p>
+                            </div>
+                            <div class="border border-gray-200 rounded-lg p-4">
+                                <p class="text-sm font-medium text-gray-500 mb-1">Musculoskeletal</p>
+                                <p class="text-gray-900" x-text="exam.musculoskeletal || 'Not recorded'"></p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Assessment -->
+                    <div class="bg-white rounded-lg shadow-sm p-6">
+                        <h3 class="text-lg font-semibold text-gray-800 mb-4 flex items-center gap-2">
+                            <i class="fas fa-clipboard-list text-purple-600"></i>
+                            Assessment & Conclusion
+                        </h3>
+                        <div class="space-y-4">
+                            <div class="flex items-center gap-4 p-4 rounded-lg"
+                                 :class="exam.fit_for_purpose ? 'bg-green-50' : 'bg-red-50'">
+                                <i class="fas text-2xl" 
+                                   :class="exam.fit_for_purpose ? 'fa-check-circle text-green-600' : 'fa-times-circle text-red-600'"></i>
+                                <div>
+                                    <p class="font-semibold" 
+                                       :class="exam.fit_for_purpose ? 'text-green-800' : 'text-red-800'"
+                                       x-text="exam.fit_for_purpose ? 'Fit for Purpose' : 'Not Fit for Purpose'"></p>
+                                    <p class="text-sm" 
+                                       :class="exam.fit_for_purpose ? 'text-green-600' : 'text-red-600'"
+                                       x-text="exam.exam_type_display"></p>
+                                </div>
+                            </div>
+                            
+                            <div x-show="exam.any_disability" class="border border-yellow-200 bg-yellow-50 rounded-lg p-4">
+                                <p class="text-sm font-medium text-yellow-700 mb-1">
+                                    <i class="fas fa-exclamation-triangle mr-1"></i> Disability Noted
+                                </p>
+                                <p class="text-yellow-800" x-text="exam.disability_details || 'Details not provided'"></p>
+                            </div>
+                            
+                            <div x-show="exam.restrictions" class="border border-orange-200 bg-orange-50 rounded-lg p-4">
+                                <p class="text-sm font-medium text-orange-700 mb-1">Restrictions</p>
+                                <p class="text-orange-800" x-text="exam.restrictions"></p>
+                            </div>
+                            
+                            <div x-show="exam.additional_notes" class="border border-gray-200 rounded-lg p-4">
+                                <p class="text-sm font-medium text-gray-500 mb-1">Additional Notes</p>
+                                <p class="text-gray-900" x-text="exam.additional_notes"></p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </template>
+
+    <!-- Error State -->
+    <template x-if="!loading && error">
+        <div class="text-center py-12">
+            <i class="fas fa-exclamation-circle text-4xl text-red-400 mb-4"></i>
+            <p class="text-gray-600" x-text="error"></p>
+            <a href="/services/medical-examinations/" class="mt-4 inline-block text-blue-600 hover:text-blue-800">
+                <i class="fas fa-arrow-left mr-1"></i> Back to List
+            </a>
+        </div>
+    </template>
+</div>
+
+<script>
+function examDetail() {
+    return {
+        exam: null,
+        loading: true,
+        error: null,
+        examId: '{{ exam_id }}',
+
+        async loadExam() {
+            try {
+                const response = await fetch(`/api/services/medical-examinations/${this.examId}/`);
+                if (!response.ok) {
+                    throw new Error('Failed to load examination details');
+                }
+                this.exam = await response.json();
+            } catch (error) {
+                console.error('Error loading exam:', error);
+                this.error = error.message;
+            } finally {
+                this.loading = false;
+            }
+        },
+
+        async generateCertificate() {
+            if (!confirm('Generate certificate for this examination?')) return;
+            
+            try {
+                const response = await fetch(`/api/services/medical-examinations/${this.examId}/generate_certificate/`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]')?.value || ''
+                    }
+                });
+                
+                if (!response.ok) {
+                    const data = await response.json();
+                    throw new Error(data.detail || 'Failed to generate certificate');
+                }
+                
+                const data = await response.json();
+                this.exam.certificate_generated = true;
+                this.exam.certificate_number = data.certificate_number;
+                alert('Certificate generated successfully!\nCertificate Number: ' + data.certificate_number);
+            } catch (error) {
+                alert('Error: ' + error.message);
+            }
+        },
+
+        printCertificate() {
+            window.open(`/api/services/medical-examinations/${this.examId}/print_certificate/`, '_blank');
+        },
+
+        downloadCertificatePDF() {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            
+            // Clinic letterhead
+            doc.setFontSize(20);
+            doc.setTextColor(0, 102, 204);
+            doc.text('WELLSPRING CLINIC', 105, 20, { align: 'center' });
+            
+            doc.setFontSize(10);
+            doc.setTextColor(100);
+            doc.text('Medical Excellence & Compassionate Care', 105, 27, { align: 'center' });
+            doc.text('Tel: +xxx-xxx-xxxx | Email: info@wellspringclinic.com', 105, 33, { align: 'center' });
+            
+            // Line
+            doc.setDrawColor(0, 102, 204);
+            doc.setLineWidth(0.5);
+            doc.line(20, 38, 190, 38);
+            
+            // Certificate Title
+            doc.setFontSize(18);
+            doc.setTextColor(0, 0, 0);
+            doc.text('MEDICAL FITNESS CERTIFICATE', 105, 52, { align: 'center' });
+            
+            // Certificate Number
+            doc.setFontSize(12);
+            doc.setTextColor(100);
+            doc.text(`Certificate No: ${this.exam.certificate_number}`, 105, 60, { align: 'center' });
+            
+            // Certificate content
+            doc.setFontSize(11);
+            doc.setTextColor(0, 0, 0);
+            
+            let y = 75;
+            const lineHeight = 8;
+            
+            doc.text('This is to certify that:', 20, y);
+            y += lineHeight * 2;
+            
+            // Patient details
+            doc.setFont(undefined, 'bold');
+            doc.text(`Name: ${this.exam.patient_name}`, 20, y);
+            y += lineHeight;
+            doc.setFont(undefined, 'normal');
+            doc.text(`Date of Birth: ${this.exam.patient_dob || 'N/A'}`, 20, y);
+            y += lineHeight;
+            doc.text(`Gender: ${(this.exam.patient_gender || 'N/A').charAt(0).toUpperCase() + (this.exam.patient_gender || 'N/A').slice(1)}`, 20, y);
+            y += lineHeight * 2;
+            
+            // Examination details
+            doc.text(`Was examined on: ${this.exam.exam_date}`, 20, y);
+            y += lineHeight;
+            doc.text(`Examination Type: ${this.exam.exam_type_display}`, 20, y);
+            y += lineHeight;
+            if (this.exam.requesting_organization) {
+                doc.text(`Requesting Organization: ${this.exam.requesting_organization}`, 20, y);
+                y += lineHeight;
+            }
+            y += lineHeight;
+            
+            // Findings summary
+            doc.text('Physical Examination Summary:', 20, y);
+            y += lineHeight;
+            
+            const findings = [
+                ['Blood Pressure', this.exam.blood_pressure || 'N/A'],
+                ['Pulse', this.exam.pulse ? `${this.exam.pulse} bpm` : 'N/A'],
+                ['Vision (R/L)', `${this.exam.vision_right || 'N/A'} / ${this.exam.vision_left || 'N/A'}`],
+            ];
+            
+            findings.forEach(([label, value]) => {
+                doc.text(`  • ${label}: ${value}`, 25, y);
+                y += lineHeight;
+            });
+            
+            y += lineHeight;
+            
+            // Conclusion
+            doc.setFont(undefined, 'bold');
+            if (this.exam.fit_for_purpose) {
+                doc.setTextColor(0, 128, 0);
+                doc.text('CONCLUSION: FIT FOR PURPOSE', 20, y);
+            } else {
+                doc.setTextColor(255, 0, 0);
+                doc.text('CONCLUSION: NOT FIT FOR PURPOSE', 20, y);
+            }
+            doc.setFont(undefined, 'normal');
+            doc.setTextColor(0, 0, 0);
+            y += lineHeight;
+            
+            // Restrictions if any
+            if (this.exam.restrictions) {
+                y += lineHeight;
+                doc.text(`Restrictions: ${this.exam.restrictions}`, 20, y);
+                y += lineHeight;
+            }
+            
+            y += lineHeight * 3;
+            
+            // Signature line
+            doc.line(20, y, 80, y);
+            y += 5;
+            doc.text(`Examining Doctor: ${this.exam.examiner_name || 'N/A'}`, 20, y);
+            y += lineHeight;
+            doc.text(`Date: ${this.exam.exam_date}`, 20, y);
+            
+            // Stamp area
+            doc.setDrawColor(150);
+            doc.setLineWidth(0.3);
+            doc.rect(140, y - 25, 40, 40);
+            doc.setFontSize(8);
+            doc.setTextColor(150);
+            doc.text('CLINIC STAMP', 160, y, { align: 'center' });
+            
+            // Footer
+            doc.setFontSize(8);
+            doc.setTextColor(100);
+            doc.text('This certificate is valid for the purpose stated above.', 105, 280, { align: 'center' });
+            doc.text(`Generated on: ${new Date().toLocaleDateString()}`, 105, 285, { align: 'center' });
+            
+            // Save PDF
+            doc.save(`Medical_Certificate_${this.exam.certificate_number}.pdf`);
+        }
+    }
+}
+</script>
+{% endblock %}

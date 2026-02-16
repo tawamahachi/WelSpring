@@ -1,0 +1,321 @@
+{% extends 'base/base.html' %}
+
+{% block title %}Create Bill - Wellspring Clinic{% endblock %}
+{% block page_title %}Create Bill{% endblock %}
+{% block page_subtitle %}Generate a new patient bill{% endblock %}
+
+{% block content %}
+<div x-data="billForm()" x-init="init()" class="max-w-5xl mx-auto">
+    <form @submit.prevent="submitForm()" class="bg-white rounded-lg shadow-sm p-6">
+        <!-- Patient Selection -->
+        <div class="mb-6">
+            <label class="block text-sm font-medium text-gray-700 mb-2">
+                Patient <span class="text-red-500">*</span>
+            </label>
+            <div class="flex gap-2">
+                <div class="flex-1 relative">
+                    <input type="text" x-model="patientSearch"
+                           @input.debounce.300ms="searchPatients()"
+                           placeholder="Search patient by name or number..."
+                           class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+
+                    <!-- Search Results Dropdown -->
+                    <div x-show="showResults && patientResults.length > 0"
+                         class="absolute z-10 w-full mt-1 bg-white border border-gray-300 rounded-lg shadow-lg max-h-60 overflow-y-auto">
+                        <template x-for="patient in patientResults" :key="patient.patient_id">
+                            <div @click="selectPatient(patient)"
+                                 class="px-4 py-3 hover:bg-gray-50 cursor-pointer border-b border-gray-100 last:border-b-0">
+                                <div class="font-medium text-gray-900" x-text="patient.full_name"></div>
+                                <div class="text-sm text-gray-600">
+                                    <span x-text="patient.patient_number" class="font-mono"></span> •
+                                    <span x-text="patient.phone_primary"></span>
+                                </div>
+                            </div>
+                        </template>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Selected Patient Display -->
+            <div x-show="form.patient" class="mt-3 p-4 bg-blue-50 rounded-lg">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="font-medium text-gray-900" x-text="selectedPatient?.full_name"></p>
+                        <p class="text-sm text-gray-600">
+                            <span x-text="selectedPatient?.patient_number"></span>
+                            <span x-show="selectedPatient?.medical_aid_name" class="ml-3">
+                                <i class="fas fa-id-card mr-1"></i><span x-text="selectedPatient?.medical_aid_name"></span>
+                            </span>
+                        </p>
+                    </div>
+                    <button type="button" @click="clearPatient()"
+                            class="text-red-600 hover:text-red-800">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+            </div>
+            <p x-show="errors.patient" x-text="errors.patient" class="text-red-500 text-sm mt-1"></p>
+        </div>
+
+        <!-- Bill Items -->
+        <div class="mb-6">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-semibold text-gray-800">Bill Items</h3>
+                <button type="button" @click="addItem()"
+                        class="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors">
+                    <i class="fas fa-plus mr-2"></i>Add Item
+                </button>
+            </div>
+
+            <div class="space-y-3">
+                <template x-for="(item, index) in form.items" :key="index">
+                    <div class="p-4 bg-gray-50 rounded-lg">
+                        <div class="grid grid-cols-12 gap-3">
+                            <div class="col-span-2">
+                                <label class="block text-xs font-medium text-gray-700 mb-1">Type</label>
+                                <select x-model="item.service_type" required
+                                        class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                                    <option value="consultation">Consultation</option>
+                                    <option value="procedure">Procedure</option>
+                                    <option value="medication">Medication</option>
+                                    <option value="lab_test">Lab Test</option>
+                                    <option value="imaging">Imaging</option>
+                                    <option value="dressing">Dressing</option>
+                                    <option value="other">Other</option>
+                                </select>
+                            </div>
+                            <div class="col-span-4">
+                                <label class="block text-xs font-medium text-gray-700 mb-1">Description</label>
+                                <input type="text" x-model="item.description" required
+                                       placeholder="Service or item description"
+                                       class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                            </div>
+                            <div class="col-span-1">
+                                <label class="block text-xs font-medium text-gray-700 mb-1">Qty</label>
+                                <input type="number" x-model="item.quantity" @input="updateTotal()" min="1" required
+                                       class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                            </div>
+                            <div class="col-span-2">
+                                <label class="block text-xs font-medium text-gray-700 mb-1">Unit Price ($)</label>
+                                <input type="number" x-model="item.unit_price" @input="updateTotal()" step="0.01" min="0" required
+                                       class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                            </div>
+                            <div class="col-span-2">
+                                <label class="block text-xs font-medium text-gray-700 mb-1">Total ($)</label>
+                                <input type="text" :value="(item.quantity * item.unit_price).toFixed(2)" readonly
+                                       class="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg bg-gray-100 text-gray-700">
+                            </div>
+                            <div class="col-span-1 flex items-end">
+                                <button type="button" @click="removeItem(index)" x-show="form.items.length > 1"
+                                        class="w-full p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </template>
+            </div>
+        </div>
+
+        <!-- Bill Summary -->
+        <div class="mb-6 p-4 bg-gray-50 rounded-lg">
+            <div class="space-y-2">
+                <div class="flex justify-between text-sm">
+                    <span class="text-gray-600">Subtotal:</span>
+                    <span class="font-medium">$<span x-text="subtotal.toFixed(2)"></span></span>
+                </div>
+                <div class="flex justify-between text-sm">
+                    <span class="text-gray-600">Discount:</span>
+                    <div class="flex items-center gap-2">
+                        <input type="number" x-model="form.discount_amount" @input="updateTotal()" step="0.01" min="0" :max="subtotal"
+                               class="w-24 px-2 py-1 text-sm border border-gray-300 rounded focus:ring-2 focus:ring-blue-500">
+                    </div>
+                </div>
+                <div class="flex justify-between text-lg font-bold pt-2 border-t border-gray-300">
+                    <span>Total:</span>
+                    <span class="text-blue-600">$<span x-text="total.toFixed(2)"></span></span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Additional Details -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">
+                    Payment Due Date
+                </label>
+                <input type="date" x-model="form.payment_due_date"
+                       :min="new Date().toISOString().split('T')[0]"
+                       class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+            </div>
+        </div>
+
+        <!-- Notes -->
+        <div class="mb-6">
+            <label class="block text-sm font-medium text-gray-700 mb-2">
+                Notes
+            </label>
+            <textarea x-model="form.notes" rows="2"
+                      placeholder="Additional notes or comments..."
+                      class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"></textarea>
+        </div>
+
+        <!-- Form Actions -->
+        <div class="flex gap-4 justify-end pt-4 border-t border-gray-200">
+            <a href="{% url 'bill_list' %}"
+               class="px-6 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition-colors">
+                Cancel
+            </a>
+            <button type="submit" :disabled="submitting || !form.patient || form.items.length === 0"
+                    class="bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2">
+                <i class="fas" :class="submitting ? 'fa-spinner fa-spin' : 'fa-save'"></i>
+                <span x-text="submitting ? 'Creating...' : 'Create Bill'"></span>
+            </button>
+        </div>
+    </form>
+</div>
+
+<script>
+function billForm() {
+    return {
+        form: {
+            patient: '',
+            items: [
+                { service_type: 'consultation', description: '', quantity: 1, unit_price: 0 }
+            ],
+            discount_amount: 0,
+            tax_amount: 0,
+            payment_due_date: '',
+            notes: ''
+        },
+        errors: {},
+        submitting: false,
+        patientSearch: '',
+        patientResults: [],
+        selectedPatient: null,
+        showResults: false,
+        subtotal: 0,
+        total: 0,
+
+        async init() {
+            // Pre-select patient if provided in URL
+            const urlParams = new URLSearchParams(window.location.search);
+            const patientId = urlParams.get('patient');
+            if (patientId) {
+                await this.loadPatient(patientId);
+            }
+        },
+
+        async loadPatient(patientId) {
+            try {
+                const response = await fetch(`/api/patients/patients/${patientId}/`);
+                if (response.ok) {
+                    const patient = await response.json();
+                    this.selectedPatient = patient;
+                    this.form.patient = patient.patient_id;
+                    this.patientSearch = patient.full_name;
+                }
+            } catch (error) {
+                console.error('Error loading patient:', error);
+            }
+        },
+
+        async searchPatients() {
+            if (!this.patientSearch.trim()) {
+                this.patientResults = [];
+                this.showResults = false;
+                return;
+            }
+
+            try {
+                const response = await fetch(`/api/patients/patients/?search=${encodeURIComponent(this.patientSearch)}&page_size=10`);
+                if (response.ok) {
+                    const data = await response.json();
+                    this.patientResults = data.results || data;
+                    this.showResults = true;
+                }
+            } catch (error) {
+                console.error('Error searching patients:', error);
+            }
+        },
+
+        selectPatient(patient) {
+            this.selectedPatient = patient;
+            this.form.patient = patient.patient_id;
+            this.patientSearch = patient.full_name;
+            this.showResults = false;
+            this.patientResults = [];
+        },
+
+        clearPatient() {
+            this.selectedPatient = null;
+            this.form.patient = '';
+            this.patientSearch = '';
+        },
+
+        addItem() {
+            this.form.items.push({ service_type: 'consultation', description: '', quantity: 1, unit_price: 0 });
+        },
+
+        removeItem(index) {
+            if (this.form.items.length > 1) {
+                this.form.items.splice(index, 1);
+                this.updateTotal();
+            }
+        },
+
+        updateTotal() {
+            this.subtotal = this.form.items.reduce((sum, item) => {
+                return sum + (parseFloat(item.quantity) || 0) * (parseFloat(item.unit_price) || 0);
+            }, 0);
+            this.total = this.subtotal - (parseFloat(this.form.discount_amount) || 0);
+        },
+
+        async submitForm() {
+            this.submitting = true;
+            this.errors = {};
+
+            try {
+                // Build submit data
+                const submitData = {
+                    patient: this.form.patient,
+                    items: this.form.items,
+                    discount_amount: parseFloat(this.form.discount_amount) || 0,
+                    tax_amount: parseFloat(this.form.tax_amount) || 0,
+                    notes: this.form.notes || ''
+                };
+
+                // Only include payment_due_date if set
+                if (this.form.payment_due_date) {
+                    submitData.payment_due_date = this.form.payment_due_date;
+                }
+
+                const response = await fetch('/api/billing/bills/', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': '{{ csrf_token }}'
+                    },
+                    body: JSON.stringify(submitData)
+                });
+
+                if (response.ok) {
+                    const data = await response.json();
+                    window.location.href = '{% url "bill_list" %}';
+                } else {
+                    const errorData = await response.json();
+                    this.errors = errorData;
+                    console.error('Validation errors:', errorData);
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                }
+            } catch (error) {
+                console.error('Error submitting form:', error);
+                alert('An error occurred while creating the bill. Please try again.');
+            } finally {
+                this.submitting = false;
+            }
+        }
+    }
+}
+</script>
+{% endblock %}

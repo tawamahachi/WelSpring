@@ -1,0 +1,303 @@
+{% extends 'base/base.html' %}
+
+{% block title %}Purchase Orders - Wellspring Clinic{% endblock %}
+{% block page_title %}Purchase Orders{% endblock %}
+{% block page_subtitle %}Manage inventory purchases{% endblock %}
+
+{% block content %}
+<div x-data="purchaseOrderList()" x-init="loadOrders()">
+    <!-- Header Actions -->
+    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
+        <div class="flex items-center gap-4">
+            <!-- Status Filter -->
+            <select x-model="filters.status" @change="loadOrders()"
+                    class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                <option value="">All Status</option>
+                <option value="draft">Draft</option>
+                <option value="submitted">Submitted</option>
+                <option value="approved">Approved</option>
+                <option value="received">Received</option>
+                <option value="cancelled">Cancelled</option>
+            </select>
+
+            <!-- Supplier Filter -->
+            <select x-model="filters.supplier" @change="loadOrders()"
+                    class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                <option value="">All Suppliers</option>
+                <template x-for="supplier in suppliers" :key="supplier.supplier_id">
+                    <option :value="supplier.supplier_id" x-text="supplier.supplier_name"></option>
+                </template>
+            </select>
+        </div>
+
+        <button @click="createOrder()"
+                class="bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700 transition-colors flex items-center gap-2">
+            <i class="fas fa-plus"></i>
+            <span>New Purchase Order</span>
+        </button>
+    </div>
+
+    <!-- Stats -->
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+        <div class="bg-white rounded-lg shadow-sm p-4 border-l-4 border-yellow-500">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-sm text-gray-600">Pending</p>
+                    <p class="text-2xl font-bold text-gray-800" x-text="stats.pending || '0'">0</p>
+                </div>
+                <i class="fas fa-clock text-3xl text-yellow-500"></i>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-lg shadow-sm p-4 border-l-4 border-blue-500">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-sm text-gray-600">Submitted</p>
+                    <p class="text-2xl font-bold text-gray-800" x-text="stats.submitted || '0'">0</p>
+                </div>
+                <i class="fas fa-paper-plane text-3xl text-blue-500"></i>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-lg shadow-sm p-4 border-l-4 border-green-500">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-sm text-gray-600">Received</p>
+                    <p class="text-2xl font-bold text-gray-800" x-text="stats.received || '0'">0</p>
+                </div>
+                <i class="fas fa-check-circle text-3xl text-green-500"></i>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-lg shadow-sm p-4 border-l-4 border-purple-500">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-sm text-gray-600">Total Value</p>
+                    <p class="text-2xl font-bold text-gray-800">$<span x-text="stats.total_value || '0'">0</span></p>
+                </div>
+                <i class="fas fa-dollar-sign text-3xl text-purple-500"></i>
+            </div>
+        </div>
+    </div>
+
+    <!-- Orders Table -->
+    <div class="bg-white rounded-lg shadow-sm overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="min-w-full divide-y divide-gray-200">
+                <thead class="bg-gray-50">
+                    <tr>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">PO Number</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Supplier</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Order Date</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Expected Date</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Total Amount</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                    </tr>
+                </thead>
+                <tbody class="bg-white divide-y divide-gray-200">
+                    <template x-if="loading">
+                        <tr>
+                            <td colspan="7" class="px-6 py-8 text-center">
+                                <i class="fas fa-spinner fa-spin text-3xl text-gray-400 mb-2"></i>
+                                <p class="text-gray-500">Loading purchase orders...</p>
+                            </td>
+                        </tr>
+                    </template>
+
+                    <template x-if="!loading && orders.length === 0">
+                        <tr>
+                            <td colspan="7" class="px-6 py-8 text-center">
+                                <i class="fas fa-shopping-cart text-4xl text-gray-300 mb-2"></i>
+                                <p class="text-gray-500">No purchase orders found</p>
+                            </td>
+                        </tr>
+                    </template>
+
+                    <template x-for="order in orders" :key="order.po_id">
+                        <tr class="hover:bg-gray-50">
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <span class="text-sm font-medium text-gray-900 font-mono" x-text="order.po_number"></span>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <div class="text-sm font-medium text-gray-900" x-text="order.supplier_name"></div>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900" x-text="order.order_date"></td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900" x-text="order.expected_delivery_date || 'N/A'"></td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">$<span x-text="order.total_amount"></span></td>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <span class="px-2 py-1 text-xs font-semibold rounded-full"
+                                      :class="{
+                                          'bg-gray-100 text-gray-800': order.status === 'draft',
+                                          'bg-blue-100 text-blue-800': order.status === 'submitted',
+                                          'bg-yellow-100 text-yellow-800': order.status === 'approved',
+                                          'bg-green-100 text-green-800': order.status === 'received',
+                                          'bg-red-100 text-red-800': order.status === 'cancelled'
+                                      }"
+                                      x-text="order.status"></span>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                                <div class="flex gap-2">
+                                    <button @click="viewOrder(order.po_id)" class="text-blue-600 hover:text-blue-900" title="View">
+                                        <i class="fas fa-eye"></i>
+                                    </button>
+                                    <button @click="approveOrder(order.po_id)" x-show="order.status === 'submitted'"
+                                            class="text-green-600 hover:text-green-900" title="Approve">
+                                        <i class="fas fa-check"></i>
+                                    </button>
+                                    <button @click="receiveOrder(order.po_id)" x-show="order.status === 'approved'"
+                                            class="text-purple-600 hover:text-purple-900" title="Receive">
+                                        <i class="fas fa-download"></i>
+                                    </button>
+                                    <button @click="printOrder(order.po_id)"
+                                            class="text-orange-600 hover:text-orange-900" title="Print">
+                                        <i class="fas fa-print"></i>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                    </template>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Pagination -->
+        <div class="bg-white px-4 py-3 border-t border-gray-200 sm:px-6">
+            <div class="flex items-center justify-between">
+                <div class="text-sm text-gray-700">
+                    Showing <span class="font-medium" x-text="orders.length"></span> of
+                    <span class="font-medium" x-text="pagination.count || '0'"></span> orders
+                </div>
+                <div class="flex gap-2">
+                    <button @click="previousPage()" :disabled="!pagination.previous"
+                            class="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed">
+                        <i class="fas fa-chevron-left"></i> Previous
+                    </button>
+                    <button @click="nextPage()" :disabled="!pagination.next"
+                            class="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed">
+                        Next <i class="fas fa-chevron-right"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function purchaseOrderList() {
+    return {
+        orders: [],
+        suppliers: [],
+        stats: {},
+        loading: false,
+        filters: {
+            status: '',
+            supplier: ''
+        },
+        pagination: {
+            count: 0,
+            next: null,
+            previous: null
+        },
+        currentPage: 1,
+
+        async loadOrders() {
+            this.loading = true;
+            try {
+                let url = '/api/inventory/purchase-orders/?page=' + this.currentPage;
+
+                if (this.filters.status) {
+                    url += '&status=' + this.filters.status;
+                }
+                if (this.filters.supplier) {
+                    url += '&supplier=' + this.filters.supplier;
+                }
+
+                const response = await fetch(url);
+                const data = await response.json();
+
+                this.orders = data.results || data;
+                this.pagination = {
+                    count: data.count,
+                    next: data.next,
+                    previous: data.previous
+                };
+
+                // Load suppliers
+                if (this.suppliers.length === 0) {
+                    const suppliersResponse = await fetch('/api/inventory/suppliers/?limit=100');
+                    if (suppliersResponse.ok) {
+                        const suppliersData = await suppliersResponse.json();
+                        this.suppliers = suppliersData.results || suppliersData;
+                    }
+                }
+
+                // Load stats
+                const statsResponse = await fetch('/api/inventory/purchase-orders/stats/');
+                if (statsResponse.ok) {
+                    this.stats = await statsResponse.json();
+                }
+            } catch (error) {
+                console.error('Error loading purchase orders:', error);
+            } finally {
+                this.loading = false;
+            }
+        },
+
+        createOrder() {
+            window.location.href = '{% url "purchase_order_create" %}';
+        },
+
+        viewOrder(poId) {
+            window.location.href = `/inventory/purchase-orders/${poId}/`;
+        },
+
+        async approveOrder(poId) {
+            if (!confirm('Are you sure you want to approve this purchase order?')) {
+                return;
+            }
+
+            try {
+                const response = await fetch(`/api/inventory/purchase-orders/${poId}/approve/`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': '{{ csrf_token }}'
+                    }
+                });
+
+                if (response.ok) {
+                    await this.loadOrders();
+                } else {
+                    alert('Failed to approve purchase order');
+                }
+            } catch (error) {
+                console.error('Error approving order:', error);
+            }
+        },
+
+        async receiveOrder(poId) {
+            window.location.href = `/inventory/purchase-orders/${poId}/receive/`;
+        },
+
+        printOrder(poId) {
+            window.open(`/api/inventory/purchase-orders/${poId}/print/`, '_blank');
+        },
+
+        nextPage() {
+            if (this.pagination.next) {
+                this.currentPage++;
+                this.loadOrders();
+            }
+        },
+
+        previousPage() {
+            if (this.pagination.previous && this.currentPage > 1) {
+                this.currentPage--;
+                this.loadOrders();
+            }
+        }
+    }
+}
+</script>
+{% endblock %}

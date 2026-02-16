@@ -1,0 +1,391 @@
+{% extends 'base/base.html' %}
+
+{% block title %}Visit Details - Wellspring Clinic{% endblock %}
+{% block page_title %}Visit Details{% endblock %}
+{% block page_subtitle %}Electronic Medical Records{% endblock %}
+
+{% block content %}
+<div x-data="visitDetail('{{ visit_id }}')" x-init="loadVisit()">
+    <!-- Loading State -->
+    <template x-if="loading">
+        <div class="flex justify-center items-center py-12">
+            <i class="fas fa-spinner fa-spin text-4xl text-blue-500"></i>
+        </div>
+    </template>
+
+    <!-- Error State -->
+    <template x-if="error">
+        <div class="bg-red-50 border border-red-200 rounded-lg p-6 text-center">
+            <i class="fas fa-exclamation-triangle text-4xl text-red-500 mb-4"></i>
+            <h3 class="text-lg font-medium text-red-800">Error Loading Visit</h3>
+            <p class="text-red-600 mt-2" x-text="error"></p>
+            <a href="{% url 'visit_list' %}" class="mt-4 inline-block text-blue-600 hover:underline">
+                &larr; Back to Visit List
+            </a>
+        </div>
+    </template>
+
+    <!-- Visit Details -->
+    <template x-if="!loading && !error && visit">
+        <div>
+            <!-- Header -->
+            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
+                <div class="flex items-center gap-4">
+                    <a href="{% url 'visit_list' %}" class="text-gray-500 hover:text-gray-700">
+                        <i class="fas fa-arrow-left text-xl"></i>
+                    </a>
+                    <div>
+                        <h2 class="text-xl font-bold text-gray-800">Visit Record</h2>
+                        <p class="text-sm text-gray-500" x-text="'Date: ' + visit.visit_date + ' at ' + visit.visit_time"></p>
+                    </div>
+                </div>
+                <div class="flex gap-2">
+                    <button @click="printVisit()" 
+                            class="bg-purple-600 text-white px-4 py-2 rounded-lg hover:bg-purple-700 transition-colors flex items-center gap-2">
+                        <i class="fas fa-print"></i>
+                        <span>Print</span>
+                    </button>
+                    <span class="px-3 py-2 rounded-full text-sm font-medium"
+                          :class="{
+                              'bg-green-100 text-green-800': visit.status === 'completed',
+                              'bg-yellow-100 text-yellow-800': visit.status === 'in_progress',
+                              'bg-gray-100 text-gray-800': visit.status === 'scheduled'
+                          }"
+                          x-text="visit.status_display || visit.status"></span>
+                </div>
+            </div>
+
+            <!-- Patient Info Card -->
+            <div class="bg-white rounded-lg shadow-sm p-6 mb-6">
+                <div class="flex items-center gap-4">
+                    <div class="h-16 w-16 bg-blue-100 rounded-full flex items-center justify-center">
+                        <i class="fas fa-user text-2xl text-blue-600"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-lg font-bold text-gray-800" x-text="visit.patient_name"></h3>
+                        <p class="text-sm text-gray-500">
+                            <span x-text="'Patient #' + visit.patient_number"></span>
+                            <template x-if="visit.patient_age">
+                                <span x-text="' • ' + visit.patient_age + ' years old'"></span>
+                            </template>
+                        </p>
+                        <p class="text-sm text-gray-500">
+                            <span>Provider: </span>
+                            <span class="font-medium text-gray-700" x-text="visit.provider_name || visit.practitioner_name"></span>
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Visit Type & Chief Complaint -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                <div class="bg-white rounded-lg shadow-sm p-6">
+                    <h4 class="text-sm font-medium text-gray-500 uppercase tracking-wider mb-2">Visit Type</h4>
+                    <p class="text-lg font-medium text-gray-800" x-text="visit.visit_type_display || visit.visit_type"></p>
+                </div>
+                <div class="bg-white rounded-lg shadow-sm p-6">
+                    <h4 class="text-sm font-medium text-gray-500 uppercase tracking-wider mb-2">Chief Complaint</h4>
+                    <p class="text-lg text-gray-800" x-text="visit.chief_complaint || 'Not recorded'"></p>
+                </div>
+            </div>
+
+            <!-- SOAP Notes -->
+            <div class="bg-white rounded-lg shadow-sm p-6 mb-6">
+                <h3 class="text-lg font-bold text-gray-800 mb-4 flex items-center gap-2">
+                    <i class="fas fa-notes-medical text-blue-600"></i>
+                    SOAP Notes
+                </h3>
+                
+                <div class="space-y-6">
+                    <!-- Subjective -->
+                    <div class="border-l-4 border-blue-500 pl-4">
+                        <h4 class="text-sm font-medium text-blue-700 uppercase tracking-wider mb-2">Subjective - History of Present Illness</h4>
+                        <p class="text-gray-700 whitespace-pre-wrap" x-text="visit.history_present_illness || 'Not recorded'"></p>
+                    </div>
+
+                    <!-- Objective - Vital Signs -->
+                    <div class="border-l-4 border-green-500 pl-4">
+                        <h4 class="text-sm font-medium text-green-700 uppercase tracking-wider mb-2">Objective - Vital Signs</h4>
+                        <template x-if="visit.vital_signs && Object.keys(visit.vital_signs).length > 0">
+                            <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                                <template x-if="visit.vital_signs.blood_pressure">
+                                    <div class="bg-gray-50 rounded p-3">
+                                        <p class="text-xs text-gray-500">Blood Pressure</p>
+                                        <p class="font-medium text-gray-800" x-text="visit.vital_signs.blood_pressure + ' mmHg'"></p>
+                                    </div>
+                                </template>
+                                <template x-if="visit.vital_signs.pulse || visit.vital_signs.heart_rate">
+                                    <div class="bg-gray-50 rounded p-3">
+                                        <p class="text-xs text-gray-500">Pulse</p>
+                                        <p class="font-medium text-gray-800" x-text="(visit.vital_signs.pulse || visit.vital_signs.heart_rate) + ' bpm'"></p>
+                                    </div>
+                                </template>
+                                <template x-if="visit.vital_signs.temperature">
+                                    <div class="bg-gray-50 rounded p-3">
+                                        <p class="text-xs text-gray-500">Temperature</p>
+                                        <p class="font-medium text-gray-800" x-text="visit.vital_signs.temperature + ' °C'"></p>
+                                    </div>
+                                </template>
+                                <template x-if="visit.vital_signs.respiratory_rate">
+                                    <div class="bg-gray-50 rounded p-3">
+                                        <p class="text-xs text-gray-500">Respiratory Rate</p>
+                                        <p class="font-medium text-gray-800" x-text="visit.vital_signs.respiratory_rate + ' /min'"></p>
+                                    </div>
+                                </template>
+                                <template x-if="visit.vital_signs.oxygen_saturation">
+                                    <div class="bg-gray-50 rounded p-3">
+                                        <p class="text-xs text-gray-500">SpO2</p>
+                                        <p class="font-medium text-gray-800" x-text="visit.vital_signs.oxygen_saturation + '%'"></p>
+                                    </div>
+                                </template>
+                                <template x-if="visit.vital_signs.weight">
+                                    <div class="bg-gray-50 rounded p-3">
+                                        <p class="text-xs text-gray-500">Weight</p>
+                                        <p class="font-medium text-gray-800" x-text="visit.vital_signs.weight + ' kg'"></p>
+                                    </div>
+                                </template>
+                                <template x-if="visit.vital_signs.height">
+                                    <div class="bg-gray-50 rounded p-3">
+                                        <p class="text-xs text-gray-500">Height</p>
+                                        <p class="font-medium text-gray-800" x-text="visit.vital_signs.height + ' cm'"></p>
+                                    </div>
+                                </template>
+                            </div>
+                        </template>
+                        <template x-if="!visit.vital_signs || Object.keys(visit.vital_signs).length === 0">
+                            <p class="text-gray-500 italic">No vital signs recorded</p>
+                        </template>
+                    </div>
+
+                    <!-- Physical Examination -->
+                    <div class="border-l-4 border-green-500 pl-4">
+                        <h4 class="text-sm font-medium text-green-700 uppercase tracking-wider mb-2">Objective - Physical Examination</h4>
+                        <p class="text-gray-700 whitespace-pre-wrap" x-text="visit.physical_examination || 'Not recorded'"></p>
+                    </div>
+
+                    <!-- Assessment -->
+                    <div class="border-l-4 border-orange-500 pl-4">
+                        <h4 class="text-sm font-medium text-orange-700 uppercase tracking-wider mb-2">Assessment - Diagnosis</h4>
+                        <p class="text-gray-700 whitespace-pre-wrap" x-text="visit.diagnosis || 'Not recorded'"></p>
+                    </div>
+
+                    <!-- Plan -->
+                    <div class="border-l-4 border-purple-500 pl-4">
+                        <h4 class="text-sm font-medium text-purple-700 uppercase tracking-wider mb-2">Plan</h4>
+                        <p class="text-gray-700 whitespace-pre-wrap" x-text="visit.assessment_plan || 'Not recorded'"></p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Follow-up Information -->
+            <template x-if="visit.follow_up_date || visit.follow_up_instructions">
+                <div class="bg-white rounded-lg shadow-sm p-6 mb-6">
+                    <h3 class="text-lg font-bold text-gray-800 mb-4 flex items-center gap-2">
+                        <i class="fas fa-calendar-check text-green-600"></i>
+                        Follow-up
+                    </h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div>
+                            <h4 class="text-sm font-medium text-gray-500 uppercase tracking-wider mb-2">Follow-up Date</h4>
+                            <p class="text-gray-800" x-text="visit.follow_up_date || 'Not scheduled'"></p>
+                        </div>
+                        <div>
+                            <h4 class="text-sm font-medium text-gray-500 uppercase tracking-wider mb-2">Instructions</h4>
+                            <p class="text-gray-700 whitespace-pre-wrap" x-text="visit.follow_up_instructions || 'None'"></p>
+                        </div>
+                    </div>
+                </div>
+            </template>
+
+            <!-- Visit Notes -->
+            <template x-if="visit.visit_notes">
+                <div class="bg-white rounded-lg shadow-sm p-6 mb-6">
+                    <h3 class="text-lg font-bold text-gray-800 mb-4 flex items-center gap-2">
+                        <i class="fas fa-sticky-note text-yellow-600"></i>
+                        Additional Notes
+                    </h3>
+                    <p class="text-gray-700 whitespace-pre-wrap" x-text="visit.visit_notes"></p>
+                </div>
+            </template>
+
+            <!-- Meta Information -->
+            <div class="bg-gray-50 rounded-lg p-4 text-sm text-gray-500">
+                <div class="flex flex-wrap gap-4">
+                    <span><strong>Visit ID:</strong> <span x-text="visit.visit_id"></span></span>
+                    <template x-if="visit.created_at">
+                        <span><strong>Created:</strong> <span x-text="new Date(visit.created_at).toLocaleString()"></span></span>
+                    </template>
+                    <template x-if="visit.updated_at">
+                        <span><strong>Last Updated:</strong> <span x-text="new Date(visit.updated_at).toLocaleString()"></span></span>
+                    </template>
+                </div>
+            </div>
+        </div>
+    </template>
+</div>
+
+<!-- Print Styles -->
+<style>
+    @media print {
+        body * {
+            visibility: hidden;
+        }
+        .print-area, .print-area * {
+            visibility: visible;
+        }
+        .print-area {
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 100%;
+        }
+        aside, nav, button, .no-print {
+            display: none !important;
+        }
+    }
+</style>
+
+<script>
+function visitDetail(visitId) {
+    return {
+        visitId: visitId,
+        visit: null,
+        loading: true,
+        error: null,
+
+        async loadVisit() {
+            this.loading = true;
+            this.error = null;
+            
+            try {
+                const response = await fetch(`/api/emr/visits/${this.visitId}/`);
+                
+                if (!response.ok) {
+                    if (response.status === 404) {
+                        throw new Error('Visit not found');
+                    }
+                    throw new Error('Failed to load visit details');
+                }
+                
+                this.visit = await response.json();
+            } catch (err) {
+                console.error('Error loading visit:', err);
+                this.error = err.message;
+            } finally {
+                this.loading = false;
+            }
+        },
+
+        printVisit() {
+            // Open print-friendly view in new window
+            const printWindow = window.open('', '_blank', 'width=800,height=600');
+            
+            const printContent = `
+                <!DOCTYPE html>
+                <html>
+                <head>
+                    <title>Visit Record - ${this.visit.patient_name}</title>
+                    <style>
+                        body { font-family: Arial, sans-serif; padding: 20px; max-width: 800px; margin: 0 auto; }
+                        h1 { color: #1e40af; border-bottom: 2px solid #1e40af; padding-bottom: 10px; }
+                        h2 { color: #374151; margin-top: 20px; }
+                        .header { display: flex; justify-content: space-between; margin-bottom: 20px; }
+                        .section { margin: 15px 0; padding: 10px; background: #f9fafb; border-left: 4px solid #3b82f6; }
+                        .section h3 { margin: 0 0 10px 0; color: #1f2937; }
+                        .vitals { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+                        .vital-item { background: white; padding: 8px; border-radius: 4px; }
+                        .label { font-size: 12px; color: #6b7280; }
+                        .value { font-weight: bold; }
+                        .footer { margin-top: 30px; padding-top: 15px; border-top: 1px solid #e5e7eb; font-size: 12px; color: #6b7280; }
+                        @media print { body { padding: 0; } }
+                    </style>
+                </head>
+                <body>
+                    <h1><i class="fas fa-clinic-medical"></i> Wellspring Clinic</h1>
+                    <div class="header">
+                        <div>
+                            <strong>Patient:</strong> ${this.visit.patient_name}<br>
+                            <strong>Patient #:</strong> ${this.visit.patient_number || 'N/A'}
+                        </div>
+                        <div>
+                            <strong>Date:</strong> ${this.visit.visit_date}<br>
+                            <strong>Time:</strong> ${this.visit.visit_time}<br>
+                            <strong>Provider:</strong> ${this.visit.provider_name || this.visit.practitioner_name || 'N/A'}
+                        </div>
+                    </div>
+                    
+                    <div class="section">
+                        <h3>Chief Complaint</h3>
+                        <p>${this.visit.chief_complaint || 'Not recorded'}</p>
+                    </div>
+                    
+                    <div class="section">
+                        <h3>History of Present Illness</h3>
+                        <p>${this.visit.history_present_illness || 'Not recorded'}</p>
+                    </div>
+                    
+                    <div class="section">
+                        <h3>Vital Signs</h3>
+                        ${this.formatVitalSigns()}
+                    </div>
+                    
+                    <div class="section">
+                        <h3>Physical Examination</h3>
+                        <p>${this.visit.physical_examination || 'Not recorded'}</p>
+                    </div>
+                    
+                    <div class="section">
+                        <h3>Diagnosis</h3>
+                        <p>${this.visit.diagnosis || 'Not recorded'}</p>
+                    </div>
+                    
+                    <div class="section">
+                        <h3>Plan</h3>
+                        <p>${this.visit.assessment_plan || 'Not recorded'}</p>
+                    </div>
+                    
+                    ${this.visit.follow_up_date ? `
+                    <div class="section">
+                        <h3>Follow-up</h3>
+                        <p><strong>Date:</strong> ${this.visit.follow_up_date}</p>
+                        <p>${this.visit.follow_up_instructions || ''}</p>
+                    </div>
+                    ` : ''}
+                    
+                    <div class="footer">
+                        <p>Visit ID: ${this.visit.visit_id}</p>
+                        <p>Printed on: ${new Date().toLocaleString()}</p>
+                    </div>
+                    
+                    <script>window.onload = function() { window.print(); }<\/script>
+                </body>
+                </html>
+            `;
+            
+            printWindow.document.write(printContent);
+            printWindow.document.close();
+        },
+        
+        formatVitalSigns() {
+            if (!this.visit.vital_signs || Object.keys(this.visit.vital_signs).length === 0) {
+                return '<p>No vital signs recorded</p>';
+            }
+            
+            const vs = this.visit.vital_signs;
+            let html = '<div class="vitals">';
+            
+            if (vs.blood_pressure) html += `<div class="vital-item"><span class="label">BP</span><br><span class="value">${vs.blood_pressure} mmHg</span></div>`;
+            if (vs.pulse || vs.heart_rate) html += `<div class="vital-item"><span class="label">Pulse</span><br><span class="value">${vs.pulse || vs.heart_rate} bpm</span></div>`;
+            if (vs.temperature) html += `<div class="vital-item"><span class="label">Temp</span><br><span class="value">${vs.temperature} °C</span></div>`;
+            if (vs.respiratory_rate) html += `<div class="vital-item"><span class="label">RR</span><br><span class="value">${vs.respiratory_rate} /min</span></div>`;
+            if (vs.oxygen_saturation) html += `<div class="vital-item"><span class="label">SpO2</span><br><span class="value">${vs.oxygen_saturation}%</span></div>`;
+            if (vs.weight) html += `<div class="vital-item"><span class="label">Weight</span><br><span class="value">${vs.weight} kg</span></div>`;
+            if (vs.height) html += `<div class="vital-item"><span class="label">Height</span><br><span class="value">${vs.height} cm</span></div>`;
+            
+            html += '</div>';
+            return html;
+        }
+    }
+}
+</script>
+{% endblock %}

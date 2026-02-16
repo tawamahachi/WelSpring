@@ -1,0 +1,279 @@
+{% extends 'base/base.html' %}
+
+{% block title %}New Medical Examination - Wellspring Clinic{% endblock %}
+{% block page_title %}New Medical Examination{% endblock %}
+{% block page_subtitle %}Create a new medical examination record{% endblock %}
+
+{% block content %}
+<div x-data="examForm()" x-init="init()">
+    <form @submit.prevent="submitForm()" class="max-w-4xl">
+        <!-- Patient Selection -->
+        <div class="bg-white rounded-lg shadow-sm p-6 mb-6">
+            <h3 class="text-lg font-semibold text-gray-800 mb-4 flex items-center gap-2">
+                <i class="fas fa-user text-blue-600"></i>
+                Patient Information
+            </h3>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Patient *</label>
+                    <select x-model="form.patient" required
+                            class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                        <option value="">Select Patient</option>
+                        <template x-for="patient in patients" :key="patient.patient_id">
+                            <option :value="patient.patient_id" x-text="`${patient.full_name} (${patient.patient_number})`"></option>
+                        </template>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Examination Type *</label>
+                    <select x-model="form.exam_type" required
+                            class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                        <option value="">Select Type</option>
+                        <option value="pre_employment">Pre-Employment Medical</option>
+                        <option value="driver_license">Driver's License Medical</option>
+                        <option value="study_permit">Study Permit Medical</option>
+                        <option value="fitness_certificate">General Fitness Certificate</option>
+                    </select>
+                </div>
+                <div class="md:col-span-2">
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Requesting Organization</label>
+                    <input type="text" x-model="form.requesting_organization" placeholder="Employer, institution, etc."
+                           class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                </div>
+            </div>
+        </div>
+
+        <!-- Vital Signs -->
+        <div class="bg-white rounded-lg shadow-sm p-6 mb-6">
+            <h3 class="text-lg font-semibold text-gray-800 mb-4 flex items-center gap-2">
+                <i class="fas fa-heartbeat text-red-600"></i>
+                Vital Signs & Measurements
+            </h3>
+            
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Blood Pressure</label>
+                    <input type="text" x-model="form.blood_pressure" placeholder="e.g., 120/80"
+                           class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Pulse (bpm)</label>
+                    <input type="number" x-model="form.pulse" placeholder="e.g., 72"
+                           class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Vision (Right)</label>
+                    <input type="text" x-model="form.vision_right" placeholder="e.g., 6/6"
+                           class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Vision (Left)</label>
+                    <input type="text" x-model="form.vision_left" placeholder="e.g., 6/6"
+                           class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                </div>
+            </div>
+        </div>
+
+        <!-- Physical Examination -->
+        <div class="bg-white rounded-lg shadow-sm p-6 mb-6">
+            <h3 class="text-lg font-semibold text-gray-800 mb-4 flex items-center gap-2">
+                <i class="fas fa-stethoscope text-blue-600"></i>
+                Physical Examination Findings
+            </h3>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">General Appearance</label>
+                    <textarea x-model="form.general_appearance" rows="2" placeholder="Describe general appearance..."
+                              class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"></textarea>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Cardiovascular</label>
+                    <textarea x-model="form.cardiovascular" rows="2" placeholder="Heart sounds, pulses..."
+                              class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"></textarea>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Respiratory</label>
+                    <textarea x-model="form.respiratory" rows="2" placeholder="Lung sounds, breathing..."
+                              class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"></textarea>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Abdominal</label>
+                    <textarea x-model="form.abdominal" rows="2" placeholder="Soft, non-tender..."
+                              class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"></textarea>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Neurological</label>
+                    <textarea x-model="form.neurological" rows="2" placeholder="Reflexes, coordination..."
+                              class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"></textarea>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Musculoskeletal</label>
+                    <textarea x-model="form.musculoskeletal" rows="2" placeholder="Range of motion, strength..."
+                              class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"></textarea>
+                </div>
+            </div>
+        </div>
+
+        <!-- Assessment -->
+        <div class="bg-white rounded-lg shadow-sm p-6 mb-6">
+            <h3 class="text-lg font-semibold text-gray-800 mb-4 flex items-center gap-2">
+                <i class="fas fa-clipboard-list text-purple-600"></i>
+                Assessment & Conclusion
+            </h3>
+            
+            <div class="space-y-4">
+                <div class="flex items-center gap-4">
+                    <label class="flex items-center gap-2">
+                        <input type="checkbox" x-model="form.any_disability" class="rounded text-blue-600">
+                        <span class="text-sm font-medium text-gray-700">Any Disability</span>
+                    </label>
+                </div>
+                
+                <div x-show="form.any_disability">
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Disability Details</label>
+                    <textarea x-model="form.disability_details" rows="2"
+                              class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"></textarea>
+                </div>
+
+                <div class="flex items-center gap-4">
+                    <label class="flex items-center gap-2">
+                        <input type="checkbox" x-model="form.fit_for_purpose" checked class="rounded text-green-600">
+                        <span class="text-sm font-medium text-gray-700">Fit for Purpose</span>
+                    </label>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Restrictions (if any)</label>
+                    <textarea x-model="form.restrictions" rows="2" placeholder="Any limitations or restrictions..."
+                              class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"></textarea>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Additional Notes</label>
+                    <textarea x-model="form.additional_notes" rows="3"
+                              class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"></textarea>
+                </div>
+            </div>
+        </div>
+
+        <!-- Form Actions -->
+        <div class="flex justify-end gap-4">
+            <a href="/services/medical-examinations/"
+               class="px-6 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition-colors">
+                Cancel
+            </a>
+            <button type="submit" :disabled="submitting"
+                    class="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50 flex items-center gap-2">
+                <i class="fas fa-spinner fa-spin" x-show="submitting"></i>
+                <span x-text="submitting ? 'Saving...' : 'Save Examination'"></span>
+            </button>
+        </div>
+    </form>
+</div>
+
+<script>
+function examForm() {
+    return {
+        patients: [],
+        submitting: false,
+        form: {
+            patient: '{{ patient_id|default:"" }}',
+            exam_type: '',
+            requesting_organization: '',
+            blood_pressure: '',
+            pulse: '',
+            vision_right: '',
+            vision_left: '',
+            general_appearance: '',
+            cardiovascular: '',
+            respiratory: '',
+            abdominal: '',
+            neurological: '',
+            musculoskeletal: '',
+            any_disability: false,
+            disability_details: '',
+            fit_for_purpose: true,
+            restrictions: '',
+            additional_notes: ''
+        },
+
+        async init() {
+            await this.loadPatients();
+        },
+
+        async loadPatients() {
+            try {
+                const response = await fetch('/api/patients/patients/?page_size=1000');
+                const data = await response.json();
+                this.patients = data.results || data;
+            } catch (error) {
+                console.error('Error loading patients:', error);
+            }
+        },
+
+        async submitForm() {
+            if (!this.form.patient || !this.form.exam_type) {
+                alert('Please fill in all required fields');
+                return;
+            }
+
+            this.submitting = true;
+            try {
+                // First create a visit for this exam
+                const visitResponse = await fetch('/api/emr/visits/', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]')?.value || ''
+                    },
+                    body: JSON.stringify({
+                        patient: this.form.patient,
+                        visit_type: 'medical_exam',
+                        chief_complaint: `Medical Examination - ${this.form.exam_type.replace('_', ' ')}`
+                    })
+                });
+
+                if (!visitResponse.ok) {
+                    throw new Error('Failed to create visit');
+                }
+
+                const visit = await visitResponse.json();
+
+                // Now create the medical examination
+                const examData = {
+                    ...this.form,
+                    visit: visit.visit_id,
+                    pulse: this.form.pulse ? parseInt(this.form.pulse) : null
+                };
+
+                const response = await fetch('/api/services/medical-examinations/', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]')?.value || ''
+                    },
+                    body: JSON.stringify(examData)
+                });
+
+                if (!response.ok) {
+                    const error = await response.json();
+                    throw new Error(error.detail || JSON.stringify(error));
+                }
+
+                const exam = await response.json();
+                alert('Medical examination saved successfully!');
+                window.location.href = `/services/medical-examinations/${exam.exam_id}/`;
+
+            } catch (error) {
+                console.error('Error saving examination:', error);
+                alert('Error: ' + error.message);
+            } finally {
+                this.submitting = false;
+            }
+        }
+    }
+}
+</script>
+{% endblock %}

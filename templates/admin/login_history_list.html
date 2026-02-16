@@ -1,0 +1,308 @@
+{% extends 'base/base.html' %}
+
+{% block title %}Login History - Wellspring Clinic{% endblock %}
+{% block page_title %}Login History{% endblock %}
+{% block page_subtitle %}Monitor user authentication and security{% endblock %}
+
+{% block content %}
+<div x-data="loginHistoryViewer()" x-init="loadHistory()">
+    <!-- Filters -->
+    <div class="bg-white rounded-lg shadow-sm p-6 mb-6">
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">User</label>
+                <input type="text" x-model="filters.user" @input="filterHistory()"
+                       placeholder="Search by user..."
+                       class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+            </div>
+
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">Status</label>
+                <select x-model="filters.success" @change="filterHistory()"
+                        class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                    <option value="">All</option>
+                    <option value="true">Successful</option>
+                    <option value="false">Failed</option>
+                </select>
+            </div>
+
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">IP Address</label>
+                <input type="text" x-model="filters.ip" @input="filterHistory()"
+                       placeholder="Filter by IP..."
+                       class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+            </div>
+
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">Date</label>
+                <input type="date" x-model="filters.date" @change="filterHistory()"
+                       class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+            </div>
+        </div>
+
+        <div class="mt-4">
+            <button @click="resetFilters()"
+                    class="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors">
+                <i class="fas fa-redo"></i> Reset Filters
+            </button>
+        </div>
+    </div>
+
+    <!-- Stats -->
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+        <div class="bg-white rounded-lg shadow-sm p-4 border-l-4 border-blue-500">
+            <p class="text-sm text-gray-600 mb-1">Total Attempts</p>
+            <p class="text-2xl font-bold text-gray-900" x-text="stats.total">0</p>
+        </div>
+        <div class="bg-white rounded-lg shadow-sm p-4 border-l-4 border-green-500">
+            <p class="text-sm text-gray-600 mb-1">Successful</p>
+            <p class="text-2xl font-bold text-gray-900" x-text="stats.successful">0</p>
+        </div>
+        <div class="bg-white rounded-lg shadow-sm p-4 border-l-4 border-red-500">
+            <p class="text-sm text-gray-600 mb-1">Failed</p>
+            <p class="text-2xl font-bold text-gray-900" x-text="stats.failed">0</p>
+        </div>
+        <div class="bg-white rounded-lg shadow-sm p-4 border-l-4 border-purple-500">
+            <p class="text-sm text-gray-600 mb-1">Unique IPs</p>
+            <p class="text-2xl font-bold text-gray-900" x-text="stats.unique_ips">0</p>
+        </div>
+    </div>
+
+    <!-- Loading State -->
+    <div x-show="loading" class="bg-white rounded-lg shadow-sm p-12 text-center">
+        <i class="fas fa-spinner fa-spin text-4xl text-gray-400 mb-4"></i>
+        <p class="text-gray-600">Loading login history...</p>
+    </div>
+
+    <!-- Login History Table -->
+    <div x-show="!loading" class="bg-white rounded-lg shadow-sm overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="min-w-full divide-y divide-gray-200">
+                <thead class="bg-gray-50">
+                    <tr>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                            Time
+                        </th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                            User
+                        </th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                            Status
+                        </th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                            IP Address
+                        </th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                            User Agent
+                        </th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                            Session Duration
+                        </th>
+                    </tr>
+                </thead>
+                <tbody class="bg-white divide-y divide-gray-200">
+                    <template x-if="filteredHistory.length === 0">
+                        <tr>
+                            <td colspan="6" class="px-6 py-8 text-center text-gray-500">
+                                No login history found
+                            </td>
+                        </tr>
+                    </template>
+
+                    <template x-for="record in filteredHistory" :key="record.login_id">
+                        <tr class="hover:bg-gray-50">
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                                <div>
+                                    <p class="font-medium" x-text="formatDate(record.login_time)"></p>
+                                    <p class="text-xs text-gray-500" x-text="formatTime(record.login_time)"></p>
+                                </div>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm">
+                                <span class="font-medium text-gray-900" x-text="record.user_name"></span>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <div class="flex items-center gap-2">
+                                    <span class="px-2 py-1 text-xs font-semibold rounded-full"
+                                          :class="record.success ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'">
+                                        <i :class="record.success ? 'fas fa-check-circle' : 'fas fa-times-circle'"></i>
+                                        <span x-text="record.success ? 'Success' : 'Failed'"></span>
+                                    </span>
+                                    <span x-show="!record.success && record.failure_reason"
+                                          class="text-xs text-red-600 cursor-help"
+                                          :title="record.failure_reason">
+                                        <i class="fas fa-info-circle"></i>
+                                    </span>
+                                </div>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm">
+                                <span class="font-mono text-gray-600" x-text="record.ip_address"></span>
+                            </td>
+                            <td class="px-6 py-4 text-sm text-gray-500 max-w-xs truncate">
+                                <span :title="record.user_agent" x-text="record.user_agent"></span>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                                <span x-text="calculateDuration(record)"></span>
+                            </td>
+                        </tr>
+                    </template>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Pagination -->
+        <div class="px-6 py-4 border-t flex justify-between items-center">
+            <div class="text-sm text-gray-700">
+                Showing <span x-text="filteredHistory.length"></span> of <span x-text="history.length"></span> records
+            </div>
+        </div>
+    </div>
+
+    <!-- Security Alerts -->
+    <div x-show="securityAlerts.length > 0" class="mt-6 bg-orange-50 border-l-4 border-orange-500 p-4">
+        <div class="flex">
+            <i class="fas fa-exclamation-triangle text-orange-500 mt-1"></i>
+            <div class="ml-3">
+                <h3 class="text-sm font-medium text-orange-800">Security Alerts</h3>
+                <ul class="mt-2 text-sm text-orange-700 list-disc list-inside">
+                    <template x-for="alert in securityAlerts" :key="alert">
+                        <li x-text="alert"></li>
+                    </template>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function loginHistoryViewer() {
+    return {
+        history: [],
+        filteredHistory: [],
+        loading: false,
+        filters: {
+            user: '',
+            success: '',
+            ip: '',
+            date: ''
+        },
+        stats: {
+            total: 0,
+            successful: 0,
+            failed: 0,
+            unique_ips: 0
+        },
+        securityAlerts: [],
+
+        async loadHistory() {
+            this.loading = true;
+            try {
+                const response = await fetch('/api/accounts/login-history/');
+                if (response.ok) {
+                    this.history = await response.json();
+                    this.filteredHistory = this.history;
+                    this.calculateStats();
+                    this.checkSecurityAlerts();
+                } else {
+                    console.error('Failed to load login history');
+                }
+            } catch (error) {
+                console.error('Error loading login history:', error);
+            } finally {
+                this.loading = false;
+            }
+        },
+
+        filterHistory() {
+            this.filteredHistory = this.history.filter(record => {
+                const matchesUser = !this.filters.user ||
+                    (record.user_name && record.user_name.toLowerCase().includes(this.filters.user.toLowerCase()));
+                const matchesSuccess = !this.filters.success ||
+                    record.success.toString() === this.filters.success;
+                const matchesIP = !this.filters.ip ||
+                    (record.ip_address && record.ip_address.includes(this.filters.ip));
+                const matchesDate = !this.filters.date ||
+                    record.login_time.startsWith(this.filters.date);
+
+                return matchesUser && matchesSuccess && matchesIP && matchesDate;
+            });
+        },
+
+        calculateStats() {
+            this.stats.total = this.history.length;
+            this.stats.successful = this.history.filter(r => r.success).length;
+            this.stats.failed = this.history.filter(r => !r.success).length;
+
+            const uniqueIPs = new Set(this.history.map(r => r.ip_address).filter(ip => ip));
+            this.stats.unique_ips = uniqueIPs.size;
+        },
+
+        checkSecurityAlerts() {
+            this.securityAlerts = [];
+
+            // Check for multiple failed logins
+            const failedLogins = this.history.filter(r => !r.success);
+            if (failedLogins.length > 10) {
+                this.securityAlerts.push(`${failedLogins.length} failed login attempts detected`);
+            }
+
+            // Check for logins from multiple IPs for same user
+            const userIPs = {};
+            this.history.forEach(r => {
+                if (!userIPs[r.user_name]) {
+                    userIPs[r.user_name] = new Set();
+                }
+                if (r.ip_address) {
+                    userIPs[r.user_name].add(r.ip_address);
+                }
+            });
+
+            Object.entries(userIPs).forEach(([user, ips]) => {
+                if (ips.size > 3) {
+                    this.securityAlerts.push(`User ${user} logged in from ${ips.size} different IP addresses`);
+                }
+            });
+        },
+
+        resetFilters() {
+            this.filters = {
+                user: '',
+                success: '',
+                ip: '',
+                date: ''
+            };
+            this.filteredHistory = this.history;
+        },
+
+        calculateDuration(record) {
+            if (!record.logout_time) {
+                return 'Active';
+            }
+
+            const loginTime = new Date(record.login_time);
+            const logoutTime = new Date(record.logout_time);
+            const duration = (logoutTime - loginTime) / 1000 / 60; // minutes
+
+            if (duration < 1) {
+                return '< 1 min';
+            } else if (duration < 60) {
+                return `${Math.round(duration)} min`;
+            } else {
+                const hours = Math.floor(duration / 60);
+                const mins = Math.round(duration % 60);
+                return `${hours}h ${mins}m`;
+            }
+        },
+
+        formatDate(dateString) {
+            if (!dateString) return '';
+            return new Date(dateString).toLocaleDateString();
+        },
+
+        formatTime(dateString) {
+            if (!dateString) return '';
+            return new Date(dateString).toLocaleTimeString();
+        }
+    }
+}
+</script>
+{% endblock %}

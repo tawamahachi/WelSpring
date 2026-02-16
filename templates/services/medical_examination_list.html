@@ -1,0 +1,319 @@
+{% extends 'base/base.html' %}
+
+{% block title %}Medical Examinations - Wellspring Clinic{% endblock %}
+{% block page_title %}Medical Examinations{% endblock %}
+{% block page_subtitle %}Manage medical certificates and examinations{% endblock %}
+
+{% block content %}
+<div x-data="medicalExamList()" x-init="loadExams()">
+    <!-- Header Actions -->
+    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
+        <div class="flex items-center gap-4">
+            <!-- Search -->
+            <div class="relative">
+                <input type="text" x-model="searchQuery" @input.debounce.500ms="searchExams()"
+                       placeholder="Search examinations..."
+                       class="pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 w-64">
+                <i class="fas fa-search absolute left-3 top-3 text-gray-400"></i>
+            </div>
+
+            <!-- Filters -->
+            <div class="flex gap-2">
+                <select x-model="filters.exam_type" @change="loadExams()"
+                        class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                    <option value="">All Types</option>
+                    <option value="drivers_license">Driver's License</option>
+                    <option value="pre_employment">Pre-Employment</option>
+                    <option value="fitness_certificate">Fitness Certificate</option>
+                    <option value="general_medical">General Medical</option>
+                </select>
+
+                <select x-model="filters.result" @change="loadExams()"
+                        class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                    <option value="">All Results</option>
+                    <option value="fit">Fit</option>
+                    <option value="unfit">Unfit</option>
+                    <option value="conditional">Conditional</option>
+                </select>
+            </div>
+        </div>
+
+        <button @click="newExam()"
+                class="bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700 transition-colors flex items-center gap-2">
+            <i class="fas fa-plus"></i>
+            <span>New Examination</span>
+        </button>
+    </div>
+
+    <!-- Stats -->
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+        <div class="bg-white rounded-lg shadow-sm p-4 border-l-4 border-blue-500">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-sm text-gray-600">Total Exams</p>
+                    <p class="text-2xl font-bold text-gray-800" x-text="stats.total || '0'">0</p>
+                </div>
+                <i class="fas fa-stethoscope text-3xl text-blue-500"></i>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-lg shadow-sm p-4 border-l-4 border-green-500">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-sm text-gray-600">Fit</p>
+                    <p class="text-2xl font-bold text-gray-800" x-text="stats.fit || '0'">0</p>
+                </div>
+                <i class="fas fa-check-circle text-3xl text-green-500"></i>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-lg shadow-sm p-4 border-l-4 border-orange-500">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-sm text-gray-600">Conditional</p>
+                    <p class="text-2xl font-bold text-gray-800" x-text="stats.conditional || '0'">0</p>
+                </div>
+                <i class="fas fa-exclamation-circle text-3xl text-orange-500"></i>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-lg shadow-sm p-4 border-l-4 border-purple-500">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-sm text-gray-600">This Month</p>
+                    <p class="text-2xl font-bold text-gray-800" x-text="stats.month || '0'">0</p>
+                </div>
+                <i class="fas fa-calendar-alt text-3xl text-purple-500"></i>
+            </div>
+        </div>
+    </div>
+
+    <!-- Examinations Table -->
+    <div class="bg-white rounded-lg shadow-sm overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="min-w-full divide-y divide-gray-200">
+                <thead class="bg-gray-50">
+                    <tr>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Date</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Patient</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Exam Type</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Result</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Certificate</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Examiner</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                    </tr>
+                </thead>
+                <tbody class="bg-white divide-y divide-gray-200">
+                    <template x-if="loading">
+                        <tr>
+                            <td colspan="7" class="px-6 py-8 text-center">
+                                <i class="fas fa-spinner fa-spin text-3xl text-gray-400 mb-2"></i>
+                                <p class="text-gray-500">Loading examinations...</p>
+                            </td>
+                        </tr>
+                    </template>
+
+                    <template x-if="!loading && exams.length === 0">
+                        <tr>
+                            <td colspan="7" class="px-6 py-8 text-center">
+                                <i class="fas fa-stethoscope text-4xl text-gray-300 mb-2"></i>
+                                <p class="text-gray-500">No examinations found</p>
+                            </td>
+                        </tr>
+                    </template>
+
+                    <template x-for="exam in exams" :key="exam.exam_id">
+                        <tr class="hover:bg-gray-50">
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900" x-text="exam.exam_date"></td>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <div class="text-sm font-medium text-gray-900" x-text="exam.patient_name"></div>
+                                <div class="text-sm text-gray-500" x-text="exam.patient_number"></div>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <span class="text-sm text-gray-900 capitalize" x-text="exam.exam_type.replace('_', ' ')"></span>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <span class="px-2 py-1 text-xs font-semibold rounded-full"
+                                      :class="{
+                                          'bg-green-100 text-green-800': exam.result === 'fit',
+                                          'bg-orange-100 text-orange-800': exam.result === 'conditional',
+                                          'bg-red-100 text-red-800': exam.result === 'unfit'
+                                      }"
+                                      x-text="exam.result"></span>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <span x-show="exam.certificate_generated" class="text-sm text-gray-900">
+                                    <i class="fas fa-certificate text-blue-600 mr-1"></i>
+                                    <span class="font-mono" x-text="exam.certificate_number"></span>
+                                </span>
+                                <span x-show="!exam.certificate_generated" class="text-sm text-gray-400">
+                                    Not generated
+                                </span>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900" x-text="exam.examiner_name"></td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                                <div class="flex gap-2">
+                                    <button @click="viewExam(exam.exam_id)" class="text-blue-600 hover:text-blue-900" title="View">
+                                        <i class="fas fa-eye"></i>
+                                    </button>
+                                    <button @click="generateCertificate(exam.exam_id)" x-show="!exam.certificate_generated && exam.fit_for_purpose"
+                                            class="text-green-600 hover:text-green-900" title="Generate Certificate">
+                                        <i class="fas fa-certificate"></i>
+                                    </button>
+                                    <button @click="printCertificate(exam.exam_id)" x-show="exam.certificate_generated"
+                                            class="text-purple-600 hover:text-purple-900" title="Print Certificate">
+                                        <i class="fas fa-print"></i>
+                                    </button>
+                                    <button @click="printExam(exam.exam_id)"
+                                            class="text-gray-600 hover:text-gray-900" title="Print Examination">
+                                        <i class="fas fa-file-alt"></i>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                    </template>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Pagination -->
+        <div class="bg-white px-4 py-3 border-t border-gray-200 sm:px-6">
+            <div class="flex items-center justify-between">
+                <div class="text-sm text-gray-700">
+                    Showing <span class="font-medium" x-text="exams.length"></span> of
+                    <span class="font-medium" x-text="pagination.count || '0'"></span> examinations
+                </div>
+                <div class="flex gap-2">
+                    <button @click="previousPage()" :disabled="!pagination.previous"
+                            class="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed">
+                        <i class="fas fa-chevron-left"></i> Previous
+                    </button>
+                    <button @click="nextPage()" :disabled="!pagination.next"
+                            class="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed">
+                        Next <i class="fas fa-chevron-right"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function medicalExamList() {
+    return {
+        exams: [],
+        stats: {},
+        loading: false,
+        searchQuery: '',
+        filters: {
+            exam_type: '',
+            result: ''
+        },
+        pagination: {
+            count: 0,
+            next: null,
+            previous: null
+        },
+        currentPage: 1,
+
+        async loadExams() {
+            this.loading = true;
+            try {
+                let url = '/api/services/medical-examinations/?page=' + this.currentPage;
+
+                if (this.searchQuery) {
+                    url += '&search=' + encodeURIComponent(this.searchQuery);
+                }
+                if (this.filters.exam_type) {
+                    url += '&exam_type=' + this.filters.exam_type;
+                }
+                if (this.filters.result) {
+                    url += '&result=' + this.filters.result;
+                }
+
+                const response = await fetch(url);
+                const data = await response.json();
+
+                this.exams = data.results || data;
+                this.pagination = {
+                    count: data.count,
+                    next: data.next,
+                    previous: data.previous
+                };
+
+                // Load stats
+                const statsResponse = await fetch('/api/services/medical-examinations/stats/');
+                if (statsResponse.ok) {
+                    this.stats = await statsResponse.json();
+                }
+            } catch (error) {
+                console.error('Error loading examinations:', error);
+            } finally {
+                this.loading = false;
+            }
+        },
+
+        searchExams() {
+            this.currentPage = 1;
+            this.loadExams();
+        },
+
+        newExam() {
+            window.location.href = '/services/medical-examinations/new/';
+        },
+
+        viewExam(examId) {
+            window.location.href = `/services/medical-examinations/${examId}/`;
+        },
+
+        async generateCertificate(examId) {
+            if (!confirm('Generate medical certificate for this examination?')) {
+                return;
+            }
+
+            try {
+                const response = await fetch(`/api/services/medical-examinations/${examId}/generate_certificate/`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': '{{ csrf_token }}'
+                    }
+                });
+
+                if (response.ok) {
+                    const data = await response.json();
+                    alert(`Certificate generated: ${data.certificate_number}`);
+                    await this.loadExams();
+                } else {
+                    alert('Failed to generate certificate');
+                }
+            } catch (error) {
+                console.error('Error generating certificate:', error);
+            }
+        },
+
+        printCertificate(examId) {
+            window.open(`/api/services/medical-examinations/${examId}/print_certificate/`, '_blank');
+        },
+
+        printExam(examId) {
+            window.open(`/api/services/medical-examinations/${examId}/print/`, '_blank');
+        },
+
+        nextPage() {
+            if (this.pagination.next) {
+                this.currentPage++;
+                this.loadExams();
+            }
+        },
+
+        previousPage() {
+            if (this.pagination.previous && this.currentPage > 1) {
+                this.currentPage--;
+                this.loadExams();
+            }
+        }
+    }
+}
+</script>
+{% endblock %}

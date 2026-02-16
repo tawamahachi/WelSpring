@@ -1,0 +1,231 @@
+{% extends 'base/base.html' %}
+
+{% block title %}Inventory Batches - Wellspring Clinic{% endblock %}
+{% block page_title %}Inventory Batches{% endblock %}
+{% block page_subtitle %}View batch details and expiry information{% endblock %}
+
+{% block content %}
+<div x-data="batchList('{{ item_id }}')" x-init="loadBatches()">
+    <!-- Header -->
+    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
+        <div class="flex items-center gap-4">
+            <a href="{% url 'item_list' %}" class="text-gray-500 hover:text-gray-700">
+                <i class="fas fa-arrow-left text-xl"></i>
+            </a>
+            <div>
+                <h2 class="text-xl font-bold text-gray-800" x-text="item ? item.item_name : 'All Batches'"></h2>
+                <p class="text-sm text-gray-500" x-text="item ? 'Item Code: ' + item.item_code : 'Viewing all inventory batches'"></p>
+            </div>
+        </div>
+        
+        <div class="flex gap-2">
+            <select x-model="filters.status" @change="loadBatches()"
+                    class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                <option value="">All Status</option>
+                <option value="active">Active</option>
+                <option value="expired">Expired</option>
+                <option value="depleted">Depleted</option>
+            </select>
+        </div>
+    </div>
+
+    <!-- Item Summary Card (if item_id is provided) -->
+    <template x-if="item">
+        <div class="bg-white rounded-lg shadow-sm p-6 mb-6">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                <div>
+                    <p class="text-sm text-gray-500">Current Stock</p>
+                    <p class="text-2xl font-bold" :class="item.is_low_stock ? 'text-red-600' : 'text-gray-800'"
+                       x-text="item.current_stock + ' ' + item.unit_of_measure"></p>
+                </div>
+                <div>
+                    <p class="text-sm text-gray-500">Minimum Level</p>
+                    <p class="text-2xl font-bold text-gray-800" x-text="item.minimum_stock_level + ' ' + item.unit_of_measure"></p>
+                </div>
+                <div>
+                    <p class="text-sm text-gray-500">Unit Price</p>
+                    <p class="text-2xl font-bold text-gray-800">$<span x-text="item.unit_price"></span></p>
+                </div>
+                <div>
+                    <p class="text-sm text-gray-500">Category</p>
+                    <p class="text-2xl font-bold text-gray-800 capitalize" x-text="item.category"></p>
+                </div>
+            </div>
+        </div>
+    </template>
+
+    <!-- Batches Table -->
+    <div class="bg-white rounded-lg shadow-sm overflow-hidden">
+        <div class="px-6 py-4 border-b border-gray-200">
+            <h3 class="text-lg font-bold text-gray-800">Batches</h3>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="min-w-full divide-y divide-gray-200">
+                <thead class="bg-gray-50">
+                    <tr>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Batch Number</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase" x-show="!itemId">Item</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Quantity</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Date Received</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Expiry Date</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Supplier</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Status</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-200">
+                    <template x-if="loading">
+                        <tr>
+                            <td colspan="7" class="px-6 py-8 text-center">
+                                <i class="fas fa-spinner fa-spin text-3xl text-gray-400 mb-2"></i>
+                                <p class="text-gray-500">Loading batches...</p>
+                            </td>
+                        </tr>
+                    </template>
+
+                    <template x-if="!loading && batches.length === 0">
+                        <tr>
+                            <td colspan="7" class="px-6 py-8 text-center">
+                                <i class="fas fa-layer-group text-4xl text-gray-300 mb-2"></i>
+                                <p class="text-gray-500">No batches found</p>
+                            </td>
+                        </tr>
+                    </template>
+
+                    <template x-for="batch in batches" :key="batch.batch_id">
+                        <tr class="hover:bg-gray-50" :class="{ 
+                            'bg-red-50': batch.status === 'expired',
+                            'bg-yellow-50': isExpiringSoon(batch.expiry_date)
+                        }">
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <span class="text-sm font-medium text-gray-900 font-mono" x-text="batch.batch_number"></span>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap" x-show="!itemId">
+                                <span class="text-sm text-gray-900" x-text="batch.item_name"></span>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <span class="text-sm font-medium text-gray-900" x-text="batch.quantity_remaining + ' / ' + batch.quantity_received"></span>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900" x-text="batch.date_received"></td>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <span class="text-sm" :class="{
+                                    'text-red-600 font-bold': batch.status === 'expired',
+                                    'text-orange-600 font-medium': isExpiringSoon(batch.expiry_date) && batch.status !== 'expired',
+                                    'text-gray-900': !isExpiringSoon(batch.expiry_date) && batch.status !== 'expired'
+                                }" x-text="batch.expiry_date || 'N/A'"></span>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900" x-text="batch.supplier_name || 'N/A'"></td>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <span class="px-2 py-1 text-xs font-semibold rounded-full"
+                                      :class="{
+                                          'bg-green-100 text-green-800': batch.status === 'active',
+                                          'bg-red-100 text-red-800': batch.status === 'expired',
+                                          'bg-gray-100 text-gray-800': batch.status === 'depleted'
+                                      }"
+                                      x-text="batch.status"></span>
+                            </td>
+                        </tr>
+                    </template>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Pagination -->
+        <div class="bg-white px-4 py-3 border-t border-gray-200 sm:px-6">
+            <div class="flex items-center justify-between">
+                <div class="text-sm text-gray-700">
+                    Showing <span class="font-medium" x-text="batches.length"></span> batches
+                </div>
+                <div class="flex gap-2">
+                    <button @click="previousPage()" :disabled="!pagination.previous"
+                            class="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed">
+                        <i class="fas fa-chevron-left"></i> Previous
+                    </button>
+                    <button @click="nextPage()" :disabled="!pagination.next"
+                            class="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed">
+                        Next <i class="fas fa-chevron-right"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function batchList(itemId) {
+    return {
+        itemId: itemId,
+        item: null,
+        batches: [],
+        loading: true,
+        filters: {
+            status: ''
+        },
+        pagination: {
+            count: 0,
+            next: null,
+            previous: null
+        },
+        currentPage: 1,
+
+        async loadBatches() {
+            this.loading = true;
+            try {
+                // Load item details if item_id provided
+                if (this.itemId) {
+                    const itemResponse = await fetch(`/api/inventory/items/${this.itemId}/`);
+                    if (itemResponse.ok) {
+                        this.item = await itemResponse.json();
+                    }
+                }
+
+                // Load batches
+                let url = '/api/inventory/batches/?page=' + this.currentPage;
+                if (this.itemId) {
+                    url += '&item=' + this.itemId;
+                }
+                if (this.filters.status) {
+                    url += '&status=' + this.filters.status;
+                }
+
+                const response = await fetch(url);
+                const data = await response.json();
+
+                this.batches = data.results || data;
+                this.pagination = {
+                    count: data.count,
+                    next: data.next,
+                    previous: data.previous
+                };
+            } catch (error) {
+                console.error('Error loading batches:', error);
+            } finally {
+                this.loading = false;
+            }
+        },
+
+        isExpiringSoon(expiryDate) {
+            if (!expiryDate) return false;
+            const expiry = new Date(expiryDate);
+            const today = new Date();
+            const thirtyDays = new Date();
+            thirtyDays.setDate(today.getDate() + 30);
+            return expiry <= thirtyDays && expiry > today;
+        },
+
+        nextPage() {
+            if (this.pagination.next) {
+                this.currentPage++;
+                this.loadBatches();
+            }
+        },
+
+        previousPage() {
+            if (this.pagination.previous && this.currentPage > 1) {
+                this.currentPage--;
+                this.loadBatches();
+            }
+        }
+    }
+}
+</script>
+{% endblock %}

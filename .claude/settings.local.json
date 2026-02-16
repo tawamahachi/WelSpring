@@ -1,0 +1,28 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python -m venv:*)",
+      "Bash(.venvScriptsactivate)",
+      "Bash(pip install:*)",
+      "Bash(venv/Scripts/pip install:*)",
+      "Bash(venv/Scripts/django-admin startproject:*)",
+      "Bash(../venv/Scripts/python:*)",
+      "Bash(../venv/Scripts/python ../manage.py startapp billing)",
+      "Bash(../venv/Scripts/python ../manage.py startapp inventory)",
+      "Bash(../venv/Scripts/python ../manage.py startapp reports)",
+      "Bash(venv/Scripts/python:*)",
+      "Bash(timeout 3 echo:*)",
+      "Bash(dir:*)",
+      "Bash(ping:*)",
+      "Bash(timeout /t)",
+      "Bash(taskkill:*)",
+      "Bash(timeout /t 5)",
+      "Bash(netstat:*)",
+      "Bash(findstr:*)",
+      "Bash(find:*)",
+      "Bash(curl:*)"
+    ],
+    "deny": [],
+    "ask": []
+  }
+}

@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Wellspring Clinic Management System{% endblock %}</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: {
+                            50: '#f0f9ff',
+                            100: '#e0f2fe',
+                            200: '#bae6fd',
+                            300: '#7dd3fc',
+                            400: '#38bdf8',
+                            500: '#0ea5e9',
+                            600: '#0284c7',
+                            700: '#0369a1',
+                            800: '#075985',
+                            900: '#0c4a6e',
+                        },
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Alpine.js -->
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+
+    <!-- HTMX -->
+    <script src="https://unpkg.com/htmx.org@1.9.10"></script>
+
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    {% block extra_head %}{% endblock %}
+</head>
+<body class="bg-gray-50 font-sans antialiased" x-data="{ sidebarOpen: false }">
+    <div class="min-h-screen flex">
+        <!-- Mobile Sidebar Overlay -->
+        {% if user.is_authenticated %}
+        <div x-show="sidebarOpen" 
+             x-transition:enter="transition-opacity ease-linear duration-300"
+             x-transition:enter-start="opacity-0"
+             x-transition:enter-end="opacity-100"
+             x-transition:leave="transition-opacity ease-linear duration-300"
+             x-transition:leave-start="opacity-100"
+             x-transition:leave-end="opacity-0"
+             @click="sidebarOpen = false"
+             class="fixed inset-0 z-40 bg-gray-600 bg-opacity-75 lg:hidden"></div>
+        {% endif %}
+
+        <!-- Sidebar -->
+        {% if user.is_authenticated %}
+        <aside class="fixed inset-y-0 left-0 z-50 w-64 bg-white shadow-lg transform transition-transform duration-300 ease-in-out lg:translate-x-0 lg:static lg:inset-0"
+               :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full'">
+            <div class="h-full flex flex-col">
+                <!-- Logo -->
+                <div class="px-6 py-6 border-b border-gray-200 flex items-center justify-between">
+                    <div>
+                        <h1 class="text-2xl font-bold text-primary-600">
+                            <i class="fas fa-clinic-medical"></i> Wellspring
+                        </h1>
+                        <p class="text-sm text-gray-500 mt-1">Clinic Management</p>
+                    </div>
+                    <!-- Mobile close button -->
+                    <button @click="sidebarOpen = false" class="lg:hidden text-gray-500 hover:text-gray-700">
+                        <i class="fas fa-times text-xl"></i>
+                    </button>
+                </div>
+
+                <!-- Navigation -->
+                <nav class="flex-1 px-4 py-6 space-y-1 overflow-y-auto">
+                    <!-- Dashboard -->
+                    <a href="{% url 'dashboard' %}"
+                       class="flex items-center px-4 py-3 text-gray-700 rounded-lg hover:bg-primary-50 hover:text-primary-700 transition-colors {% if request.resolver_match.url_name == 'dashboard' %}bg-primary-50 text-primary-700{% endif %}">
+                        <i class="fas fa-home w-5"></i>
+                        <span class="ml-3 font-medium">Dashboard</span>
+                    </a>
+
+                    <!-- Patients -->
+                    <a href="{% url 'patient_list' %}"
+                       class="flex items-center px-4 py-3 text-gray-700 rounded-lg hover:bg-primary-50 hover:text-primary-700 transition-colors">
+                        <i class="fas fa-users w-5"></i>
+                        <span class="ml-3 font-medium">Patients</span>
+                    </a>
+
+                    <!-- Appointments -->
+                    <a href="{% url 'appointment_list' %}"
+                       class="flex items-center px-4 py-3 text-gray-700 rounded-lg hover:bg-primary-50 hover:text-primary-700 transition-colors">
+                        <i class="fas fa-calendar-check w-5"></i>
+                        <span class="ml-3 font-medium">Appointments</span>
+                    </a>
+
+                    <!-- Queue -->
+                    <a href="{% url 'queue_display' %}"
+                       class="flex items-center px-4 py-3 text-gray-700 rounded-lg hover:bg-primary-50 hover:text-primary-700 transition-colors">
+                        <i class="fas fa-list-ol w-5"></i>
+                        <span class="ml-3 font-medium">Queue</span>
+                    </a>
+
+                    <!-- EMR (Doctor Only) -->
+                    {% if user.role in 'admin,doctor' %}
+                    <a href="{% url 'visit_list' %}"
+                       class="flex items-center px-4 py-3 text-gray-700 rounded-lg hover:bg-primary-50 hover:text-primary-700 transition-colors">
+                        <i class="fas fa-file-medical w-5"></i>
+                        <span class="ml-3 font-medium">Medical Records</span>
+                    </a>
+                    {% endif %}
+
+                    <!-- Billing -->
+                    <a href="{% url 'bill_list' %}"
+                       class="flex items-center px-4 py-3 text-gray-700 rounded-lg hover:bg-primary-50 hover:text-primary-700 transition-colors">
+                        <i class="fas fa-file-invoice-dollar w-5"></i>
+                        <span class="ml-3 font-medium">Billing</span>
+                    </a>
+
+                    <!-- Inventory (Pharmacist/Admin) -->
+                    {% if user.role in 'admin,pharmacist' %}
+                    <a href="{% url 'item_list' %}"
+                       class="flex items-center px-4 py-3 text-gray-700 rounded-lg hover:bg-primary-50 hover:text-primary-700 transition-colors">
+                        <i class="fas fa-boxes w-5"></i>
+                        <span class="ml-3 font-medium">Inventory</span>
+                    </a>
+                    {% endif %}
+
+                    <!-- Services -->
+                    <a href="{% url 'service_menu' %}"
+                       class="flex items-center px-4 py-3 text-gray-700 rounded-lg hover:bg-primary-50 hover:text-primary-700 transition-colors">
+                        <i class="fas fa-stethoscope w-5"></i>
+                        <span class="ml-3 font-medium">Services</span>
+                    </a>
+
+                    <!-- Reports (Admin Only) -->
+                    {% if user.role == 'admin' %}
+                    <a href="{% url 'reports_home' %}"
+                       class="flex items-center px-4 py-3 text-gray-700 rounded-lg hover:bg-primary-50 hover:text-primary-700 transition-colors">
+                        <i class="fas fa-chart-line w-5"></i>
+                        <span class="ml-3 font-medium">Reports</span>
+                    </a>
+
+                    <!-- Admin Section Divider -->
+                    <div class="my-4 border-t border-gray-200"></div>
+                    <p class="px-4 text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">Administration</p>
+
+                    <!-- User Management -->
+                    <a href="{% url 'user_list' %}"
+                       class="flex items-center px-4 py-3 text-gray-700 rounded-lg hover:bg-primary-50 hover:text-primary-700 transition-colors">
+                        <i class="fas fa-users-cog w-5"></i>
+                        <span class="ml-3 font-medium">User Management</span>
+                    </a>
+
+                    <!-- Permissions -->
+                    <a href="{% url 'permissions_overview' %}"
+                       class="flex items-center px-4 py-3 text-gray-700 rounded-lg hover:bg-primary-50 hover:text-primary-700 transition-colors">
+                        <i class="fas fa-key w-5"></i>
+                        <span class="ml-3 font-medium">Permissions</span>
+                    </a>
+
+                    <!-- Audit Logs -->
+                    <a href="{% url 'audit_log_list' %}"
+                       class="flex items-center px-4 py-3 text-gray-700 rounded-lg hover:bg-primary-50 hover:text-primary-700 transition-colors">
+                        <i class="fas fa-clipboard-list w-5"></i>
+                        <span class="ml-3 font-medium">Audit Logs</span>
+                    </a>
+
+                    <!-- Login History -->
+                    <a href="{% url 'login_history_list' %}"
+                       class="flex items-center px-4 py-3 text-gray-700 rounded-lg hover:bg-primary-50 hover:text-primary-700 transition-colors">
+                        <i class="fas fa-history w-5"></i>
+                        <span class="ml-3 font-medium">Login History</span>
+                    </a>
+                    {% endif %}
+                </nav>
+
+                <!-- User Profile -->
+                <div class="px-4 py-4 border-t border-gray-200">
+                    <div class="flex items-center">
+                        <div class="flex-shrink-0">
+                            <div class="w-10 h-10 rounded-full bg-primary-600 flex items-center justify-center text-white font-bold">
+                                {{ user.full_name|slice:":1"|upper }}
+                            </div>
+                        </div>
+                        <div class="ml-3 flex-1">
+                            <p class="text-sm font-medium text-gray-700">{{ user.full_name }}</p>
+                            <p class="text-xs text-gray-500">{{ user.get_role_display }}</p>
+                        </div>
+                        <a href="{% url 'logout' %}" class="text-gray-400 hover:text-gray-600">
+                            <i class="fas fa-sign-out-alt"></i>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </aside>
+        {% endif %}
+
+        <!-- Main Content -->
+        <div class="flex-1 flex flex-col overflow-hidden lg:ml-0">
+            <!-- Top Header -->
+            {% if user.is_authenticated %}
+            <header class="bg-white shadow-sm border-b border-gray-200 sticky top-0 z-30">
+                <div class="px-4 sm:px-6 lg:px-8 py-4 flex items-center justify-between">
+                    <div class="flex items-center">
+                        <button @click="sidebarOpen = true" class="lg:hidden text-gray-500 hover:text-gray-700 mr-4">
+                            <i class="fas fa-bars text-xl"></i>
+                        </button>
+                        <div class="min-w-0">
+                            <h2 class="text-lg sm:text-xl font-semibold text-gray-800 truncate">{% block page_title %}Dashboard{% endblock %}</h2>
+                            <p class="text-xs sm:text-sm text-gray-500 truncate hidden sm:block">{% block page_subtitle %}Welcome back, {{ user.full_name }}{% endblock %}</p>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center space-x-2 sm:space-x-4">
+                        <!-- Current Date/Time -->
+                        <div class="hidden md:block text-right">
+                            <p class="text-sm font-medium text-gray-700" id="current-time"></p>
+                            <p class="text-xs text-gray-500">{{ "now"|date:"l, F j, Y" }}</p>
+                        </div>
+
+                        <!-- Notifications -->
+                        <button class="relative p-2 text-gray-400 hover:text-gray-600">
+                            <i class="fas fa-bell text-lg sm:text-xl"></i>
+                            <span class="absolute top-0 right-0 block h-2 w-2 rounded-full bg-red-500 ring-2 ring-white"></span>
+                        </button>
+                    </div>
+                </div>
+            </header>
+            {% endif %}
+
+            <!-- Page Content -->
+            <main class="flex-1 overflow-y-auto bg-gray-50 p-4 sm:p-6 lg:p-8">
+                <!-- Messages -->
+                {% if messages %}
+                <div class="mb-6 space-y-2" x-data="{ show: true }">
+                    {% for message in messages %}
+                    <div x-show="show"
+                         x-transition
+                         class="flex items-center justify-between p-4 rounded-lg {% if message.tags == 'error' %}bg-red-50 text-red-800{% elif message.tags == 'success' %}bg-green-50 text-green-800{% elif message.tags == 'warning' %}bg-yellow-50 text-yellow-800{% else %}bg-blue-50 text-blue-800{% endif %}">
+                        <div class="flex items-center">
+                            <i class="fas {% if message.tags == 'error' %}fa-exclamation-circle{% elif message.tags == 'success' %}fa-check-circle{% elif message.tags == 'warning' %}fa-exclamation-triangle{% else %}fa-info-circle{% endif %} mr-3"></i>
+                            <span>{{ message }}</span>
+                        </div>
+                        <button @click="show = false" class="ml-4 text-gray-400 hover:text-gray-600">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% endif %}
+
+                {% block content %}{% endblock %}
+            </main>
+        </div>
+    </div>
+
+    <!-- Real-time Clock -->
+    <script>
+        function updateTime() {
+            const now = new Date();
+            const timeStr = now.toLocaleTimeString('en-US', {
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit',
+                hour12: false
+            });
+            const timeEl = document.getElementById('current-time');
+            if (timeEl) timeEl.textContent = timeStr;
+        }
+        setInterval(updateTime, 1000);
+        updateTime();
+    </script>
+
+    {% block extra_scripts %}{% endblock %}
+</body>
+</html>

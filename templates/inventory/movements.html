@@ -1,0 +1,321 @@
+{% extends 'base/base.html' %}
+
+{% block title %}Inventory Movements - Wellspring Clinic{% endblock %}
+{% block page_title %}Inventory Movements{% endblock %}
+{% block page_subtitle %}Track stock movement history{% endblock %}
+
+{% block content %}
+<div x-data="movementList('{{ item_id }}')" x-init="loadMovements()">
+    <!-- Header -->
+    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
+        <div class="flex items-center gap-4">
+            <a href="{% url 'item_list' %}" class="text-gray-500 hover:text-gray-700">
+                <i class="fas fa-arrow-left text-xl"></i>
+            </a>
+            <div>
+                <h2 class="text-xl font-bold text-gray-800" x-text="item ? item.item_name : 'All Movements'"></h2>
+                <p class="text-sm text-gray-500" x-text="item ? 'Item Code: ' + item.item_code : 'Viewing all inventory movements'"></p>
+            </div>
+        </div>
+        
+        <div class="flex gap-2">
+            <select x-model="filters.movement_type" @change="loadMovements()"
+                    class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                <option value="">All Types</option>
+                <option value="stock_in">Stock In</option>
+                <option value="stock_out">Stock Out</option>
+                <option value="adjustment">Adjustment</option>
+                <option value="return">Return</option>
+                <option value="expired">Expired</option>
+                <option value="transfer">Transfer</option>
+            </select>
+            
+            <input type="date" x-model="filters.date_from" @change="loadMovements()"
+                   class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+                   placeholder="From">
+            <input type="date" x-model="filters.date_to" @change="loadMovements()"
+                   class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+                   placeholder="To">
+        </div>
+    </div>
+
+    <!-- Item Summary Card (if item_id is provided) -->
+    <template x-if="item">
+        <div class="bg-white rounded-lg shadow-sm p-6 mb-6">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                <div>
+                    <p class="text-sm text-gray-500">Current Stock</p>
+                    <p class="text-2xl font-bold" :class="item.is_low_stock ? 'text-red-600' : 'text-gray-800'"
+                       x-text="item.current_stock + ' ' + item.unit_of_measure"></p>
+                </div>
+                <div>
+                    <p class="text-sm text-gray-500">Minimum Level</p>
+                    <p class="text-2xl font-bold text-gray-800" x-text="item.minimum_stock_level + ' ' + item.unit_of_measure"></p>
+                </div>
+                <div>
+                    <p class="text-sm text-gray-500">Unit Price</p>
+                    <p class="text-2xl font-bold text-gray-800">$<span x-text="item.unit_price"></span></p>
+                </div>
+                <div>
+                    <p class="text-sm text-gray-500">Category</p>
+                    <p class="text-2xl font-bold text-gray-800 capitalize" x-text="item.category"></p>
+                </div>
+            </div>
+        </div>
+    </template>
+
+    <!-- Movement Summary Stats -->
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+        <div class="bg-white rounded-lg shadow-sm p-4 border-l-4 border-green-500">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-sm text-gray-600">Total Stock In</p>
+                    <p class="text-2xl font-bold text-green-600" x-text="stats.stock_in || '0'">0</p>
+                </div>
+                <i class="fas fa-arrow-down text-3xl text-green-500"></i>
+            </div>
+        </div>
+        <div class="bg-white rounded-lg shadow-sm p-4 border-l-4 border-red-500">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-sm text-gray-600">Total Stock Out</p>
+                    <p class="text-2xl font-bold text-red-600" x-text="stats.stock_out || '0'">0</p>
+                </div>
+                <i class="fas fa-arrow-up text-3xl text-red-500"></i>
+            </div>
+        </div>
+        <div class="bg-white rounded-lg shadow-sm p-4 border-l-4 border-blue-500">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-sm text-gray-600">Adjustments</p>
+                    <p class="text-2xl font-bold text-blue-600" x-text="stats.adjustments || '0'">0</p>
+                </div>
+                <i class="fas fa-exchange-alt text-3xl text-blue-500"></i>
+            </div>
+        </div>
+        <div class="bg-white rounded-lg shadow-sm p-4 border-l-4 border-purple-500">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-sm text-gray-600">Total Movements</p>
+                    <p class="text-2xl font-bold text-purple-600" x-text="stats.total || '0'">0</p>
+                </div>
+                <i class="fas fa-history text-3xl text-purple-500"></i>
+            </div>
+        </div>
+    </div>
+
+    <!-- Movements Table -->
+    <div class="bg-white rounded-lg shadow-sm overflow-hidden">
+        <div class="px-6 py-4 border-b border-gray-200">
+            <h3 class="text-lg font-bold text-gray-800">Movement History</h3>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="min-w-full divide-y divide-gray-200">
+                <thead class="bg-gray-50">
+                    <tr>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Date/Time</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase" x-show="!itemId">Item</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Type</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Quantity</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Before → After</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Reference</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Performed By</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Notes</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-200">
+                    <template x-if="loading">
+                        <tr>
+                            <td colspan="8" class="px-6 py-8 text-center">
+                                <i class="fas fa-spinner fa-spin text-3xl text-gray-400 mb-2"></i>
+                                <p class="text-gray-500">Loading movements...</p>
+                            </td>
+                        </tr>
+                    </template>
+
+                    <template x-if="!loading && movements.length === 0">
+                        <tr>
+                            <td colspan="8" class="px-6 py-8 text-center">
+                                <i class="fas fa-history text-4xl text-gray-300 mb-2"></i>
+                                <p class="text-gray-500">No movements found</p>
+                            </td>
+                        </tr>
+                    </template>
+
+                    <template x-for="movement in movements" :key="movement.movement_id">
+                        <tr class="hover:bg-gray-50">
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <div class="text-sm text-gray-900" x-text="movement.movement_date"></div>
+                                <div class="text-xs text-gray-500" x-text="movement.movement_time || ''"></div>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap" x-show="!itemId">
+                                <span class="text-sm text-gray-900" x-text="movement.item_name"></span>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <span class="px-2 py-1 text-xs font-semibold rounded-full"
+                                      :class="{
+                                          'bg-green-100 text-green-800': movement.movement_type === 'stock_in',
+                                          'bg-red-100 text-red-800': movement.movement_type === 'stock_out',
+                                          'bg-blue-100 text-blue-800': movement.movement_type === 'adjustment',
+                                          'bg-yellow-100 text-yellow-800': movement.movement_type === 'return',
+                                          'bg-orange-100 text-orange-800': movement.movement_type === 'expired',
+                                          'bg-purple-100 text-purple-800': movement.movement_type === 'transfer'
+                                      }"
+                                      x-text="movement.movement_type_display || movement.movement_type"></span>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <span class="text-sm font-medium"
+                                      :class="{
+                                          'text-green-600': movement.movement_type === 'stock_in' || movement.movement_type === 'return',
+                                          'text-red-600': movement.movement_type === 'stock_out' || movement.movement_type === 'expired'
+                                      }">
+                                    <span x-text="(movement.movement_type === 'stock_in' || movement.movement_type === 'return') ? '+' : '-'"></span>
+                                    <span x-text="movement.quantity"></span>
+                                </span>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                                <span x-text="movement.quantity_before"></span>
+                                <i class="fas fa-arrow-right mx-1 text-gray-400"></i>
+                                <span x-text="movement.quantity_after"></span>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <div class="text-sm text-gray-900" x-text="movement.reference_type || '-'"></div>
+                                <div class="text-xs text-gray-500 font-mono" x-text="movement.reference_id || ''"></div>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900" x-text="movement.performed_by_name || 'System'"></td>
+                            <td class="px-6 py-4">
+                                <div class="text-sm text-gray-500 max-w-xs truncate" x-text="movement.notes || '-'"></div>
+                            </td>
+                        </tr>
+                    </template>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Pagination -->
+        <div class="bg-white px-4 py-3 border-t border-gray-200 sm:px-6">
+            <div class="flex items-center justify-between">
+                <div class="text-sm text-gray-700">
+                    Showing <span class="font-medium" x-text="movements.length"></span> of
+                    <span class="font-medium" x-text="pagination.count || '0'"></span> movements
+                </div>
+                <div class="flex gap-2">
+                    <button @click="previousPage()" :disabled="!pagination.previous"
+                            class="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed">
+                        <i class="fas fa-chevron-left"></i> Previous
+                    </button>
+                    <button @click="nextPage()" :disabled="!pagination.next"
+                            class="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed">
+                        Next <i class="fas fa-chevron-right"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function movementList(itemId) {
+    return {
+        itemId: itemId,
+        item: null,
+        movements: [],
+        stats: {},
+        loading: true,
+        filters: {
+            movement_type: '',
+            date_from: '',
+            date_to: ''
+        },
+        pagination: {
+            count: 0,
+            next: null,
+            previous: null
+        },
+        currentPage: 1,
+
+        async loadMovements() {
+            this.loading = true;
+            try {
+                // Load item details if item_id provided
+                if (this.itemId) {
+                    const itemResponse = await fetch(`/api/inventory/items/${this.itemId}/`);
+                    if (itemResponse.ok) {
+                        this.item = await itemResponse.json();
+                    }
+                }
+
+                // Load movements
+                let url = '/api/inventory/movements/?page=' + this.currentPage;
+                if (this.itemId) {
+                    url += '&item=' + this.itemId;
+                }
+                if (this.filters.movement_type) {
+                    url += '&movement_type=' + this.filters.movement_type;
+                }
+                if (this.filters.date_from) {
+                    url += '&movement_date_after=' + this.filters.date_from;
+                }
+                if (this.filters.date_to) {
+                    url += '&movement_date_before=' + this.filters.date_to;
+                }
+
+                const response = await fetch(url);
+                const data = await response.json();
+
+                this.movements = data.results || data;
+                this.pagination = {
+                    count: data.count,
+                    next: data.next,
+                    previous: data.previous
+                };
+
+                // Calculate stats from loaded movements
+                this.calculateStats();
+            } catch (error) {
+                console.error('Error loading movements:', error);
+            } finally {
+                this.loading = false;
+            }
+        },
+
+        calculateStats() {
+            let stockIn = 0;
+            let stockOut = 0;
+            let adjustments = 0;
+
+            this.movements.forEach(m => {
+                if (m.movement_type === 'stock_in' || m.movement_type === 'return') {
+                    stockIn += parseInt(m.quantity) || 0;
+                } else if (m.movement_type === 'stock_out' || m.movement_type === 'expired') {
+                    stockOut += parseInt(m.quantity) || 0;
+                } else if (m.movement_type === 'adjustment') {
+                    adjustments++;
+                }
+            });
+
+            this.stats = {
+                stock_in: stockIn,
+                stock_out: stockOut,
+                adjustments: adjustments,
+                total: this.pagination.count || this.movements.length
+            };
+        },
+
+        nextPage() {
+            if (this.pagination.next) {
+                this.currentPage++;
+                this.loadMovements();
+            }
+        },
+
+        previousPage() {
+            if (this.pagination.previous && this.currentPage > 1) {
+                this.currentPage--;
+                this.loadMovements();
+            }
+        }
+    }
+}
+</script>
+{% endblock %}

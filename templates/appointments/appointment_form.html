@@ -1,0 +1,306 @@
+{% extends 'base/base.html' %}
+
+{% block title %}Book Appointment - Wellspring Clinic{% endblock %}
+{% block page_title %}Book Appointment{% endblock %}
+{% block page_subtitle %}Schedule a new patient appointment{% endblock %}
+
+{% block content %}
+<div x-data="appointmentForm()" x-init="init()" class="max-w-4xl mx-auto">
+    <form @submit.prevent="submitForm()" class="bg-white rounded-lg shadow-sm p-6">
+        <div class="space-y-6">
+            <!-- Patient Selection -->
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">
+                    Patient <span class="text-red-500">*</span>
+                </label>
+                <div class="flex gap-2">
+                    <div class="flex-1 relative">
+                        <input type="text" x-model="patientSearch"
+                               @input.debounce.300ms="searchPatients()"
+                               placeholder="Search patient by name or number..."
+                               class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+
+                        <!-- Search Results Dropdown -->
+                        <div x-show="showResults && patientResults.length > 0"
+                             class="absolute z-10 w-full mt-1 bg-white border border-gray-300 rounded-lg shadow-lg max-h-60 overflow-y-auto">
+                            <template x-for="patient in patientResults" :key="patient.patient_id">
+                                <div @click="selectPatient(patient)"
+                                     class="px-4 py-3 hover:bg-gray-50 cursor-pointer border-b border-gray-100 last:border-b-0">
+                                    <div class="font-medium text-gray-900" x-text="patient.full_name"></div>
+                                    <div class="text-sm text-gray-600">
+                                        <span x-text="patient.patient_number" class="font-mono"></span> •
+                                        <span x-text="patient.phone_primary"></span>
+                                    </div>
+                                </div>
+                            </template>
+                        </div>
+                    </div>
+                    <a href="{% url 'patient_create' %}"
+                       class="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors">
+                        <i class="fas fa-user-plus"></i> New
+                    </a>
+                </div>
+
+                <!-- Selected Patient Display -->
+                <div x-show="form.patient" class="mt-3 p-3 bg-blue-50 rounded-lg">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="font-medium text-gray-900" x-text="selectedPatient?.full_name"></p>
+                            <p class="text-sm text-gray-600" x-text="selectedPatient?.patient_number"></p>
+                        </div>
+                        <button type="button" @click="clearPatient()"
+                                class="text-red-600 hover:text-red-800">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                </div>
+                <p x-show="errors.patient" x-text="errors.patient" class="text-red-500 text-sm mt-1"></p>
+            </div>
+
+            <!-- Appointment Details -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        Appointment Date <span class="text-red-500">*</span>
+                    </label>
+                    <input type="date" x-model="form.appointment_date" required
+                           :min="new Date().toISOString().split('T')[0]"
+                           class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                    <p x-show="errors.appointment_date" x-text="errors.appointment_date" class="text-red-500 text-sm mt-1"></p>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        Appointment Time <span class="text-red-500">*</span>
+                    </label>
+                    <input type="time" x-model="form.appointment_time" required
+                           class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                    <p x-show="errors.appointment_time" x-text="errors.appointment_time" class="text-red-500 text-sm mt-1"></p>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        Service Type <span class="text-red-500">*</span>
+                    </label>
+                    <select x-model="form.service_type" required
+                            class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                        <option value="">Select Service</option>
+                        <option value="consultation">General Consultation</option>
+                        <option value="followup">Follow-up</option>
+                        <option value="procedure">Procedure</option>
+                        <option value="vaccination">Vaccination</option>
+                        <option value="lab">Laboratory</option>
+                        <option value="ultrasound">Ultrasound</option>
+                        <option value="wound_care">Wound Care</option>
+                        <option value="family_planning">Family Planning</option>
+                    </select>
+                    <p x-show="errors.service_type" x-text="errors.service_type" class="text-red-500 text-sm mt-1"></p>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        Provider
+                    </label>
+                    <select x-model="form.provider"
+                            class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                        <option value="">Any Available</option>
+                        <template x-for="provider in providers" :key="provider.user_id">
+                            <option :value="provider.user_id" x-text="provider.full_name"></option>
+                        </template>
+                    </select>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        Priority
+                    </label>
+                    <select x-model="form.priority"
+                            class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                        <option value="normal">Normal</option>
+                        <option value="urgent">Urgent</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        Status
+                    </label>
+                    <select x-model="form.status"
+                            class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                        <option value="scheduled">Scheduled</option>
+                        <option value="confirmed">Confirmed</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Notes -->
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">
+                    Notes
+                </label>
+                <textarea x-model="form.notes" rows="3"
+                          placeholder="Any additional notes or special instructions..."
+                          class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"></textarea>
+            </div>
+
+            <!-- Notification Options -->
+            <div class="flex items-center gap-6">
+                <label class="flex items-center">
+                    <input type="checkbox" x-model="form.send_sms_reminder"
+                           class="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500">
+                    <span class="ml-2 text-sm text-gray-700">Send SMS reminder</span>
+                </label>
+            </div>
+
+            <!-- Form Actions -->
+            <div class="flex gap-4 justify-end pt-4 border-t border-gray-200">
+                <a href="{% url 'appointment_list' %}"
+                   class="px-6 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition-colors">
+                    Cancel
+                </a>
+                <button type="submit" :disabled="submitting"
+                        class="bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2">
+                    <i class="fas" :class="submitting ? 'fa-spinner fa-spin' : 'fa-calendar-check'"></i>
+                    <span x-text="submitting ? 'Booking...' : 'Book Appointment'"></span>
+                </button>
+            </div>
+        </div>
+    </form>
+</div>
+
+<script>
+function appointmentForm() {
+    return {
+        form: {
+            patient: '',
+            appointment_date: new Date().toISOString().split('T')[0],
+            appointment_time: '',
+            service_type: '',
+            provider: '',
+            priority: 'normal',
+            status: 'scheduled',
+            notes: '',
+            send_sms_reminder: true
+        },
+        errors: {},
+        submitting: false,
+        patientSearch: '',
+        patientResults: [],
+        selectedPatient: null,
+        showResults: false,
+        providers: [],
+
+        async init() {
+            // Pre-select patient if provided in URL
+            const urlParams = new URLSearchParams(window.location.search);
+            const patientId = urlParams.get('patient');
+            if (patientId) {
+                await this.loadPatient(patientId);
+            }
+
+            // Load providers
+            await this.loadProviders();
+        },
+
+        async loadPatient(patientId) {
+            try {
+                const response = await fetch(`/api/patients/patients/${patientId}/`);
+                if (response.ok) {
+                    const patient = await response.json();
+                    this.selectedPatient = patient;
+                    this.form.patient = patient.patient_id;
+                    this.patientSearch = patient.full_name;
+                }
+            } catch (error) {
+                console.error('Error loading patient:', error);
+            }
+        },
+
+        async loadProviders() {
+            try {
+                const response = await fetch('/api/accounts/users/?role=doctor,nurse&limit=100');
+                if (response.ok) {
+                    const data = await response.json();
+                    this.providers = data.results || data;
+                }
+            } catch (error) {
+                console.error('Error loading providers:', error);
+            }
+        },
+
+        async searchPatients() {
+            if (!this.patientSearch.trim()) {
+                this.patientResults = [];
+                this.showResults = false;
+                return;
+            }
+
+            try {
+                const response = await fetch(`/api/patients/patients/search/?q=${encodeURIComponent(this.patientSearch)}&limit=10`);
+                if (response.ok) {
+                    const data = await response.json();
+                    this.patientResults = data.results || data;
+                    this.showResults = true;
+                }
+            } catch (error) {
+                console.error('Error searching patients:', error);
+            }
+        },
+
+        selectPatient(patient) {
+            this.selectedPatient = patient;
+            this.form.patient = patient.patient_id;
+            this.patientSearch = patient.full_name;
+            this.showResults = false;
+            this.patientResults = [];
+        },
+
+        clearPatient() {
+            this.selectedPatient = null;
+            this.form.patient = '';
+            this.patientSearch = '';
+        },
+
+        async submitForm() {
+            this.submitting = true;
+            this.errors = {};
+
+            try {
+                const response = await fetch('/api/appointments/appointments/', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': '{{ csrf_token }}'
+                    },
+                    body: JSON.stringify(this.form)
+                });
+
+                if (response.ok) {
+                    const data = await response.json();
+                    window.location.href = '{% url "appointment_list" %}';
+                } else {
+                    const errorData = await response.json();
+                    this.errors = errorData;
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                }
+            } catch (error) {
+                console.error('Error submitting form:', error);
+                alert('An error occurred while booking the appointment. Please try again.');
+            } finally {
+                this.submitting = false;
+            }
+        }
+    }
+}
+
+// Close dropdown when clicking outside
+document.addEventListener('click', (e) => {
+    if (!e.target.closest('[x-data="appointmentForm()"]')) {
+        const component = Alpine.$data(document.querySelector('[x-data="appointmentForm()"]'));
+        if (component) {
+            component.showResults = false;
+        }
+    }
+});
+</script>
+{% endblock %}

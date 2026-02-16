@@ -1,0 +1,240 @@
+{% extends 'base/base.html' %}
+
+{% block title %}Search Patients - Wellspring Clinic{% endblock %}
+{% block page_title %}Find Patient{% endblock %}
+{% block page_subtitle %}Quick patient lookup{% endblock %}
+
+{% block content %}
+<div x-data="patientSearch()" class="max-w-4xl mx-auto">
+    <!-- Search Box -->
+    <div class="bg-white rounded-lg shadow-sm p-6 mb-6">
+        <div class="relative">
+            <input
+                type="text"
+                x-model="searchQuery"
+                @input.debounce.300ms="searchPatients()"
+                @keyup.enter="searchPatients()"
+                placeholder="Search by name, patient number, phone, or ID..."
+                autofocus
+                class="w-full pl-12 pr-4 py-4 text-lg border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+            >
+            <i class="fas fa-search absolute left-4 top-5 text-gray-400 text-xl"></i>
+        </div>
+
+        <div class="mt-4 flex flex-wrap gap-2">
+            <button @click="quickFilter('chronic')"
+                    :class="activeFilter === 'chronic' ? 'bg-orange-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'"
+                    class="px-4 py-2 rounded-lg transition-colors">
+                <i class="fas fa-heartbeat mr-2"></i>Chronic Patients
+            </button>
+            <button @click="quickFilter('today')"
+                    :class="activeFilter === 'today' ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'"
+                    class="px-4 py-2 rounded-lg transition-colors">
+                <i class="fas fa-calendar-day mr-2"></i>Registered Today
+            </button>
+            <button @click="quickFilter('recent')"
+                    :class="activeFilter === 'recent' ? 'bg-green-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'"
+                    class="px-4 py-2 rounded-lg transition-colors">
+                <i class="fas fa-clock mr-2"></i>Recent Visits
+            </button>
+            <button @click="clearFilters()"
+                    x-show="activeFilter"
+                    class="px-4 py-2 rounded-lg bg-red-100 text-red-700 hover:bg-red-200 transition-colors">
+                <i class="fas fa-times mr-2"></i>Clear
+            </button>
+        </div>
+    </div>
+
+    <!-- Search Results -->
+    <div class="bg-white rounded-lg shadow-sm">
+        <!-- Loading State -->
+        <template x-if="loading">
+            <div class="p-12 text-center">
+                <i class="fas fa-spinner fa-spin text-4xl text-gray-400 mb-3"></i>
+                <p class="text-gray-500">Searching...</p>
+            </div>
+        </template>
+
+        <!-- Empty State (No Search Yet) -->
+        <template x-if="!loading && !searched">
+            <div class="p-12 text-center text-gray-500">
+                <i class="fas fa-search text-6xl mb-4 text-gray-300"></i>
+                <p class="text-lg">Enter a name, patient number, phone, or ID to search</p>
+                <p class="text-sm mt-2">Or use the quick filters above</p>
+            </div>
+        </template>
+
+        <!-- No Results -->
+        <template x-if="!loading && searched && results.length === 0">
+            <div class="p-12 text-center text-gray-500">
+                <i class="fas fa-user-slash text-6xl mb-4 text-gray-300"></i>
+                <p class="text-lg">No patients found</p>
+                <p class="text-sm mt-2">Try a different search term</p>
+                <a href="{% url 'patient_create' %}"
+                   class="mt-4 inline-block px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">
+                    <i class="fas fa-user-plus mr-2"></i>Register New Patient
+                </a>
+            </div>
+        </template>
+
+        <!-- Results List -->
+        <template x-if="!loading && results.length > 0">
+            <div>
+                <div class="px-6 py-3 bg-gray-50 border-b border-gray-200">
+                    <p class="text-sm text-gray-600">
+                        Found <span class="font-semibold" x-text="results.length"></span> patient(s)
+                    </p>
+                </div>
+
+                <div class="divide-y divide-gray-200">
+                    <template x-for="patient in results" :key="patient.patient_id">
+                        <div class="p-4 hover:bg-gray-50 cursor-pointer transition-colors"
+                             @click="viewPatient(patient.patient_id)">
+                            <div class="flex items-center gap-4">
+                                <div class="flex-shrink-0 w-14 h-14 bg-blue-100 rounded-full flex items-center justify-center">
+                                    <i class="fas fa-user text-blue-600 text-xl"></i>
+                                </div>
+
+                                <div class="flex-1 min-w-0">
+                                    <div class="flex items-center gap-3 mb-1">
+                                        <h3 class="text-lg font-semibold text-gray-800" x-text="patient.full_name"></h3>
+                                        <span x-show="patient.is_chronic_patient"
+                                              class="px-2 py-1 text-xs bg-orange-100 text-orange-800 rounded-full">
+                                            <i class="fas fa-heartbeat mr-1"></i>Chronic
+                                        </span>
+                                    </div>
+
+                                    <div class="flex flex-wrap gap-4 text-sm text-gray-600">
+                                        <span>
+                                            <i class="fas fa-hashtag mr-1"></i>
+                                            <span class="font-mono" x-text="patient.patient_number"></span>
+                                        </span>
+                                        <span x-show="patient.national_id">
+                                            <i class="fas fa-id-card mr-1"></i>
+                                            <span x-text="patient.national_id"></span>
+                                        </span>
+                                        <span>
+                                            <i class="fas fa-phone mr-1"></i>
+                                            <span x-text="patient.phone_primary"></span>
+                                        </span>
+                                        <span>
+                                            <i class="fas fa-birthday-cake mr-1"></i>
+                                            <span x-text="patient.age + ' years'"></span>
+                                        </span>
+                                        <span>
+                                            <i class="fas fa-venus-mars mr-1"></i>
+                                            <span x-text="patient.gender === 'M' ? 'Male' : 'Female'"></span>
+                                        </span>
+                                    </div>
+                                </div>
+
+                                <div class="flex-shrink-0 flex gap-2">
+                                    <button @click.stop="quickAction('appointment', patient.patient_id)"
+                                            class="p-2 text-green-600 hover:bg-green-50 rounded-lg transition-colors"
+                                            title="Book Appointment">
+                                        <i class="fas fa-calendar-plus"></i>
+                                    </button>
+                                    <button @click.stop="quickAction('visit', patient.patient_id)"
+                                            class="p-2 text-purple-600 hover:bg-purple-50 rounded-lg transition-colors"
+                                            title="New Visit">
+                                        <i class="fas fa-file-medical"></i>
+                                    </button>
+                                    <button @click.stop="quickAction('bill', patient.patient_id)"
+                                            class="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
+                                            title="Create Bill">
+                                        <i class="fas fa-file-invoice"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </template>
+                </div>
+            </div>
+        </template>
+    </div>
+</div>
+
+<script>
+function patientSearch() {
+    return {
+        searchQuery: '',
+        results: [],
+        loading: false,
+        searched: false,
+        activeFilter: null,
+
+        async searchPatients() {
+            if (!this.searchQuery.trim() && !this.activeFilter) {
+                this.results = [];
+                this.searched = false;
+                return;
+            }
+
+            this.loading = true;
+            this.searched = true;
+
+            try {
+                let url = '/api/patients/patients/search/?';
+
+                if (this.searchQuery.trim()) {
+                    url += 'q=' + encodeURIComponent(this.searchQuery);
+                }
+
+                if (this.activeFilter === 'chronic') {
+                    url += '&is_chronic_patient=true';
+                } else if (this.activeFilter === 'today') {
+                    const today = new Date().toISOString().split('T')[0];
+                    url += '&registered_date=' + today;
+                } else if (this.activeFilter === 'recent') {
+                    url += '&recent_visits=true';
+                }
+
+                const response = await fetch(url);
+                if (response.ok) {
+                    const data = await response.json();
+                    this.results = data.results || data;
+                } else {
+                    console.error('Search failed');
+                    this.results = [];
+                }
+            } catch (error) {
+                console.error('Error searching patients:', error);
+                this.results = [];
+            } finally {
+                this.loading = false;
+            }
+        },
+
+        quickFilter(filter) {
+            if (this.activeFilter === filter) {
+                this.activeFilter = null;
+            } else {
+                this.activeFilter = filter;
+            }
+            this.searchPatients();
+        },
+
+        clearFilters() {
+            this.activeFilter = null;
+            this.searchQuery = '';
+            this.results = [];
+            this.searched = false;
+        },
+
+        viewPatient(patientId) {
+            window.location.href = `/patients/${patientId}/`;
+        },
+
+        quickAction(action, patientId) {
+            if (action === 'appointment') {
+                window.location.href = `/appointments/new/?patient=${patientId}`;
+            } else if (action === 'visit') {
+                window.location.href = `/emr/new/${patientId}/`;
+            } else if (action === 'bill') {
+                window.location.href = `/billing/new/?patient=${patientId}`;
+            }
+        }
+    }
+}
+</script>
+{% endblock %}

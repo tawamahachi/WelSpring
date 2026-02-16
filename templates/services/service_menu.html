@@ -1,0 +1,263 @@
+{% extends 'base/base.html' %}
+
+{% block title %}Services - Wellspring Clinic{% endblock %}
+{% block page_title %}Clinical Services{% endblock %}
+{% block page_subtitle %}Specialized medical services{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto">
+    <!-- Services Overview -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+        <!-- Medical Examinations -->
+        <a href="{% url 'medical_examination_list' %}"
+           class="bg-gradient-to-br from-blue-500 to-blue-600 rounded-lg shadow-lg p-6 text-white hover:shadow-xl transition-all transform hover:-translate-y-1">
+            <div class="flex items-center justify-between mb-4">
+                <div class="w-14 h-14 bg-white bg-opacity-20 rounded-lg flex items-center justify-center">
+                    <i class="fas fa-stethoscope text-3xl"></i>
+                </div>
+                <i class="fas fa-arrow-right text-2xl opacity-50"></i>
+            </div>
+            <h3 class="text-xl font-bold mb-2">Medical Examinations</h3>
+            <p class="text-sm text-blue-100">Driver's license, employment, and fitness certificates</p>
+        </a>
+
+        <!-- Ultrasound Services -->
+        <a href="/services/ultrasound/"
+           class="bg-gradient-to-br from-purple-500 to-purple-600 rounded-lg shadow-lg p-6 text-white hover:shadow-xl transition-all transform hover:-translate-y-1">
+            <div class="flex items-center justify-between mb-4">
+                <div class="w-14 h-14 bg-white bg-opacity-20 rounded-lg flex items-center justify-center">
+                    <i class="fas fa-baby text-3xl"></i>
+                </div>
+                <i class="fas fa-arrow-right text-2xl opacity-50"></i>
+            </div>
+            <h3 class="text-xl font-bold mb-2">Ultrasound Scans</h3>
+            <p class="text-sm text-purple-100">Obstetric, abdominal, and specialized imaging</p>
+        </a>
+
+        <!-- Wound Care -->
+        <a href="/services/wound-care/"
+           class="bg-gradient-to-br from-orange-500 to-orange-600 rounded-lg shadow-lg p-6 text-white hover:shadow-xl transition-all transform hover:-translate-y-1">
+            <div class="flex items-center justify-between mb-4">
+                <div class="w-14 h-14 bg-white bg-opacity-20 rounded-lg flex items-center justify-center">
+                    <i class="fas fa-band-aid text-3xl"></i>
+                </div>
+                <i class="fas fa-arrow-right text-2xl opacity-50"></i>
+            </div>
+            <h3 class="text-xl font-bold mb-2">Wound Care</h3>
+            <p class="text-sm text-orange-100">Comprehensive wound assessment and treatment</p>
+        </a>
+
+        <!-- Family Planning -->
+        <a href="/services/family-planning/"
+           class="bg-gradient-to-br from-green-500 to-green-600 rounded-lg shadow-lg p-6 text-white hover:shadow-xl transition-all transform hover:-translate-y-1">
+            <div class="flex items-center justify-between mb-4">
+                <div class="w-14 h-14 bg-white bg-opacity-20 rounded-lg flex items-center justify-center">
+                    <i class="fas fa-heart text-3xl"></i>
+                </div>
+                <i class="fas fa-arrow-right text-2xl opacity-50"></i>
+            </div>
+            <h3 class="text-xl font-bold mb-2">Family Planning</h3>
+            <p class="text-sm text-green-100">Contraception and reproductive health services</p>
+        </a>
+    </div>
+
+    <!-- Service Statistics -->
+    <div class="bg-white rounded-lg shadow-sm p-6 mb-8">
+        <h3 class="text-lg font-semibold text-gray-800 mb-4">Service Statistics (This Month)</h3>
+        <div x-data="serviceStats()" x-init="loadStats()">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                <div class="p-4 bg-blue-50 rounded-lg">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-sm text-gray-600">Medical Exams</p>
+                            <p class="text-2xl font-bold text-blue-600" x-text="stats.medical_exams || '0'">0</p>
+                        </div>
+                        <i class="fas fa-stethoscope text-2xl text-blue-400"></i>
+                    </div>
+                </div>
+
+                <div class="p-4 bg-purple-50 rounded-lg">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-sm text-gray-600">Ultrasounds</p>
+                            <p class="text-2xl font-bold text-purple-600" x-text="stats.ultrasounds || '0'">0</p>
+                        </div>
+                        <i class="fas fa-baby text-2xl text-purple-400"></i>
+                    </div>
+                </div>
+
+                <div class="p-4 bg-orange-50 rounded-lg">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-sm text-gray-600">Wound Care</p>
+                            <p class="text-2xl font-bold text-orange-600" x-text="stats.wound_care || '0'">0</p>
+                        </div>
+                        <i class="fas fa-band-aid text-2xl text-orange-400"></i>
+                    </div>
+                </div>
+
+                <div class="p-4 bg-green-50 rounded-lg">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-sm text-gray-600">Family Planning</p>
+                            <p class="text-2xl font-bold text-green-600" x-text="stats.family_planning || '0'">0</p>
+                        </div>
+                        <i class="fas fa-heart text-2xl text-green-400"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Service Descriptions -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <!-- Left Column -->
+        <div class="space-y-6">
+            <div class="bg-white rounded-lg shadow-sm p-6">
+                <div class="flex items-center gap-3 mb-4">
+                    <div class="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center">
+                        <i class="fas fa-stethoscope text-blue-600 text-xl"></i>
+                    </div>
+                    <h4 class="text-lg font-semibold text-gray-800">Medical Examinations</h4>
+                </div>
+                <ul class="space-y-2 text-sm text-gray-600">
+                    <li class="flex items-center gap-2">
+                        <i class="fas fa-check-circle text-green-500"></i>
+                        <span>Driver's License Medical Certificates</span>
+                    </li>
+                    <li class="flex items-center gap-2">
+                        <i class="fas fa-check-circle text-green-500"></i>
+                        <span>Pre-Employment Medical Examinations</span>
+                    </li>
+                    <li class="flex items-center gap-2">
+                        <i class="fas fa-check-circle text-green-500"></i>
+                        <span>Fitness Certificates for Sports/Travel</span>
+                    </li>
+                    <li class="flex items-center gap-2">
+                        <i class="fas fa-check-circle text-green-500"></i>
+                        <span>General Health Assessments</span>
+                    </li>
+                </ul>
+            </div>
+
+            <div class="bg-white rounded-lg shadow-sm p-6">
+                <div class="flex items-center gap-3 mb-4">
+                    <div class="w-12 h-12 bg-orange-100 rounded-lg flex items-center justify-center">
+                        <i class="fas fa-band-aid text-orange-600 text-xl"></i>
+                    </div>
+                    <h4 class="text-lg font-semibold text-gray-800">Wound Care Services</h4>
+                </div>
+                <ul class="space-y-2 text-sm text-gray-600">
+                    <li class="flex items-center gap-2">
+                        <i class="fas fa-check-circle text-green-500"></i>
+                        <span>Acute and Chronic Wound Management</span>
+                    </li>
+                    <li class="flex items-center gap-2">
+                        <i class="fas fa-check-circle text-green-500"></i>
+                        <span>Diabetic Foot Care</span>
+                    </li>
+                    <li class="flex items-center gap-2">
+                        <i class="fas fa-check-circle text-green-500"></i>
+                        <span>Pressure Ulcer Treatment</span>
+                    </li>
+                    <li class="flex items-center gap-2">
+                        <i class="fas fa-check-circle text-green-500"></i>
+                        <span>Wound Dressing and Follow-up</span>
+                    </li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- Right Column -->
+        <div class="space-y-6">
+            <div class="bg-white rounded-lg shadow-sm p-6">
+                <div class="flex items-center gap-3 mb-4">
+                    <div class="w-12 h-12 bg-purple-100 rounded-lg flex items-center justify-center">
+                        <i class="fas fa-baby text-purple-600 text-xl"></i>
+                    </div>
+                    <h4 class="text-lg font-semibold text-gray-800">Ultrasound Services</h4>
+                </div>
+                <ul class="space-y-2 text-sm text-gray-600">
+                    <li class="flex items-center gap-2">
+                        <i class="fas fa-check-circle text-green-500"></i>
+                        <span>Obstetric Ultrasound (Pregnancy Scans)</span>
+                    </li>
+                    <li class="flex items-center gap-2">
+                        <i class="fas fa-check-circle text-green-500"></i>
+                        <span>Abdominal and Pelvic Scans</span>
+                    </li>
+                    <li class="flex items-center gap-2">
+                        <i class="fas fa-check-circle text-green-500"></i>
+                        <span>Gender Determination Scans</span>
+                    </li>
+                    <li class="flex items-center gap-2">
+                        <i class="fas fa-check-circle text-green-500"></i>
+                        <span>General Diagnostic Imaging</span>
+                    </li>
+                </ul>
+            </div>
+
+            <div class="bg-white rounded-lg shadow-sm p-6">
+                <div class="flex items-center gap-3 mb-4">
+                    <div class="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center">
+                        <i class="fas fa-heart text-green-600 text-xl"></i>
+                    </div>
+                    <h4 class="text-lg font-semibold text-gray-800">Family Planning</h4>
+                </div>
+                <ul class="space-y-2 text-sm text-gray-600">
+                    <li class="flex items-center gap-2">
+                        <i class="fas fa-check-circle text-green-500"></i>
+                        <span>Contraception Counseling & Services</span>
+                    </li>
+                    <li class="flex items-center gap-2">
+                        <i class="fas fa-check-circle text-green-500"></i>
+                        <span>IUD Insertion and Removal</span>
+                    </li>
+                    <li class="flex items-center gap-2">
+                        <i class="fas fa-check-circle text-green-500"></i>
+                        <span>Contraceptive Injections</span>
+                    </li>
+                    <li class="flex items-center gap-2">
+                        <i class="fas fa-check-circle text-green-500"></i>
+                        <span>Reproductive Health Education</span>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function serviceStats() {
+    return {
+        stats: {},
+
+        async loadStats() {
+            try {
+                // Load statistics from various service endpoints
+                const [medicalExamsRes, ultrasoundRes, woundCareRes, familyPlanningRes] = await Promise.all([
+                    fetch('/api/services/medical-examinations/stats/'),
+                    fetch('/api/services/ultrasound-scans/stats/'),
+                    fetch('/api/services/wound-care/stats/'),
+                    fetch('/api/services/family-planning/stats/')
+                ]);
+
+                const medicalExams = medicalExamsRes.ok ? await medicalExamsRes.json() : {};
+                const ultrasound = ultrasoundRes.ok ? await ultrasoundRes.json() : {};
+                const woundCare = woundCareRes.ok ? await woundCareRes.json() : {};
+                const familyPlanning = familyPlanningRes.ok ? await familyPlanningRes.json() : {};
+
+                this.stats = {
+                    medical_exams: medicalExams.month || 0,
+                    ultrasounds: ultrasound.month || 0,
+                    wound_care: woundCare.month || 0,
+                    family_planning: familyPlanning.month || 0
+                };
+            } catch (error) {
+                console.error('Error loading stats:', error);
+            }
+        }
+    }
+}
+</script>
+{% endblock %}

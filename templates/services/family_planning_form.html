@@ -1,0 +1,242 @@
+{% extends 'base/base.html' %}
+
+{% block title %}New Family Planning Record - Wellspring Clinic{% endblock %}
+{% block page_title %}New Family Planning Record{% endblock %}
+{% block page_subtitle %}Record a new family planning consultation{% endblock %}
+
+{% block content %}
+<div x-data="fpForm()" x-init="init()">
+    <form @submit.prevent="submitForm()" class="max-w-4xl">
+        {% csrf_token %}
+        <!-- Patient Selection -->
+        <div class="bg-white rounded-lg shadow-sm p-6 mb-6">
+            <h3 class="text-lg font-semibold text-gray-800 mb-4 flex items-center gap-2">
+                <i class="fas fa-user text-green-600"></i>
+                Patient Information
+            </h3>
+            
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Patient *</label>
+                <select x-model="form.patient" required
+                        class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500">
+                    <option value="">Select Patient</option>
+                    <template x-for="patient in patients" :key="patient.patient_id">
+                        <option :value="patient.patient_id" x-text="`${patient.full_name} (${patient.patient_number})`"></option>
+                    </template>
+                </select>
+            </div>
+        </div>
+
+        <!-- Method Information -->
+        <div class="bg-white rounded-lg shadow-sm p-6 mb-6">
+            <h3 class="text-lg font-semibold text-gray-800 mb-4 flex items-center gap-2">
+                <i class="fas fa-pills text-green-600"></i>
+                Contraception Method
+            </h3>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Method *</label>
+                    <select x-model="form.method" required
+                            class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500">
+                        <option value="">Select Method</option>
+                        <option value="pills">Oral Contraceptive Pills</option>
+                        <option value="injection">Contraceptive Injection (Depo)</option>
+                        <option value="implant">Contraceptive Implant</option>
+                        <option value="iud">Intrauterine Device (IUD)</option>
+                        <option value="condoms">Condoms</option>
+                        <option value="natural">Natural Family Planning</option>
+                        <option value="sterilization">Sterilization</option>
+                        <option value="other">Other</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Method Start Date *</label>
+                    <input type="date" x-model="form.method_start_date" required
+                           class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Next Appointment</label>
+                    <input type="date" x-model="form.next_appointment_date"
+                           class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500">
+                </div>
+            </div>
+        </div>
+
+        <!-- Vital Signs -->
+        <div class="bg-white rounded-lg shadow-sm p-6 mb-6">
+            <h3 class="text-lg font-semibold text-gray-800 mb-4 flex items-center gap-2">
+                <i class="fas fa-heartbeat text-red-600"></i>
+                Vital Signs
+            </h3>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Blood Pressure</label>
+                    <input type="text" x-model="form.blood_pressure" placeholder="e.g., 120/80"
+                           class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Weight (kg)</label>
+                    <input type="number" x-model="form.weight" step="0.1" min="0"
+                           class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500">
+                </div>
+            </div>
+        </div>
+
+        <!-- Counseling -->
+        <div class="bg-white rounded-lg shadow-sm p-6 mb-6">
+            <h3 class="text-lg font-semibold text-gray-800 mb-4 flex items-center gap-2">
+                <i class="fas fa-comments text-blue-600"></i>
+                Counseling
+            </h3>
+            
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Counseling Provided</label>
+                    <textarea x-model="form.counseling_provided" rows="4"
+                              placeholder="Topics discussed, information provided..."
+                              class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500"></textarea>
+                </div>
+                
+                <div class="flex items-center gap-2">
+                    <input type="checkbox" x-model="form.side_effects_discussed" id="side_effects_discussed"
+                           class="rounded text-green-600 focus:ring-green-500">
+                    <label for="side_effects_discussed" class="text-sm font-medium text-gray-700">
+                        Side Effects Discussed
+                    </label>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Side Effects Experienced</label>
+                    <textarea x-model="form.side_effects_experienced" rows="3"
+                              placeholder="Any side effects patient has experienced..."
+                              class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500"></textarea>
+                </div>
+            </div>
+        </div>
+
+        <!-- Additional Notes -->
+        <div class="bg-white rounded-lg shadow-sm p-6 mb-6">
+            <h3 class="text-lg font-semibold text-gray-800 mb-4 flex items-center gap-2">
+                <i class="fas fa-sticky-note text-purple-600"></i>
+                Additional Notes
+            </h3>
+            
+            <textarea x-model="form.additional_notes" rows="4"
+                      placeholder="Any other relevant information..."
+                      class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500"></textarea>
+        </div>
+
+        <!-- Form Actions -->
+        <div class="flex justify-end gap-4">
+            <a href="/services/family-planning/"
+               class="px-6 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition-colors">
+                Cancel
+            </a>
+            <button type="submit" :disabled="submitting"
+                    class="px-6 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors disabled:opacity-50 flex items-center gap-2">
+                <i class="fas fa-spinner fa-spin" x-show="submitting"></i>
+                <span x-text="submitting ? 'Saving...' : 'Save Record'"></span>
+            </button>
+        </div>
+    </form>
+</div>
+
+<script>
+function fpForm() {
+    return {
+        patients: [],
+        submitting: false,
+        form: {
+            patient: '{{ patient_id|default:"" }}',
+            method: '',
+            method_start_date: '',
+            next_appointment_date: '',
+            blood_pressure: '',
+            weight: '',
+            counseling_provided: '',
+            side_effects_discussed: true,
+            side_effects_experienced: '',
+            additional_notes: ''
+        },
+
+        async init() {
+            await this.loadPatients();
+        },
+
+        async loadPatients() {
+            try {
+                const response = await fetch('/api/patients/patients/?page_size=1000');
+                const data = await response.json();
+                this.patients = data.results || data;
+            } catch (error) {
+                console.error('Error loading patients:', error);
+            }
+        },
+
+        async submitForm() {
+            if (!this.form.patient || !this.form.method || !this.form.method_start_date) {
+                alert('Please fill in all required fields');
+                return;
+            }
+
+            this.submitting = true;
+            try {
+                // First create a visit
+                const visitResponse = await fetch('/api/emr/visits/', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]')?.value || ''
+                    },
+                    body: JSON.stringify({
+                        patient: this.form.patient,
+                        visit_type: 'family_planning',
+                        chief_complaint: `Family Planning - ${this.form.method.replace('_', ' ')}`
+                    })
+                });
+
+                if (!visitResponse.ok) {
+                    throw new Error('Failed to create visit');
+                }
+
+                const visit = await visitResponse.json();
+
+                // Create family planning record
+                const fpData = {
+                    ...this.form,
+                    visit: visit.visit_id,
+                    weight: this.form.weight ? parseFloat(this.form.weight) : null,
+                    next_appointment_date: this.form.next_appointment_date || null
+                };
+
+                const response = await fetch('/api/services/family-planning/', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]')?.value || ''
+                    },
+                    body: JSON.stringify(fpData)
+                });
+
+                if (!response.ok) {
+                    const error = await response.json();
+                    throw new Error(error.detail || JSON.stringify(error));
+                }
+
+                const fp = await response.json();
+                alert('Family planning record saved successfully!');
+                window.location.href = `/services/family-planning/${fp.fp_id}/`;
+
+            } catch (error) {
+                console.error('Error saving record:', error);
+                alert('Error: ' + error.message);
+            } finally {
+                this.submitting = false;
+            }
+        }
+    }
+}
+</script>
+{% endblock %}

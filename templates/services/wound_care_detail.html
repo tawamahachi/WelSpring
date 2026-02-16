@@ -1,0 +1,466 @@
+{% extends 'base/base.html' %}
+
+{% block title %}Wound Care Details - Wellspring Clinic{% endblock %}
+{% block page_title %}Wound Care Record{% endblock %}
+{% block page_subtitle %}Assessment and treatment details{% endblock %}
+
+{% block extra_head %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
+{% endblock %}
+
+{% block content %}
+<div x-data="woundDetail()" x-init="loadWound()">
+    <!-- Loading State -->
+    <template x-if="loading">
+        <div class="flex justify-center items-center py-12">
+            <i class="fas fa-spinner fa-spin text-4xl text-orange-600"></i>
+        </div>
+    </template>
+
+    <!-- Wound Details -->
+    <template x-if="!loading && wound">
+        <div>
+            <!-- Header with Actions -->
+            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
+                <div class="flex items-center gap-2">
+                    <span class="px-3 py-1 text-sm font-semibold rounded-full bg-orange-100 text-orange-800 capitalize"
+                          x-text="wound.wound_type.replace('_', ' ')"></span>
+                    <span class="px-3 py-1 text-sm font-semibold rounded-full"
+                          :class="{
+                              'bg-red-100 text-red-800': wound.healing_status === 'deteriorating',
+                              'bg-gray-100 text-gray-800': wound.healing_status === 'no_change',
+                              'bg-green-100 text-green-800': wound.healing_status === 'improving',
+                              'bg-blue-100 text-blue-800': wound.healing_status === 'healed'
+                          }"
+                          x-text="wound.healing_status ? wound.healing_status.replace('_', ' ') : 'Not assessed'"></span>
+                </div>
+                <div class="flex gap-2">
+                    <button @click="printRecord()"
+                            class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors flex items-center gap-2">
+                        <i class="fas fa-print"></i>
+                        Print Record
+                    </button>
+                    <button @click="downloadPDF()"
+                            class="bg-orange-600 text-white px-4 py-2 rounded-lg hover:bg-orange-700 transition-colors flex items-center gap-2">
+                        <i class="fas fa-file-pdf"></i>
+                        Download PDF
+                    </button>
+                    <a href="/services/wound-care/" 
+                       class="bg-gray-500 text-white px-4 py-2 rounded-lg hover:bg-gray-600 transition-colors flex items-center gap-2">
+                        <i class="fas fa-arrow-left"></i>
+                        Back to List
+                    </a>
+                </div>
+            </div>
+
+            <!-- Follow-up Alert -->
+            <div x-show="wound.next_dressing_date" 
+                 class="mb-6 p-4 rounded-lg flex items-center gap-4"
+                 :class="isOverdue(wound.next_dressing_date) ? 'bg-red-50 border border-red-200' : 'bg-blue-50 border border-blue-200'">
+                <i class="fas fa-calendar-check text-2xl"
+                   :class="isOverdue(wound.next_dressing_date) ? 'text-red-600' : 'text-blue-600'"></i>
+                <div>
+                    <p class="font-semibold"
+                       :class="isOverdue(wound.next_dressing_date) ? 'text-red-800' : 'text-blue-800'"
+                       x-text="isOverdue(wound.next_dressing_date) ? 'Overdue for Follow-up!' : 'Next Dressing Date'"></p>
+                    <p :class="isOverdue(wound.next_dressing_date) ? 'text-red-600' : 'text-blue-600'" 
+                       x-text="wound.next_dressing_date"></p>
+                </div>
+            </div>
+
+            <!-- Two Column Layout -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- Left Column -->
+                <div class="lg:col-span-1 space-y-6">
+                    <!-- Patient Info Card -->
+                    <div class="bg-white rounded-lg shadow-sm p-6">
+                        <h3 class="text-lg font-semibold text-gray-800 mb-4 flex items-center gap-2">
+                            <i class="fas fa-user text-orange-600"></i>
+                            Patient Information
+                        </h3>
+                        <div class="space-y-3">
+                            <div>
+                                <p class="text-sm text-gray-500">Full Name</p>
+                                <p class="font-medium text-gray-900" x-text="wound.patient_name"></p>
+                            </div>
+                            <div>
+                                <p class="text-sm text-gray-500">Patient Number</p>
+                                <p class="font-medium text-gray-900" x-text="wound.patient_number"></p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Wound Info Card -->
+                    <div class="bg-white rounded-lg shadow-sm p-6">
+                        <h3 class="text-lg font-semibold text-gray-800 mb-4 flex items-center gap-2">
+                            <i class="fas fa-band-aid text-orange-600"></i>
+                            Wound Details
+                        </h3>
+                        <div class="space-y-3">
+                            <div>
+                                <p class="text-sm text-gray-500">Location</p>
+                                <p class="font-medium text-gray-900" x-text="wound.wound_location"></p>
+                            </div>
+                            <div>
+                                <p class="text-sm text-gray-500">Wound Type</p>
+                                <p class="font-medium text-gray-900 capitalize" x-text="wound.wound_type.replace('_', ' ')"></p>
+                            </div>
+                            <div>
+                                <p class="text-sm text-gray-500">Date of Injury</p>
+                                <p class="font-medium text-gray-900" x-text="wound.wound_date"></p>
+                            </div>
+                            <div>
+                                <p class="text-sm text-gray-500">Assessment Date</p>
+                                <p class="font-medium text-gray-900" x-text="wound.assessment_date"></p>
+                            </div>
+                            <div>
+                                <p class="text-sm text-gray-500">Performed By</p>
+                                <p class="font-medium text-gray-900" x-text="wound.performed_by_name || 'N/A'"></p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Wound Size -->
+                    <div class="bg-white rounded-lg shadow-sm p-6">
+                        <h3 class="text-lg font-semibold text-gray-800 mb-4 flex items-center gap-2">
+                            <i class="fas fa-ruler text-blue-600"></i>
+                            Wound Size
+                        </h3>
+                        <div class="grid grid-cols-3 gap-2 text-center">
+                            <div class="bg-gray-50 p-3 rounded-lg">
+                                <p class="text-sm text-gray-500">Length</p>
+                                <p class="text-xl font-bold text-gray-900" x-text="`${wound.wound_size_length} cm`"></p>
+                            </div>
+                            <div class="bg-gray-50 p-3 rounded-lg">
+                                <p class="text-sm text-gray-500">Width</p>
+                                <p class="text-xl font-bold text-gray-900" x-text="`${wound.wound_size_width} cm`"></p>
+                            </div>
+                            <div class="bg-gray-50 p-3 rounded-lg">
+                                <p class="text-sm text-gray-500">Depth</p>
+                                <p class="text-xl font-bold text-gray-900" x-text="wound.wound_size_depth ? `${wound.wound_size_depth} cm` : 'N/A'"></p>
+                            </div>
+                        </div>
+                        <div class="mt-4 text-center text-sm text-gray-500">
+                            Area: <span class="font-semibold text-gray-700" x-text="`${(wound.wound_size_length * wound.wound_size_width).toFixed(1)} cm²`"></span>
+                        </div>
+                    </div>
+
+                    <!-- Pain Assessment -->
+                    <div x-show="wound.pain_level !== null" class="bg-white rounded-lg shadow-sm p-6">
+                        <h3 class="text-lg font-semibold text-gray-800 mb-4 flex items-center gap-2">
+                            <i class="fas fa-thermometer-half text-red-600"></i>
+                            Pain Assessment
+                        </h3>
+                        <div class="text-center">
+                            <p class="text-4xl font-bold" 
+                               :class="{
+                                   'text-green-600': wound.pain_level <= 3,
+                                   'text-yellow-600': wound.pain_level > 3 && wound.pain_level <= 6,
+                                   'text-red-600': wound.pain_level > 6
+                               }"
+                               x-text="wound.pain_level"></p>
+                            <p class="text-sm text-gray-500">out of 10</p>
+                            <div class="mt-2 h-2 bg-gray-200 rounded-full overflow-hidden">
+                                <div class="h-full rounded-full transition-all"
+                                     :class="{
+                                         'bg-green-500': wound.pain_level <= 3,
+                                         'bg-yellow-500': wound.pain_level > 3 && wound.pain_level <= 6,
+                                         'bg-red-500': wound.pain_level > 6
+                                     }"
+                                     :style="`width: ${wound.pain_level * 10}%`"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Column -->
+                <div class="lg:col-span-2 space-y-6">
+                    <!-- Wound Appearance -->
+                    <div class="bg-white rounded-lg shadow-sm p-6">
+                        <h3 class="text-lg font-semibold text-gray-800 mb-4 flex items-center gap-2">
+                            <i class="fas fa-eye text-purple-600"></i>
+                            Wound Appearance
+                        </h3>
+                        <div class="bg-gray-50 rounded-lg p-4">
+                            <p class="text-gray-700 whitespace-pre-wrap" x-text="wound.wound_appearance || 'Not recorded'"></p>
+                        </div>
+                        
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
+                            <div class="border border-gray-200 rounded-lg p-4">
+                                <p class="text-sm font-medium text-gray-500 mb-1">Exudate Type</p>
+                                <p class="text-gray-900" x-text="wound.exudate_type || 'Not recorded'"></p>
+                            </div>
+                            <div class="border border-gray-200 rounded-lg p-4">
+                                <p class="text-sm font-medium text-gray-500 mb-1">Exudate Amount</p>
+                                <p class="text-gray-900" x-text="wound.exudate_amount || 'Not recorded'"></p>
+                            </div>
+                        </div>
+                        
+                        <div x-show="wound.surrounding_skin" class="mt-4 border border-gray-200 rounded-lg p-4">
+                            <p class="text-sm font-medium text-gray-500 mb-1">Surrounding Skin</p>
+                            <p class="text-gray-900" x-text="wound.surrounding_skin"></p>
+                        </div>
+                    </div>
+
+                    <!-- Treatment -->
+                    <div class="bg-white rounded-lg shadow-sm p-6">
+                        <h3 class="text-lg font-semibold text-gray-800 mb-4 flex items-center gap-2">
+                            <i class="fas fa-medkit text-green-600"></i>
+                            Treatment Performed
+                        </h3>
+                        <div class="bg-green-50 rounded-lg p-4 border-l-4 border-green-500">
+                            <p class="text-gray-700 whitespace-pre-wrap" x-text="wound.treatment_performed || 'Not recorded'"></p>
+                        </div>
+                        <div class="mt-4">
+                            <p class="text-sm font-medium text-gray-500 mb-1">Dressing Type</p>
+                            <p class="text-gray-900 font-medium" x-text="wound.dressing_type || 'Not recorded'"></p>
+                        </div>
+                    </div>
+
+                    <!-- Healing Status -->
+                    <div class="bg-white rounded-lg shadow-sm p-6">
+                        <h3 class="text-lg font-semibold text-gray-800 mb-4 flex items-center gap-2">
+                            <i class="fas fa-chart-line text-blue-600"></i>
+                            Healing Progress
+                        </h3>
+                        <div class="flex items-center gap-4 p-4 rounded-lg"
+                             :class="{
+                                 'bg-red-50': wound.healing_status === 'deteriorating',
+                                 'bg-gray-50': wound.healing_status === 'no_change',
+                                 'bg-green-50': wound.healing_status === 'improving',
+                                 'bg-blue-50': wound.healing_status === 'healed'
+                             }">
+                            <i class="fas text-3xl"
+                               :class="{
+                                   'fa-arrow-down text-red-600': wound.healing_status === 'deteriorating',
+                                   'fa-minus text-gray-600': wound.healing_status === 'no_change',
+                                   'fa-arrow-up text-green-600': wound.healing_status === 'improving',
+                                   'fa-check-circle text-blue-600': wound.healing_status === 'healed'
+                               }"></i>
+                            <div>
+                                <p class="font-semibold text-lg capitalize"
+                                   :class="{
+                                       'text-red-800': wound.healing_status === 'deteriorating',
+                                       'text-gray-800': wound.healing_status === 'no_change',
+                                       'text-green-800': wound.healing_status === 'improving',
+                                       'text-blue-800': wound.healing_status === 'healed'
+                                   }"
+                                   x-text="wound.healing_status ? wound.healing_status.replace('_', ' ') : 'Not assessed'"></p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Wound Photos -->
+                    <div x-show="wound.images && wound.images.length > 0" class="bg-white rounded-lg shadow-sm p-6">
+                        <h3 class="text-lg font-semibold text-gray-800 mb-4 flex items-center gap-2">
+                            <i class="fas fa-camera text-orange-600"></i>
+                            Wound Photos
+                        </h3>
+                        <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                            <template x-for="(image, index) in wound.images" :key="index">
+                                <div class="relative group cursor-pointer" @click="openImage('/media/' + image)">
+                                    <img :src="'/media/' + image" 
+                                         class="w-full h-24 object-cover rounded-lg border border-gray-200 hover:opacity-75 transition-opacity">
+                                    <div class="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity bg-black bg-opacity-25 rounded-lg">
+                                        <i class="fas fa-expand text-white text-xl"></i>
+                                    </div>
+                                </div>
+                            </template>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </template>
+
+    <!-- Error State -->
+    <template x-if="!loading && error">
+        <div class="text-center py-12">
+            <i class="fas fa-exclamation-circle text-4xl text-red-400 mb-4"></i>
+            <p class="text-gray-600" x-text="error"></p>
+            <a href="/services/wound-care/" class="mt-4 inline-block text-orange-600 hover:text-orange-800">
+                <i class="fas fa-arrow-left mr-1"></i> Back to List
+            </a>
+        </div>
+    </template>
+</div>
+
+<script>
+function woundDetail() {
+    return {
+        wound: null,
+        loading: true,
+        error: null,
+        woundId: '{{ wound_id }}',
+
+        async loadWound() {
+            try {
+                const response = await fetch(`/api/services/wound-care/${this.woundId}/`);
+                if (!response.ok) {
+                    throw new Error('Failed to load wound care record');
+                }
+                this.wound = await response.json();
+            } catch (error) {
+                console.error('Error loading wound:', error);
+                this.error = error.message;
+            } finally {
+                this.loading = false;
+            }
+        },
+
+        isOverdue(dateStr) {
+            if (!dateStr) return false;
+            const date = new Date(dateStr);
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            return date < today;
+        },
+
+        printRecord() {
+            window.open(`/api/services/wound-care/${this.woundId}/print/`, '_blank');
+        },
+
+        openImage(url) {
+            window.open(url, '_blank');
+        },
+
+        downloadPDF() {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            
+            // Clinic letterhead
+            doc.setFontSize(20);
+            doc.setTextColor(255, 140, 0);
+            doc.text('WELLSPRING CLINIC', 105, 20, { align: 'center' });
+            
+            doc.setFontSize(10);
+            doc.setTextColor(100);
+            doc.text('Medical Excellence & Compassionate Care', 105, 27, { align: 'center' });
+            doc.text('Tel: +xxx-xxx-xxxx | Email: info@wellspringclinic.com', 105, 33, { align: 'center' });
+            
+            // Line
+            doc.setDrawColor(255, 140, 0);
+            doc.setLineWidth(0.5);
+            doc.line(20, 38, 190, 38);
+            
+            // Report Title
+            doc.setFontSize(16);
+            doc.setTextColor(0, 0, 0);
+            doc.text('WOUND CARE ASSESSMENT RECORD', 105, 50, { align: 'center' });
+            
+            let y = 65;
+            const lineHeight = 7;
+            
+            // Patient Information
+            doc.setFontSize(12);
+            doc.setFont(undefined, 'bold');
+            doc.text('PATIENT INFORMATION', 20, y);
+            y += lineHeight;
+            doc.setFont(undefined, 'normal');
+            doc.setFontSize(10);
+            
+            doc.text(`Name: ${this.wound.patient_name}`, 20, y);
+            doc.text(`Patient ID: ${this.wound.patient_number}`, 120, y);
+            y += lineHeight;
+            doc.text(`Assessment Date: ${this.wound.assessment_date}`, 20, y);
+            y += lineHeight * 2;
+            
+            // Wound Information
+            doc.setFontSize(12);
+            doc.setFont(undefined, 'bold');
+            doc.text('WOUND DETAILS', 20, y);
+            y += lineHeight;
+            doc.setFont(undefined, 'normal');
+            doc.setFontSize(10);
+            
+            doc.text(`Location: ${this.wound.wound_location}`, 20, y);
+            y += lineHeight;
+            doc.text(`Type: ${this.wound.wound_type.replace('_', ' ')}`, 20, y);
+            doc.text(`Date of Injury: ${this.wound.wound_date}`, 120, y);
+            y += lineHeight;
+            doc.text(`Size: ${this.wound.wound_size_length} x ${this.wound.wound_size_width}${this.wound.wound_size_depth ? ' x ' + this.wound.wound_size_depth : ''} cm`, 20, y);
+            y += lineHeight * 2;
+            
+            // Wound Appearance
+            doc.setFontSize(12);
+            doc.setFont(undefined, 'bold');
+            doc.text('WOUND APPEARANCE', 20, y);
+            y += lineHeight;
+            doc.setFont(undefined, 'normal');
+            doc.setFontSize(10);
+            
+            const appearance = this.wound.wound_appearance || 'Not recorded';
+            const appearanceLines = doc.splitTextToSize(appearance, 170);
+            doc.text(appearanceLines, 20, y);
+            y += appearanceLines.length * 5 + lineHeight;
+            
+            if (this.wound.exudate_type || this.wound.exudate_amount) {
+                doc.text(`Exudate: ${this.wound.exudate_type || 'N/A'} - ${this.wound.exudate_amount || 'N/A'}`, 20, y);
+                y += lineHeight;
+            }
+            
+            if (this.wound.pain_level !== null) {
+                doc.text(`Pain Level: ${this.wound.pain_level}/10`, 20, y);
+                y += lineHeight;
+            }
+            y += lineHeight;
+            
+            // Treatment
+            doc.setFontSize(12);
+            doc.setFont(undefined, 'bold');
+            doc.text('TREATMENT', 20, y);
+            y += lineHeight;
+            doc.setFont(undefined, 'normal');
+            doc.setFontSize(10);
+            
+            const treatment = this.wound.treatment_performed || 'Not recorded';
+            const treatmentLines = doc.splitTextToSize(treatment, 170);
+            doc.text(treatmentLines, 20, y);
+            y += treatmentLines.length * 5 + lineHeight;
+            
+            doc.text(`Dressing Type: ${this.wound.dressing_type || 'N/A'}`, 20, y);
+            y += lineHeight * 2;
+            
+            // Healing Status
+            doc.setFontSize(12);
+            doc.setFont(undefined, 'bold');
+            doc.text('HEALING STATUS', 20, y);
+            y += lineHeight;
+            doc.setFont(undefined, 'normal');
+            doc.setFontSize(10);
+            
+            const status = this.wound.healing_status ? this.wound.healing_status.replace('_', ' ').toUpperCase() : 'NOT ASSESSED';
+            doc.text(status, 20, y);
+            y += lineHeight * 2;
+            
+            // Follow-up
+            if (this.wound.next_dressing_date) {
+                doc.setFont(undefined, 'bold');
+                doc.text('NEXT FOLLOW-UP', 20, y);
+                y += lineHeight;
+                doc.setFont(undefined, 'normal');
+                doc.text(this.wound.next_dressing_date, 20, y);
+                y += lineHeight * 2;
+            }
+            
+            // Signature
+            y += lineHeight;
+            doc.line(20, y, 80, y);
+            y += 5;
+            doc.text(`Healthcare Provider: ${this.wound.performed_by_name || 'N/A'}`, 20, y);
+            y += lineHeight;
+            doc.text(`Date: ${this.wound.assessment_date}`, 20, y);
+            
+            // Footer
+            doc.setFontSize(8);
+            doc.setTextColor(100);
+            doc.text(`Report generated on: ${new Date().toLocaleDateString()}`, 105, 285, { align: 'center' });
+            
+            // Save PDF
+            doc.save(`Wound_Care_${this.wound.patient_number}_${this.wound.assessment_date}.pdf`);
+        }
+    }
+}
+</script>
+{% endblock %}

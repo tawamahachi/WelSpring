@@ -1,0 +1,352 @@
+{% extends 'base/base.html' %}
+
+{% block title %}Patient Details - Wellspring Clinic{% endblock %}
+{% block page_title %}Patient Profile{% endblock %}
+{% block page_subtitle %}View and manage patient information{% endblock %}
+
+{% block content %}
+<div x-data="patientDetail()" x-init="loadPatient()">
+    <!-- Loading State -->
+    <template x-if="loading">
+        <div class="flex justify-center items-center py-12">
+            <i class="fas fa-spinner fa-spin text-4xl text-gray-400"></i>
+        </div>
+    </template>
+
+    <!-- Patient Content -->
+    <template x-if="!loading && patient">
+        <div>
+            <!-- Patient Header -->
+            <div class="bg-white rounded-lg shadow-sm p-6 mb-6">
+                <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                    <div class="flex items-center gap-4">
+                        <div class="w-20 h-20 bg-blue-100 rounded-full flex items-center justify-center">
+                            <i class="fas fa-user text-blue-600 text-3xl"></i>
+                        </div>
+                        <div>
+                            <h2 class="text-2xl font-bold text-gray-800" x-text="patient.full_name"></h2>
+                            <div class="flex flex-wrap gap-4 mt-2 text-sm text-gray-600">
+                                <span><i class="fas fa-hashtag mr-1"></i><span x-text="patient.patient_number" class="font-mono"></span></span>
+                                <span><i class="fas fa-birthday-cake mr-1"></i><span x-text="patient.age + ' years'"></span></span>
+                                <span><i class="fas fa-venus-mars mr-1"></i><span x-text="patient.gender === 'M' ? 'Male' : 'Female'"></span></span>
+                                <span x-show="patient.is_chronic_patient" class="text-orange-600">
+                                    <i class="fas fa-heartbeat mr-1"></i>Chronic Patient
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Quick Actions -->
+                    <div class="flex flex-wrap gap-2">
+                        <a :href="`/appointments/new/?patient=${patient.patient_id}`"
+                           class="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors flex items-center gap-2">
+                            <i class="fas fa-calendar-plus"></i>
+                            <span>Book Appointment</span>
+                        </a>
+                        <a :href="`/emr/new/${patient.patient_id}/`"
+                           class="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors flex items-center gap-2">
+                            <i class="fas fa-file-medical"></i>
+                            <span>New Visit</span>
+                        </a>
+                        <a :href="`/billing/new/?patient=${patient.patient_id}`"
+                           class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors flex items-center gap-2">
+                            <i class="fas fa-file-invoice"></i>
+                            <span>Create Bill</span>
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tabs -->
+            <div class="bg-white rounded-lg shadow-sm mb-6">
+                <div class="border-b border-gray-200">
+                    <nav class="flex overflow-x-auto">
+                        <button @click="activeTab = 'overview'"
+                                :class="activeTab === 'overview' ? 'border-blue-500 text-blue-600' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'"
+                                class="px-6 py-3 border-b-2 font-medium text-sm whitespace-nowrap">
+                            <i class="fas fa-info-circle mr-2"></i>Overview
+                        </button>
+                        <button @click="activeTab = 'appointments'"
+                                :class="activeTab === 'appointments' ? 'border-blue-500 text-blue-600' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'"
+                                class="px-6 py-3 border-b-2 font-medium text-sm whitespace-nowrap">
+                            <i class="fas fa-calendar mr-2"></i>Appointments
+                        </button>
+                        <button @click="activeTab = 'visits'"
+                                :class="activeTab === 'visits' ? 'border-blue-500 text-blue-600' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'"
+                                class="px-6 py-3 border-b-2 font-medium text-sm whitespace-nowrap">
+                            <i class="fas fa-notes-medical mr-2"></i>Visits
+                        </button>
+                        <button @click="activeTab = 'billing'"
+                                :class="activeTab === 'billing' ? 'border-blue-500 text-blue-600' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'"
+                                class="px-6 py-3 border-b-2 font-medium text-sm whitespace-nowrap">
+                            <i class="fas fa-money-bill mr-2"></i>Billing
+                        </button>
+                    </nav>
+                </div>
+
+                <!-- Tab Content -->
+                <div class="p-6">
+                    <!-- Overview Tab -->
+                    <div x-show="activeTab === 'overview'">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <!-- Contact Information -->
+                            <div>
+                                <h4 class="text-lg font-semibold text-gray-800 mb-4">Contact Information</h4>
+                                <dl class="space-y-3">
+                                    <div>
+                                        <dt class="text-sm font-medium text-gray-500">Phone (Primary)</dt>
+                                        <dd class="mt-1 text-sm text-gray-900" x-text="patient.phone_primary"></dd>
+                                    </div>
+                                    <div x-show="patient.phone_secondary">
+                                        <dt class="text-sm font-medium text-gray-500">Phone (Secondary)</dt>
+                                        <dd class="mt-1 text-sm text-gray-900" x-text="patient.phone_secondary"></dd>
+                                    </div>
+                                    <div x-show="patient.email">
+                                        <dt class="text-sm font-medium text-gray-500">Email</dt>
+                                        <dd class="mt-1 text-sm text-gray-900" x-text="patient.email"></dd>
+                                    </div>
+                                    <div>
+                                        <dt class="text-sm font-medium text-gray-500">Address</dt>
+                                        <dd class="mt-1 text-sm text-gray-900">
+                                            <span x-text="patient.address_line1"></span>
+                                            <span x-show="patient.city" x-text="', ' + patient.city"></span>
+                                            <span x-show="patient.province" x-text="', ' + patient.province"></span>
+                                        </dd>
+                                    </div>
+                                </dl>
+                            </div>
+
+                            <!-- Personal Information -->
+                            <div>
+                                <h4 class="text-lg font-semibold text-gray-800 mb-4">Personal Information</h4>
+                                <dl class="space-y-3">
+                                    <div x-show="patient.national_id">
+                                        <dt class="text-sm font-medium text-gray-500">National ID</dt>
+                                        <dd class="mt-1 text-sm text-gray-900 font-mono" x-text="patient.national_id"></dd>
+                                    </div>
+                                    <div x-show="patient.marital_status">
+                                        <dt class="text-sm font-medium text-gray-500">Marital Status</dt>
+                                        <dd class="mt-1 text-sm text-gray-900 capitalize" x-text="patient.marital_status"></dd>
+                                    </div>
+                                    <div x-show="patient.occupation">
+                                        <dt class="text-sm font-medium text-gray-500">Occupation</dt>
+                                        <dd class="mt-1 text-sm text-gray-900" x-text="patient.occupation"></dd>
+                                    </div>
+                                    <div x-show="patient.religion">
+                                        <dt class="text-sm font-medium text-gray-500">Religion</dt>
+                                        <dd class="mt-1 text-sm text-gray-900" x-text="patient.religion"></dd>
+                                    </div>
+                                </dl>
+                            </div>
+
+                            <!-- Medical Information -->
+                            <div>
+                                <h4 class="text-lg font-semibold text-gray-800 mb-4">Medical Information</h4>
+                                <dl class="space-y-3">
+                                    <div x-show="patient.blood_group">
+                                        <dt class="text-sm font-medium text-gray-500">Blood Group</dt>
+                                        <dd class="mt-1 text-sm text-gray-900" x-text="patient.blood_group"></dd>
+                                    </div>
+                                    <div x-show="patient.allergies">
+                                        <dt class="text-sm font-medium text-gray-500">Allergies</dt>
+                                        <dd class="mt-1 text-sm text-gray-900" x-text="patient.allergies"></dd>
+                                    </div>
+                                    <div x-show="patient.medical_history">
+                                        <dt class="text-sm font-medium text-gray-500">Medical History</dt>
+                                        <dd class="mt-1 text-sm text-gray-900" x-text="patient.medical_history"></dd>
+                                    </div>
+                                </dl>
+                            </div>
+
+                            <!-- Emergency Contact -->
+                            <div x-show="patient.emergency_contact_name">
+                                <h4 class="text-lg font-semibold text-gray-800 mb-4">Emergency Contact</h4>
+                                <dl class="space-y-3">
+                                    <div>
+                                        <dt class="text-sm font-medium text-gray-500">Name</dt>
+                                        <dd class="mt-1 text-sm text-gray-900" x-text="patient.emergency_contact_name"></dd>
+                                    </div>
+                                    <div x-show="patient.emergency_contact_relationship">
+                                        <dt class="text-sm font-medium text-gray-500">Relationship</dt>
+                                        <dd class="mt-1 text-sm text-gray-900" x-text="patient.emergency_contact_relationship"></dd>
+                                    </div>
+                                    <div x-show="patient.emergency_contact_phone">
+                                        <dt class="text-sm font-medium text-gray-500">Phone</dt>
+                                        <dd class="mt-1 text-sm text-gray-900" x-text="patient.emergency_contact_phone"></dd>
+                                    </div>
+                                </dl>
+                            </div>
+
+                            <!-- Medical Aid -->
+                            <div x-show="patient.medical_aid_name" class="md:col-span-2">
+                                <h4 class="text-lg font-semibold text-gray-800 mb-4">Medical Aid Information</h4>
+                                <dl class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                    <div>
+                                        <dt class="text-sm font-medium text-gray-500">Provider</dt>
+                                        <dd class="mt-1 text-sm text-gray-900" x-text="patient.medical_aid_name"></dd>
+                                    </div>
+                                    <div x-show="patient.medical_aid_number">
+                                        <dt class="text-sm font-medium text-gray-500">Member Number</dt>
+                                        <dd class="mt-1 text-sm text-gray-900 font-mono" x-text="patient.medical_aid_number"></dd>
+                                    </div>
+                                    <div x-show="patient.medical_aid_expiry">
+                                        <dt class="text-sm font-medium text-gray-500">Expiry Date</dt>
+                                        <dd class="mt-1 text-sm text-gray-900" x-text="patient.medical_aid_expiry"></dd>
+                                    </div>
+                                </dl>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Appointments Tab -->
+                    <div x-show="activeTab === 'appointments'">
+                        <template x-if="appointments.length === 0">
+                            <div class="text-center py-8 text-gray-500">
+                                <i class="fas fa-calendar-times text-4xl mb-3 text-gray-300"></i>
+                                <p>No appointments found</p>
+                            </div>
+                        </template>
+
+                        <template x-if="appointments.length > 0">
+                            <div class="space-y-3">
+                                <template x-for="apt in appointments" :key="apt.appointment_id">
+                                    <div class="p-4 bg-gray-50 rounded-lg flex items-center justify-between">
+                                        <div>
+                                            <p class="font-medium text-gray-800" x-text="apt.appointment_date"></p>
+                                            <p class="text-sm text-gray-600" x-text="apt.service_type"></p>
+                                        </div>
+                                        <span class="px-3 py-1 text-xs font-semibold rounded-full"
+                                              :class="{
+                                                  'bg-green-100 text-green-800': apt.status === 'completed',
+                                                  'bg-blue-100 text-blue-800': apt.status === 'checked_in',
+                                                  'bg-yellow-100 text-yellow-800': apt.status === 'confirmed',
+                                                  'bg-gray-100 text-gray-800': apt.status === 'scheduled'
+                                              }"
+                                              x-text="apt.status"></span>
+                                    </div>
+                                </template>
+                            </div>
+                        </template>
+                    </div>
+
+                    <!-- Visits Tab -->
+                    <div x-show="activeTab === 'visits'">
+                        <template x-if="visits.length === 0">
+                            <div class="text-center py-8 text-gray-500">
+                                <i class="fas fa-notes-medical text-4xl mb-3 text-gray-300"></i>
+                                <p>No visits recorded</p>
+                            </div>
+                        </template>
+
+                        <template x-if="visits.length > 0">
+                            <div class="space-y-3">
+                                <template x-for="visit in visits" :key="visit.visit_id">
+                                    <div class="p-4 bg-gray-50 rounded-lg">
+                                        <div class="flex items-start justify-between mb-2">
+                                            <p class="font-medium text-gray-800" x-text="visit.visit_date"></p>
+                                            <span class="text-xs text-gray-500" x-text="visit.provider_name"></span>
+                                        </div>
+                                        <p class="text-sm text-gray-600" x-text="'Chief Complaint: ' + visit.chief_complaint"></p>
+                                        <p class="text-sm text-gray-600 mt-1" x-show="visit.diagnosis" x-text="'Diagnosis: ' + visit.diagnosis"></p>
+                                    </div>
+                                </template>
+                            </div>
+                        </template>
+                    </div>
+
+                    <!-- Billing Tab -->
+                    <div x-show="activeTab === 'billing'">
+                        <template x-if="bills.length === 0">
+                            <div class="text-center py-8 text-gray-500">
+                                <i class="fas fa-file-invoice text-4xl mb-3 text-gray-300"></i>
+                                <p>No bills found</p>
+                            </div>
+                        </template>
+
+                        <template x-if="bills.length > 0">
+                            <div class="space-y-3">
+                                <template x-for="bill in bills" :key="bill.bill_id">
+                                    <div class="p-4 bg-gray-50 rounded-lg flex items-center justify-between">
+                                        <div>
+                                            <p class="font-medium text-gray-800 font-mono" x-text="bill.bill_number"></p>
+                                            <p class="text-sm text-gray-600" x-text="bill.bill_date"></p>
+                                        </div>
+                                        <div class="text-right">
+                                            <p class="font-bold text-gray-800">$<span x-text="bill.total_amount"></span></p>
+                                            <span class="px-2 py-1 text-xs font-semibold rounded-full"
+                                                  :class="{
+                                                      'bg-green-100 text-green-800': bill.payment_status === 'paid',
+                                                      'bg-yellow-100 text-yellow-800': bill.payment_status === 'partially_paid',
+                                                      'bg-red-100 text-red-800': bill.payment_status === 'unpaid'
+                                                  }"
+                                                  x-text="bill.payment_status"></span>
+                                        </div>
+                                    </div>
+                                </template>
+                            </div>
+                        </template>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </template>
+</div>
+
+<script>
+function patientDetail() {
+    return {
+        patient: null,
+        loading: true,
+        activeTab: 'overview',
+        appointments: [],
+        visits: [],
+        bills: [],
+        patientId: '{{ patient_id }}',
+
+        async loadPatient() {
+            this.loading = true;
+            try {
+                const response = await fetch(`/api/patients/patients/${this.patientId}/`);
+                if (response.ok) {
+                    this.patient = await response.json();
+                    await this.loadRelatedData();
+                } else {
+                    console.error('Failed to load patient');
+                }
+            } catch (error) {
+                console.error('Error loading patient:', error);
+            } finally {
+                this.loading = false;
+            }
+        },
+
+        async loadRelatedData() {
+            try {
+                // Load appointments
+                const aptResponse = await fetch(`/api/appointments/appointments/?patient=${this.patientId}`);
+                if (aptResponse.ok) {
+                    const aptData = await aptResponse.json();
+                    this.appointments = aptData.results || aptData;
+                }
+
+                // Load visits
+                const visitResponse = await fetch(`/api/emr/visits/?patient=${this.patientId}`);
+                if (visitResponse.ok) {
+                    const visitData = await visitResponse.json();
+                    this.visits = visitData.results || visitData;
+                }
+
+                // Load bills
+                const billResponse = await fetch(`/api/billing/bills/?patient=${this.patientId}`);
+                if (billResponse.ok) {
+                    const billData = await billResponse.json();
+                    this.bills = billData.results || billData;
+                }
+            } catch (error) {
+                console.error('Error loading related data:', error);
+            }
+        }
+    }
+}
+</script>
+{% endblock %}

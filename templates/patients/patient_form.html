@@ -1,0 +1,385 @@
+{% extends 'base/base.html' %}
+
+{% block title %}{% if patient_id %}Edit{% else %}Register{% endif %} Patient - Wellspring Clinic{% endblock %}
+{% block page_title %}{% if patient_id %}Edit{% else %}Register{% endif %} Patient{% endblock %}
+{% block page_subtitle %}{% if patient_id %}Update patient information{% else %}Register a new patient{% endif %}{% endblock %}
+
+{% block content %}
+<div x-data="patientForm()" x-init="init()">
+    <form @submit.prevent="submitForm()" class="max-w-5xl mx-auto">
+        <!-- Personal Information -->
+        <div class="bg-white rounded-lg shadow-sm p-6 mb-6">
+            <h3 class="text-lg font-semibold text-gray-800 mb-4 flex items-center">
+                <i class="fas fa-user mr-2 text-blue-600"></i>Personal Information
+            </h3>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        First Name <span class="text-red-500">*</span>
+                    </label>
+                    <input type="text" x-model="form.first_name" required
+                           class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                    <p x-show="errors.first_name" x-text="errors.first_name" class="text-red-500 text-sm mt-1"></p>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        Last Name <span class="text-red-500">*</span>
+                    </label>
+                    <input type="text" x-model="form.last_name" required
+                           class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                    <p x-show="errors.last_name" x-text="errors.last_name" class="text-red-500 text-sm mt-1"></p>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        Date of Birth <span class="text-red-500">*</span>
+                    </label>
+                    <input type="date" x-model="form.date_of_birth" required
+                           class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                    <p x-show="errors.date_of_birth" x-text="errors.date_of_birth" class="text-red-500 text-sm mt-1"></p>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        Gender <span class="text-red-500">*</span>
+                    </label>
+                    <select x-model="form.gender" required
+                            class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                        <option value="">Select Gender</option>
+                        <option value="M">Male</option>
+                        <option value="F">Female</option>
+                    </select>
+                    <p x-show="errors.gender" x-text="errors.gender" class="text-red-500 text-sm mt-1"></p>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        National ID
+                    </label>
+                    <input type="text" x-model="form.national_id"
+                           placeholder="e.g., 63-123456A63"
+                           class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                    <p x-show="errors.national_id" x-text="errors.national_id" class="text-red-500 text-sm mt-1"></p>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        Middle Name
+                    </label>
+                    <input type="text" x-model="form.middle_name"
+                           class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        Passport Number
+                    </label>
+                    <input type="text" x-model="form.passport_number"
+                           class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                </div>
+            </div>
+        </div>
+
+        <!-- Contact Information -->
+        <div class="bg-white rounded-lg shadow-sm p-6 mb-6">
+            <h3 class="text-lg font-semibold text-gray-800 mb-4 flex items-center">
+                <i class="fas fa-phone mr-2 text-blue-600"></i>Contact Information
+            </h3>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        Primary Phone <span class="text-red-500">*</span>
+                    </label>
+                    <input type="tel" x-model="form.phone_primary" required
+                           placeholder="e.g., 0771234567"
+                           class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                    <p x-show="errors.phone_primary" x-text="errors.phone_primary" class="text-red-500 text-sm mt-1"></p>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        Secondary Phone
+                    </label>
+                    <input type="tel" x-model="form.phone_secondary"
+                           placeholder="e.g., 0771234567"
+                           class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        Email
+                    </label>
+                    <input type="email" x-model="form.email"
+                           class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                    <p x-show="errors.email" x-text="errors.email" class="text-red-500 text-sm mt-1"></p>
+                </div>
+
+                <div class="md:col-span-2">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        Physical Address <span class="text-red-500">*</span>
+                    </label>
+                    <textarea x-model="form.physical_address" required rows="2"
+                              class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"></textarea>
+                    <p x-show="errors.physical_address" x-text="errors.physical_address" class="text-red-500 text-sm mt-1"></p>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        City/Town
+                    </label>
+                    <input type="text" x-model="form.city"
+                           class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                </div>
+
+
+            </div>
+        </div>
+
+        <!-- Emergency Contact -->
+        <div class="bg-white rounded-lg shadow-sm p-6 mb-6">
+            <h3 class="text-lg font-semibold text-gray-800 mb-4 flex items-center">
+                <i class="fas fa-exclamation-triangle mr-2 text-blue-600"></i>Emergency Contact
+            </h3>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        Contact Name <span class="text-red-500">*</span>
+                    </label>
+                    <input type="text" x-model="form.emergency_contact_name" required
+                           class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                    <p x-show="errors.emergency_contact_name" x-text="errors.emergency_contact_name" class="text-red-500 text-sm mt-1"></p>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        Relationship
+                    </label>
+                    <input type="text" x-model="form.emergency_contact_relationship"
+                           placeholder="e.g., Spouse, Parent, Sibling"
+                           class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        Contact Phone <span class="text-red-500">*</span>
+                    </label>
+                    <input type="tel" x-model="form.emergency_contact_phone" required
+                           class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                    <p x-show="errors.emergency_contact_phone" x-text="errors.emergency_contact_phone" class="text-red-500 text-sm mt-1"></p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Medical Information -->
+        <div class="bg-white rounded-lg shadow-sm p-6 mb-6">
+            <h3 class="text-lg font-semibold text-gray-800 mb-4 flex items-center">
+                <i class="fas fa-heartbeat mr-2 text-blue-600"></i>Medical Information
+            </h3>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        Blood Type
+                    </label>
+                    <select x-model="form.blood_type"
+                            class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                        <option value="Unknown">Unknown</option>
+                        <option value="A+">A+</option>
+                        <option value="A-">A-</option>
+                        <option value="B+">B+</option>
+                        <option value="B-">B-</option>
+                        <option value="AB+">AB+</option>
+                        <option value="AB-">AB-</option>
+                        <option value="O+">O+</option>
+                        <option value="O-">O-</option>
+                    </select>
+                </div>
+
+                <div class="flex items-center pt-8">
+                    <input type="checkbox" x-model="form.is_chronic_patient" id="chronic"
+                           class="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500">
+                    <label for="chronic" class="ml-2 text-sm font-medium text-gray-700">
+                        Chronic Patient
+                    </label>
+                </div>
+
+                <div class="md:col-span-2">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        Allergies
+                    </label>
+                    <textarea x-model="form.allergies" rows="2"
+                              placeholder="List any known allergies..."
+                              class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"></textarea>
+                </div>
+
+                <div class="md:col-span-2">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        General Notes
+                    </label>
+                    <textarea x-model="form.general_notes" rows="3"
+                              placeholder="General notes about the patient..."
+                              class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"></textarea>
+                </div>
+            </div>
+        </div>
+
+        <!-- Medical Aid Information -->
+        <div class="bg-white rounded-lg shadow-sm p-6 mb-6">
+            <h3 class="text-lg font-semibold text-gray-800 mb-4 flex items-center">
+                <i class="fas fa-id-card mr-2 text-blue-600"></i>Medical Aid Information
+            </h3>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        Medical Aid Provider
+                    </label>
+                    <input type="text" x-model="form.medical_aid_provider"
+                           placeholder="e.g., CIMAS, PSMAS"
+                           class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        Member Number
+                    </label>
+                    <input type="text" x-model="form.medical_aid_number"
+                           class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        Principal Member Name
+                    </label>
+                    <input type="text" x-model="form.medical_aid_principal_member"
+                           placeholder="Name of the principal member"
+                           class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                </div>
+            </div>
+        </div>
+
+        <!-- Form Actions -->
+        <div class="flex gap-4 justify-end">
+            <a href="{% url 'patient_list' %}"
+               class="px-6 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition-colors">
+                Cancel
+            </a>
+            <button type="submit" :disabled="submitting"
+                    class="bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2">
+                <i class="fas" :class="submitting ? 'fa-spinner fa-spin' : 'fa-save'"></i>
+                <span x-text="submitting ? 'Saving...' : '{% if patient_id %}Update{% else %}Register{% endif %} Patient'"></span>
+            </button>
+        </div>
+    </form>
+</div>
+
+<script>
+function patientForm() {
+    return {
+        form: {
+            first_name: '',
+            middle_name: '',
+            last_name: '',
+            date_of_birth: '',
+            gender: '',
+            national_id: '',
+            passport_number: '',
+            phone_primary: '',
+            phone_secondary: '',
+            email: '',
+            physical_address: '',
+            city: 'Harare',
+            emergency_contact_name: '',
+            emergency_contact_relationship: '',
+            emergency_contact_phone: '',
+            blood_type: 'Unknown',
+            is_chronic_patient: false,
+            allergies: '',
+            chronic_conditions: [],
+            general_notes: '',
+            medical_aid_provider: '',
+            medical_aid_number: '',
+            medical_aid_principal_member: '',
+            status: 'active'
+        },
+        errors: {},
+        submitting: false,
+        patientId: '{{ patient_id|default:"" }}',
+
+        async init() {
+            if (this.patientId) {
+                await this.loadPatient();
+            }
+        },
+
+        async loadPatient() {
+            try {
+                const response = await fetch(`/api/patients/patients/${this.patientId}/`);
+                if (response.ok) {
+                    const data = await response.json();
+                    Object.keys(this.form).forEach(key => {
+                        if (data[key] !== undefined && data[key] !== null) {
+                            this.form[key] = data[key];
+                        }
+                    });
+                }
+            } catch (error) {
+                console.error('Error loading patient:', error);
+            }
+        },
+
+        async submitForm() {
+            this.submitting = true;
+            this.errors = {};
+
+            try {
+                const url = this.patientId
+                    ? `/api/patients/patients/${this.patientId}/`
+                    : '/api/patients/patients/';
+
+                const method = this.patientId ? 'PUT' : 'POST';
+
+                // Clean up empty optional fields
+                const submitData = {...this.form};
+                if (!submitData.national_id) delete submitData.national_id;
+                if (!submitData.email) delete submitData.email;
+                if (!submitData.phone_secondary) delete submitData.phone_secondary;
+
+                const response = await fetch(url, {
+                    method: method,
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': '{{ csrf_token }}'
+                    },
+                    body: JSON.stringify(submitData)
+                });
+
+                if (response.ok) {
+                    const data = await response.json();
+                    window.location.href = `/patients/${data.patient_id}/`;
+                } else {
+                    const errorData = await response.json();
+                    this.errors = errorData;
+                    // Display errors to user
+                    let errorMsg = 'Please fix the following errors:\n';
+                    for (const [field, msgs] of Object.entries(errorData)) {
+                        errorMsg += `- ${field}: ${Array.isArray(msgs) ? msgs.join(', ') : msgs}\n`;
+                    }
+                    console.error('Validation errors:', errorData);
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                }
+            } catch (error) {
+                console.error('Error submitting form:', error);
+                alert('An error occurred while saving the patient. Please try again.');
+            } finally {
+                this.submitting = false;
+            }
+        }
+    }
+}
+</script>
+{% endblock %}

@@ -1,0 +1,339 @@
+{% extends 'base/base.html' %}
+
+{% block title %}Audit Logs - Wellspring Clinic{% endblock %}
+{% block page_title %}Audit Logs{% endblock %}
+{% block page_subtitle %}System activity and security monitoring{% endblock %}
+
+{% block content %}
+<div x-data="auditLogViewer()" x-init="loadLogs()">
+    <!-- Filters -->
+    <div class="bg-white rounded-lg shadow-sm p-6 mb-6">
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">User</label>
+                <input type="text" x-model="filters.user" @input="filterLogs()"
+                       placeholder="Search by user..."
+                       class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+            </div>
+
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">Action</label>
+                <select x-model="filters.action" @change="filterLogs()"
+                        class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                    <option value="">All Actions</option>
+                    <option value="view">View</option>
+                    <option value="create">Create</option>
+                    <option value="update">Update</option>
+                    <option value="delete">Delete</option>
+                    <option value="login">Login</option>
+                    <option value="logout">Logout</option>
+                    <option value="login_failed">Login Failed</option>
+                    <option value="password_change">Password Change</option>
+                    <option value="export">Export Data</option>
+                </select>
+            </div>
+
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">Resource Type</label>
+                <input type="text" x-model="filters.resource_type" @input="filterLogs()"
+                       placeholder="e.g., patient, visit..."
+                       class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+            </div>
+
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">Date Range</label>
+                <input type="date" x-model="filters.date" @change="filterLogs()"
+                       class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+            </div>
+        </div>
+
+        <div class="mt-4 flex justify-between items-center">
+            <button @click="resetFilters()"
+                    class="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors">
+                <i class="fas fa-redo"></i> Reset Filters
+            </button>
+            <button @click="exportLogs()"
+                    class="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors">
+                <i class="fas fa-download"></i> Export
+            </button>
+        </div>
+    </div>
+
+    <!-- Stats -->
+    <div class="grid grid-cols-1 md:grid-cols-6 gap-4 mb-6">
+        <div class="bg-white rounded-lg shadow-sm p-4 border-l-4 border-blue-500">
+            <p class="text-sm text-gray-600 mb-1">Total Events</p>
+            <p class="text-2xl font-bold text-gray-900" x-text="stats.total">0</p>
+        </div>
+        <div class="bg-white rounded-lg shadow-sm p-4 border-l-4 border-green-500">
+            <p class="text-sm text-gray-600 mb-1">Creates</p>
+            <p class="text-2xl font-bold text-gray-900" x-text="stats.creates">0</p>
+        </div>
+        <div class="bg-white rounded-lg shadow-sm p-4 border-l-4 border-yellow-500">
+            <p class="text-sm text-gray-600 mb-1">Updates</p>
+            <p class="text-2xl font-bold text-gray-900" x-text="stats.updates">0</p>
+        </div>
+        <div class="bg-white rounded-lg shadow-sm p-4 border-l-4 border-red-500">
+            <p class="text-sm text-gray-600 mb-1">Deletes</p>
+            <p class="text-2xl font-bold text-gray-900" x-text="stats.deletes">0</p>
+        </div>
+        <div class="bg-white rounded-lg shadow-sm p-4 border-l-4 border-purple-500">
+            <p class="text-sm text-gray-600 mb-1">Logins</p>
+            <p class="text-2xl font-bold text-gray-900" x-text="stats.logins">0</p>
+        </div>
+        <div class="bg-white rounded-lg shadow-sm p-4 border-l-4 border-orange-500">
+            <p class="text-sm text-gray-600 mb-1">Failed Logins</p>
+            <p class="text-2xl font-bold text-gray-900" x-text="stats.failed_logins">0</p>
+        </div>
+    </div>
+
+    <!-- Loading State -->
+    <div x-show="loading" class="bg-white rounded-lg shadow-sm p-12 text-center">
+        <i class="fas fa-spinner fa-spin text-4xl text-gray-400 mb-4"></i>
+        <p class="text-gray-600">Loading audit logs...</p>
+    </div>
+
+    <!-- Audit Log Table -->
+    <div x-show="!loading" class="bg-white rounded-lg shadow-sm overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="min-w-full divide-y divide-gray-200">
+                <thead class="bg-gray-50">
+                    <tr>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                            Timestamp
+                        </th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                            User
+                        </th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                            Action
+                        </th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                            Resource
+                        </th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                            IP Address
+                        </th>
+                        <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                            Details
+                        </th>
+                    </tr>
+                </thead>
+                <tbody class="bg-white divide-y divide-gray-200">
+                    <template x-if="filteredLogs.length === 0">
+                        <tr>
+                            <td colspan="6" class="px-6 py-8 text-center text-gray-500">
+                                No audit logs found
+                            </td>
+                        </tr>
+                    </template>
+
+                    <template x-for="log in filteredLogs" :key="log.log_id">
+                        <tr class="hover:bg-gray-50">
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                                <span x-text="formatTimestamp(log.timestamp)"></span>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm">
+                                <span class="font-medium text-gray-900" x-text="log.user_name || 'System'"></span>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <span class="px-2 py-1 text-xs font-semibold rounded-full"
+                                      :class="{
+                                          'bg-green-100 text-green-800': log.action === 'create',
+                                          'bg-blue-100 text-blue-800': log.action === 'view',
+                                          'bg-yellow-100 text-yellow-800': log.action === 'update',
+                                          'bg-red-100 text-red-800': log.action === 'delete',
+                                          'bg-purple-100 text-purple-800': log.action === 'login',
+                                          'bg-gray-100 text-gray-800': log.action === 'logout',
+                                          'bg-orange-100 text-orange-800': log.action === 'login_failed'
+                                      }"
+                                      x-text="log.action.replace('_', ' ').toUpperCase()">
+                                </span>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm">
+                                <div>
+                                    <span class="font-medium text-gray-900" x-text="log.resource_type || 'N/A'"></span>
+                                    <span class="text-gray-500 text-xs block" x-text="log.resource_id"></span>
+                                </div>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                                <span x-text="log.ip_address || 'N/A'"></span>
+                            </td>
+                            <td class="px-6 py-4 text-right text-sm font-medium">
+                                <button @click="showDetails(log)"
+                                        class="text-blue-600 hover:text-blue-900">
+                                    <i class="fas fa-info-circle"></i> View
+                                </button>
+                            </td>
+                        </tr>
+                    </template>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Pagination -->
+        <div class="px-6 py-4 border-t flex justify-between items-center">
+            <div class="text-sm text-gray-700">
+                Showing <span x-text="filteredLogs.length"></span> of <span x-text="logs.length"></span> logs
+            </div>
+        </div>
+    </div>
+
+    <!-- Details Modal -->
+    <div x-show="selectedLog" @click.away="selectedLog = null"
+         class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50" style="display: none;">
+        <div class="bg-white rounded-lg p-6 max-w-2xl w-full mx-4 max-h-[80vh] overflow-y-auto" @click.stop>
+            <div class="flex justify-between items-start mb-4">
+                <h3 class="text-lg font-semibold text-gray-900">Audit Log Details</h3>
+                <button @click="selectedLog = null" class="text-gray-400 hover:text-gray-600">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+
+            <div x-show="selectedLog" class="space-y-4">
+                <div>
+                    <label class="text-sm font-medium text-gray-500">Timestamp</label>
+                    <p class="text-gray-900" x-text="formatTimestamp(selectedLog?.timestamp)"></p>
+                </div>
+                <div>
+                    <label class="text-sm font-medium text-gray-500">User</label>
+                    <p class="text-gray-900" x-text="selectedLog?.user_name || 'System'"></p>
+                </div>
+                <div>
+                    <label class="text-sm font-medium text-gray-500">Action</label>
+                    <p class="text-gray-900" x-text="selectedLog?.action"></p>
+                </div>
+                <div>
+                    <label class="text-sm font-medium text-gray-500">Resource</label>
+                    <p class="text-gray-900">
+                        <span x-text="selectedLog?.resource_type"></span>
+                        <span class="text-gray-500" x-text="selectedLog?.resource_id ? ' - ' + selectedLog.resource_id : ''"></span>
+                    </p>
+                </div>
+                <div>
+                    <label class="text-sm font-medium text-gray-500">IP Address</label>
+                    <p class="text-gray-900" x-text="selectedLog?.ip_address"></p>
+                </div>
+                <div>
+                    <label class="text-sm font-medium text-gray-500">User Agent</label>
+                    <p class="text-gray-900 text-sm break-all" x-text="selectedLog?.user_agent"></p>
+                </div>
+                <div>
+                    <label class="text-sm font-medium text-gray-500">Additional Details</label>
+                    <pre class="text-sm bg-gray-50 p-4 rounded-lg overflow-auto" x-text="JSON.stringify(selectedLog?.details, null, 2)"></pre>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function auditLogViewer() {
+    return {
+        logs: [],
+        filteredLogs: [],
+        selectedLog: null,
+        loading: false,
+        filters: {
+            user: '',
+            action: '',
+            resource_type: '',
+            date: ''
+        },
+        stats: {
+            total: 0,
+            creates: 0,
+            updates: 0,
+            deletes: 0,
+            logins: 0,
+            failed_logins: 0
+        },
+
+        async loadLogs() {
+            this.loading = true;
+            try {
+                const response = await fetch('/api/accounts/audit-logs/');
+                if (response.ok) {
+                    this.logs = await response.json();
+                    this.filteredLogs = this.logs;
+                    this.calculateStats();
+                } else {
+                    console.error('Failed to load audit logs');
+                }
+            } catch (error) {
+                console.error('Error loading audit logs:', error);
+            } finally {
+                this.loading = false;
+            }
+        },
+
+        filterLogs() {
+            this.filteredLogs = this.logs.filter(log => {
+                const matchesUser = !this.filters.user ||
+                    (log.user_name && log.user_name.toLowerCase().includes(this.filters.user.toLowerCase()));
+                const matchesAction = !this.filters.action || log.action === this.filters.action;
+                const matchesResourceType = !this.filters.resource_type ||
+                    (log.resource_type && log.resource_type.toLowerCase().includes(this.filters.resource_type.toLowerCase()));
+                const matchesDate = !this.filters.date ||
+                    log.timestamp.startsWith(this.filters.date);
+
+                return matchesUser && matchesAction && matchesResourceType && matchesDate;
+            });
+        },
+
+        calculateStats() {
+            this.stats.total = this.logs.length;
+            this.stats.creates = this.logs.filter(l => l.action === 'create').length;
+            this.stats.updates = this.logs.filter(l => l.action === 'update').length;
+            this.stats.deletes = this.logs.filter(l => l.action === 'delete').length;
+            this.stats.logins = this.logs.filter(l => l.action === 'login').length;
+            this.stats.failed_logins = this.logs.filter(l => l.action === 'login_failed').length;
+        },
+
+        resetFilters() {
+            this.filters = {
+                user: '',
+                action: '',
+                resource_type: '',
+                date: ''
+            };
+            this.filteredLogs = this.logs;
+        },
+
+        showDetails(log) {
+            this.selectedLog = log;
+        },
+
+        exportLogs() {
+            const csv = this.convertToCSV(this.filteredLogs);
+            const blob = new Blob([csv], { type: 'text/csv' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `audit_logs_${new Date().toISOString().split('T')[0]}.csv`;
+            a.click();
+        },
+
+        convertToCSV(logs) {
+            const headers = ['Timestamp', 'User', 'Action', 'Resource Type', 'Resource ID', 'IP Address'];
+            const rows = logs.map(log => [
+                log.timestamp,
+                log.user_name || 'System',
+                log.action,
+                log.resource_type || '',
+                log.resource_id || '',
+                log.ip_address || ''
+            ]);
+
+            return [headers, ...rows].map(row => row.join(',')).join('\n');
+        },
+
+        formatTimestamp(timestamp) {
+            if (!timestamp) return '';
+            const date = new Date(timestamp);
+            return date.toLocaleDateString() + ' ' + date.toLocaleTimeString();
+        }
+    }
+}
+</script>
+{% endblock %}

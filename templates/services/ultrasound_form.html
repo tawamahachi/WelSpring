@@ -1,0 +1,221 @@
+{% extends 'base/base.html' %}
+
+{% block title %}New Ultrasound Scan - Wellspring Clinic{% endblock %}
+{% block page_title %}New Ultrasound Scan{% endblock %}
+{% block page_subtitle %}Record a new ultrasound scan{% endblock %}
+
+{% block content %}
+<div x-data="scanForm()" x-init="init()">
+    <form @submit.prevent="submitForm()" class="max-w-4xl">
+        <!-- Patient Selection -->
+        <div class="bg-white rounded-lg shadow-sm p-6 mb-6">
+            <h3 class="text-lg font-semibold text-gray-800 mb-4 flex items-center gap-2">
+                <i class="fas fa-user text-purple-600"></i>
+                Patient Information
+            </h3>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Patient *</label>
+                    <select x-model="form.patient" required
+                            class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500">
+                        <option value="">Select Patient</option>
+                        <template x-for="patient in patients" :key="patient.patient_id">
+                            <option :value="patient.patient_id" x-text="`${patient.full_name} (${patient.patient_number})`"></option>
+                        </template>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Scan Type *</label>
+                    <select x-model="form.scan_type" required @change="onScanTypeChange()"
+                            class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500">
+                        <option value="">Select Type</option>
+                        <option value="obstetric">Obstetric (Pregnancy)</option>
+                        <option value="abdominal">Abdominal</option>
+                        <option value="pelvic">Pelvic</option>
+                        <option value="breast">Breast</option>
+                        <option value="thyroid">Thyroid</option>
+                        <option value="other">Other</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <!-- Obstetric Details (conditional) -->
+        <div x-show="form.scan_type === 'obstetric'" class="bg-pink-50 rounded-lg shadow-sm p-6 mb-6">
+            <h3 class="text-lg font-semibold text-pink-800 mb-4 flex items-center gap-2">
+                <i class="fas fa-baby text-pink-600"></i>
+                Pregnancy Information
+            </h3>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-sm font-medium text-pink-700 mb-1">Gestational Age (Weeks)</label>
+                    <input type="number" x-model="form.gestational_age_weeks" min="0" max="45"
+                           class="w-full px-4 py-2 border border-pink-300 rounded-lg focus:ring-2 focus:ring-pink-500">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-pink-700 mb-1">Gestational Age (Days)</label>
+                    <input type="number" x-model="form.gestational_age_days" min="0" max="6"
+                           class="w-full px-4 py-2 border border-pink-300 rounded-lg focus:ring-2 focus:ring-pink-500">
+                </div>
+            </div>
+        </div>
+
+        <!-- Clinical Details -->
+        <div class="bg-white rounded-lg shadow-sm p-6 mb-6">
+            <h3 class="text-lg font-semibold text-gray-800 mb-4 flex items-center gap-2">
+                <i class="fas fa-clipboard text-blue-600"></i>
+                Clinical Details
+            </h3>
+            
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Indication *</label>
+                    <textarea x-model="form.indication" rows="3" required
+                              placeholder="Reason for ultrasound scan..."
+                              class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500"></textarea>
+                </div>
+            </div>
+        </div>
+
+        <!-- Findings -->
+        <div class="bg-white rounded-lg shadow-sm p-6 mb-6">
+            <h3 class="text-lg font-semibold text-gray-800 mb-4 flex items-center gap-2">
+                <i class="fas fa-search text-green-600"></i>
+                Ultrasound Findings
+            </h3>
+            
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Findings *</label>
+                    <textarea x-model="form.findings" rows="6" required
+                              placeholder="Describe ultrasound findings in detail..."
+                              class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500"></textarea>
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Impression / Conclusion *</label>
+                    <textarea x-model="form.impression" rows="4" required
+                              placeholder="Clinical impression and conclusion..."
+                              class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500"></textarea>
+                </div>
+            </div>
+        </div>
+
+        <!-- Form Actions -->
+        <div class="flex justify-end gap-4">
+            <a href="/services/ultrasound/"
+               class="px-6 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition-colors">
+                Cancel
+            </a>
+            <button type="submit" :disabled="submitting"
+                    class="px-6 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors disabled:opacity-50 flex items-center gap-2">
+                <i class="fas fa-spinner fa-spin" x-show="submitting"></i>
+                <span x-text="submitting ? 'Saving...' : 'Save Scan'"></span>
+            </button>
+        </div>
+    </form>
+</div>
+
+<script>
+function scanForm() {
+    return {
+        patients: [],
+        submitting: false,
+        form: {
+            patient: '{{ patient_id|default:"" }}',
+            scan_type: '',
+            gestational_age_weeks: null,
+            gestational_age_days: null,
+            indication: '',
+            findings: '',
+            impression: ''
+        },
+
+        async init() {
+            await this.loadPatients();
+        },
+
+        async loadPatients() {
+            try {
+                const response = await fetch('/api/patients/patients/?page_size=1000');
+                const data = await response.json();
+                this.patients = data.results || data;
+            } catch (error) {
+                console.error('Error loading patients:', error);
+            }
+        },
+
+        onScanTypeChange() {
+            if (this.form.scan_type !== 'obstetric') {
+                this.form.gestational_age_weeks = null;
+                this.form.gestational_age_days = null;
+            }
+        },
+
+        async submitForm() {
+            if (!this.form.patient || !this.form.scan_type || !this.form.indication || !this.form.findings || !this.form.impression) {
+                alert('Please fill in all required fields');
+                return;
+            }
+
+            this.submitting = true;
+            try {
+                // First create a visit for this scan
+                const visitResponse = await fetch('/api/emr/visits/', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]')?.value || ''
+                    },
+                    body: JSON.stringify({
+                        patient: this.form.patient,
+                        visit_type: 'ultrasound',
+                        chief_complaint: `Ultrasound - ${this.form.scan_type}`
+                    })
+                });
+
+                if (!visitResponse.ok) {
+                    throw new Error('Failed to create visit');
+                }
+
+                const visit = await visitResponse.json();
+
+                // Now create the ultrasound scan
+                const scanData = {
+                    ...this.form,
+                    visit: visit.visit_id,
+                    gestational_age_weeks: this.form.gestational_age_weeks ? parseInt(this.form.gestational_age_weeks) : null,
+                    gestational_age_days: this.form.gestational_age_days ? parseInt(this.form.gestational_age_days) : null
+                };
+
+                const response = await fetch('/api/services/ultrasound/', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]')?.value || ''
+                    },
+                    body: JSON.stringify(scanData)
+                });
+
+                if (!response.ok) {
+                    const error = await response.json();
+                    throw new Error(error.detail || JSON.stringify(error));
+                }
+
+                const scan = await response.json();
+                alert('Ultrasound scan saved successfully!');
+                window.location.href = `/services/ultrasound/${scan.scan_id}/`;
+
+            } catch (error) {
+                console.error('Error saving scan:', error);
+                alert('Error: ' + error.message);
+            } finally {
+                this.submitting = false;
+            }
+        }
+    }
+}
+</script>
+{% endblock %}

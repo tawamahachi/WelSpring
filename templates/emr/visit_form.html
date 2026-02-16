@@ -1,0 +1,471 @@
+{% extends 'base/base.html' %}
+
+{% block title %}New Visit - Wellspring Clinic{% endblock %}
+{% block page_title %}Patient Visit{% endblock %}
+{% block page_subtitle %}Record new patient consultation{% endblock %}
+
+{% block content %}
+<div x-data="visitForm()" x-init="init()" class="max-w-6xl mx-auto">
+    <form @submit.prevent="submitForm()">
+        <!-- Patient Selection -->
+        <div class="bg-white rounded-lg shadow-sm p-6 mb-6">
+            <h3 class="text-lg font-semibold text-gray-800 mb-4">Patient Information</h3>
+
+            <div x-show="!form.patient">
+                <label class="block text-sm font-medium text-gray-700 mb-2">
+                    Select Patient <span class="text-red-500">*</span>
+                </label>
+                <div class="flex gap-2">
+                    <div class="flex-1 relative">
+                        <input type="text" x-model="patientSearch"
+                               @input.debounce.300ms="searchPatients()"
+                               placeholder="Search patient by name or number..."
+                               class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+
+                        <div x-show="showResults && patientResults.length > 0"
+                             class="absolute z-10 w-full mt-1 bg-white border border-gray-300 rounded-lg shadow-lg max-h-60 overflow-y-auto">
+                            <template x-for="patient in patientResults" :key="patient.patient_id">
+                                <div @click="selectPatient(patient)"
+                                     class="px-4 py-3 hover:bg-gray-50 cursor-pointer border-b border-gray-100 last:border-b-0">
+                                    <div class="font-medium text-gray-900" x-text="patient.full_name"></div>
+                                    <div class="text-sm text-gray-600">
+                                        <span x-text="patient.patient_number" class="font-mono"></span> •
+                                        <span x-text="patient.age + ' years'"></span> •
+                                        <span x-text="patient.gender === 'M' ? 'Male' : 'Female'"></span>
+                                    </div>
+                                </div>
+                            </template>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div x-show="form.patient" class="p-4 bg-blue-50 rounded-lg">
+                <div class="flex items-start justify-between">
+                    <div class="flex-1">
+                        <div class="flex items-center gap-3 mb-2">
+                            <h4 class="text-lg font-semibold text-gray-900" x-text="selectedPatient?.full_name"></h4>
+                            <span x-show="selectedPatient?.is_chronic_patient"
+                                  class="px-2 py-1 text-xs bg-orange-100 text-orange-800 rounded-full">
+                                <i class="fas fa-heartbeat mr-1"></i>Chronic
+                            </span>
+                        </div>
+                        <div class="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm text-gray-700">
+                            <div>
+                                <span class="text-gray-500">Patient #:</span>
+                                <span class="font-mono ml-1" x-text="selectedPatient?.patient_number"></span>
+                            </div>
+                            <div>
+                                <span class="text-gray-500">Age:</span>
+                                <span class="ml-1" x-text="selectedPatient?.age + ' years'"></span>
+                            </div>
+                            <div>
+                                <span class="text-gray-500">Blood Group:</span>
+                                <span class="ml-1" x-text="selectedPatient?.blood_group || 'N/A'"></span>
+                            </div>
+                            <div x-show="selectedPatient?.allergies">
+                                <span class="text-red-600"><i class="fas fa-exclamation-triangle mr-1"></i>Allergies:</span>
+                                <span class="ml-1" x-text="selectedPatient?.allergies"></span>
+                            </div>
+                        </div>
+                    </div>
+                    <button type="button" @click="clearPatient()"
+                            class="text-red-600 hover:text-red-800">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Visit Details -->
+        <div class="bg-white rounded-lg shadow-sm p-6 mb-6">
+            <h3 class="text-lg font-semibold text-gray-800 mb-4">Visit Details</h3>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        Visit Type <span class="text-red-500">*</span>
+                    </label>
+                    <select x-model="form.visit_type" required
+                            class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                        <option value="consultation">GP Consultation</option>
+                        <option value="chronic_care">Chronic Care Review</option>
+                        <option value="medical_exam">Medical Examination</option>
+                        <option value="ultrasound">Ultrasound Scan</option>
+                        <option value="wound_care">Wound Care/Dressing</option>
+                        <option value="family_planning">Family Planning</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        Visit Date <span class="text-red-500">*</span>
+                    </label>
+                    <input type="date" x-model="form.visit_date" required
+                           :max="new Date().toISOString().split('T')[0]"
+                           class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        Visit Time
+                    </label>
+                    <input type="time" x-model="form.visit_time"
+                           class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                </div>
+            </div>
+        </div>
+
+        <!-- Chief Complaint & Vitals -->
+        <div class="bg-white rounded-lg shadow-sm p-6 mb-6">
+            <h3 class="text-lg font-semibold text-gray-800 mb-4">Chief Complaint & Vitals</h3>
+
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        Chief Complaint <span class="text-red-500">*</span>
+                    </label>
+                    <textarea x-model="form.chief_complaint" required rows="2"
+                              placeholder="What is the patient's main complaint?"
+                              class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"></textarea>
+                </div>
+
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Temperature (°C)</label>
+                        <input type="number" x-model="vitals.temperature" step="0.1" placeholder="36.5"
+                               class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Blood Pressure</label>
+                        <input type="text" x-model="vitals.blood_pressure" placeholder="120/80"
+                               class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Pulse (bpm)</label>
+                        <input type="number" x-model="vitals.pulse" placeholder="72"
+                               class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Weight (kg)</label>
+                        <input type="number" x-model="vitals.weight" step="0.1" placeholder="70"
+                               class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Clinical Assessment -->
+        <div class="bg-white rounded-lg shadow-sm p-6 mb-6">
+            <h3 class="text-lg font-semibold text-gray-800 mb-4">Clinical Assessment</h3>
+
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        History of Present Illness
+                    </label>
+                    <textarea x-model="form.history_present_illness" rows="3"
+                              placeholder="Patient's medical history relevant to current complaint..."
+                              class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"></textarea>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        Physical Examination Findings
+                    </label>
+                    <textarea x-model="form.physical_examination" rows="3"
+                              placeholder="Physical examination findings..."
+                              class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"></textarea>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        Diagnosis <span class="text-red-500">*</span>
+                    </label>
+                    <textarea x-model="form.diagnosis" required rows="2"
+                              placeholder="Primary and secondary diagnoses..."
+                              class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"></textarea>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        Treatment Plan
+                    </label>
+                    <textarea x-model="form.assessment_plan" rows="3"
+                              placeholder="Treatment and management plan..."
+                              class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"></textarea>
+                </div>
+            </div>
+        </div>
+
+        <!-- Prescriptions -->
+        <div class="bg-white rounded-lg shadow-sm p-6 mb-6">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-semibold text-gray-800">Prescriptions</h3>
+                <button type="button" @click="addPrescription()"
+                        class="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors">
+                    <i class="fas fa-plus mr-2"></i>Add Medication
+                </button>
+            </div>
+
+            <div class="space-y-3">
+                <template x-for="(rx, index) in prescriptions" :key="index">
+                    <div class="p-4 bg-gray-50 rounded-lg">
+                        <div class="grid grid-cols-12 gap-3">
+                            <div class="col-span-4">
+                                <label class="block text-xs font-medium text-gray-700 mb-1">Medication</label>
+                                <input type="text" x-model="rx.medication_name"
+                                       placeholder="Medication name"
+                                       class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                            </div>
+                            <div class="col-span-2">
+                                <label class="block text-xs font-medium text-gray-700 mb-1">Dosage</label>
+                                <input type="text" x-model="rx.dosage"
+                                       placeholder="e.g., 500mg"
+                                       class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                            </div>
+                            <div class="col-span-2">
+                                <label class="block text-xs font-medium text-gray-700 mb-1">Frequency</label>
+                                <input type="text" x-model="rx.frequency"
+                                       placeholder="e.g., TDS"
+                                       class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                            </div>
+                            <div class="col-span-1">
+                                <label class="block text-xs font-medium text-gray-700 mb-1">Days</label>
+                                <input type="number" x-model="rx.duration_days"
+                                       placeholder="7"
+                                       class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                            </div>
+                            <div class="col-span-2">
+                                <label class="block text-xs font-medium text-gray-700 mb-1">Instructions</label>
+                                <input type="text" x-model="rx.instructions"
+                                       placeholder="After meals"
+                                       class="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                            </div>
+                            <div class="col-span-1 flex items-end">
+                                <button type="button" @click="removePrescription(index)"
+                                        class="w-full p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </template>
+
+                <template x-if="prescriptions.length === 0">
+                    <div class="p-4 bg-gray-50 rounded-lg text-center text-gray-500">
+                        No prescriptions added
+                    </div>
+                </template>
+            </div>
+        </div>
+
+        <!-- Follow-up & Notes -->
+        <div class="bg-white rounded-lg shadow-sm p-6 mb-6">
+            <h3 class="text-lg font-semibold text-gray-800 mb-4">Follow-up & Notes</h3>
+
+            <div class="space-y-4">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">
+                            Follow-up Date
+                        </label>
+                        <input type="date" x-model="form.follow_up_date"
+                               :min="new Date().toISOString().split('T')[0]"
+                               class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">
+                            Follow-up Instructions
+                        </label>
+                        <input type="text" x-model="form.follow_up_instructions"
+                               placeholder="Return if symptoms worsen..."
+                               class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        Additional Notes
+                    </label>
+                    <textarea x-model="form.visit_notes" rows="2"
+                              placeholder="Any additional notes..."
+                              class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"></textarea>
+                </div>
+            </div>
+        </div>
+
+        <!-- Form Actions -->
+        <div class="flex gap-4 justify-end">
+            <a href="{% url 'visit_list' %}"
+               class="px-6 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition-colors">
+                Cancel
+            </a>
+            <button type="submit" :disabled="submitting || !form.patient"
+                    class="bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2">
+                <i class="fas" :class="submitting ? 'fa-spinner fa-spin' : 'fa-save'"></i>
+                <span x-text="submitting ? 'Saving...' : 'Save Visit'"></span>
+            </button>
+        </div>
+    </form>
+</div>
+
+<script>
+function visitForm() {
+    return {
+        form: {
+            patient: '{{ patient_id|default:"" }}',
+            visit_date: new Date().toISOString().split('T')[0],
+            visit_time: new Date().toTimeString().slice(0, 5),
+            visit_type: 'consultation',
+            chief_complaint: '',
+            history_present_illness: '',
+            vital_signs: {},
+            physical_examination: '',
+            diagnosis: '',
+            assessment_plan: '',
+            follow_up_date: '',
+            follow_up_instructions: '',
+            visit_notes: '',
+            status: 'in_progress'
+        },
+        vitals: {
+            temperature: '',
+            blood_pressure: '',
+            pulse: '',
+            respiratory_rate: '',
+            weight: '',
+            height: '',
+            spo2: '',
+            glucose: ''
+        },
+        prescriptions: [],
+        errors: {},
+        submitting: false,
+        patientSearch: '',
+        patientResults: [],
+        selectedPatient: null,
+        showResults: false,
+
+        async init() {
+            if (this.form.patient) {
+                await this.loadPatient(this.form.patient);
+            }
+        },
+
+        async loadPatient(patientId) {
+            try {
+                const response = await fetch(`/api/patients/patients/${patientId}/`);
+                if (response.ok) {
+                    const patient = await response.json();
+                    this.selectedPatient = patient;
+                    this.form.patient = patient.patient_id;
+                    this.patientSearch = patient.full_name;
+                }
+            } catch (error) {
+                console.error('Error loading patient:', error);
+            }
+        },
+
+        async searchPatients() {
+            if (!this.patientSearch.trim()) {
+                this.patientResults = [];
+                this.showResults = false;
+                return;
+            }
+
+            try {
+                const response = await fetch(`/api/patients/patients/?search=${encodeURIComponent(this.patientSearch)}&page_size=10`);
+                if (response.ok) {
+                    const data = await response.json();
+                    this.patientResults = data.results || data;
+                    this.showResults = true;
+                }
+            } catch (error) {
+                console.error('Error searching patients:', error);
+            }
+        },
+
+        selectPatient(patient) {
+            this.selectedPatient = patient;
+            this.form.patient = patient.patient_id;
+            this.patientSearch = patient.full_name;
+            this.showResults = false;
+            this.patientResults = [];
+        },
+
+        clearPatient() {
+            this.selectedPatient = null;
+            this.form.patient = '';
+            this.patientSearch = '';
+        },
+
+        addPrescription() {
+            this.prescriptions.push({
+                medication_name: '',
+                dosage: '',
+                frequency: '',
+                duration_days: 7,
+                instructions: ''
+            });
+        },
+
+        removePrescription(index) {
+            this.prescriptions.splice(index, 1);
+        },
+
+        async submitForm() {
+            this.submitting = true;
+            this.errors = {};
+
+            try {
+                // Build vital_signs JSON from individual fields
+                const vitalSigns = {};
+                if (this.vitals.temperature) vitalSigns.temperature = this.vitals.temperature;
+                if (this.vitals.blood_pressure) vitalSigns.blood_pressure = this.vitals.blood_pressure;
+                if (this.vitals.pulse) vitalSigns.pulse = this.vitals.pulse;
+                if (this.vitals.respiratory_rate) vitalSigns.respiratory_rate = this.vitals.respiratory_rate;
+                if (this.vitals.weight) vitalSigns.weight = this.vitals.weight;
+                if (this.vitals.height) vitalSigns.height = this.vitals.height;
+                if (this.vitals.spo2) vitalSigns.spo2 = this.vitals.spo2;
+                if (this.vitals.glucose) vitalSigns.glucose = this.vitals.glucose;
+
+                // Build submit data
+                const submitData = {
+                    ...this.form,
+                    vital_signs: vitalSigns
+                };
+
+                // Remove empty optional fields
+                if (!submitData.follow_up_date) delete submitData.follow_up_date;
+
+                const response = await fetch('/api/emr/visits/', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': '{{ csrf_token }}'
+                    },
+                    body: JSON.stringify(submitData)
+                });
+
+                if (response.ok) {
+                    const data = await response.json();
+                    window.location.href = '{% url "visit_list" %}';
+                } else {
+                    const errorData = await response.json();
+                    this.errors = errorData;
+                    console.error('Validation errors:', errorData);
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                }
+            } catch (error) {
+                console.error('Error submitting form:', error);
+                alert('An error occurred while saving the visit. Please try again.');
+            } finally {
+                this.submitting = false;
+            }
+        }
+    }
+}
+</script>
+{% endblock %}
