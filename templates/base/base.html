@@ -5,6 +5,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}Wellspring Clinic Management System{% endblock %}</title>
 
+    <!-- Google Fonts: Playfair Display + DM Sans -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;0,800;1,400&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
+
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
@@ -13,17 +18,117 @@
                 extend: {
                     colors: {
                         primary: {
-                            50: '#f0f9ff',
-                            100: '#e0f2fe',
-                            200: '#bae6fd',
-                            300: '#7dd3fc',
-                            400: '#38bdf8',
-                            500: '#0ea5e9',
-                            600: '#0284c7',
-                            700: '#0369a1',
-                            800: '#075985',
-                            900: '#0c4a6e',
+                            50: '#f4f9ef',
+                            100: '#EAF2E0',
+                            200: '#C5D9A4',
+                            300: '#9ABF72',
+                            400: '#74A648',
+                            500: '#4A7C28',
+                            600: '#3D6B1A',
+                            700: '#2D5016',
+                            800: '#253F13',
+                            900: '#1a2e0e',
                         },
+                        blue: {
+                            50: '#f4f9ef',
+                            100: '#EAF2E0',
+                            200: '#C5D9A4',
+                            300: '#9ABF72',
+                            400: '#74A648',
+                            500: '#4A7C28',
+                            600: '#3D6B1A',
+                            700: '#2D5016',
+                            800: '#253F13',
+                            900: '#1a2e0e',
+                        },
+                        indigo: {
+                            50: '#f4f9ef',
+                            100: '#EAF2E0',
+                            200: '#C5D9A4',
+                            300: '#9ABF72',
+                            400: '#74A648',
+                            500: '#4A7C28',
+                            600: '#3D6B1A',
+                            700: '#2D5016',
+                            800: '#253F13',
+                            900: '#1a2e0e',
+                        },
+                        green: {
+                            50: '#f0f7ea',
+                            100: '#E0F0D0',
+                            200: '#BDD99F',
+                            300: '#97C06E',
+                            400: '#7BAF4A',
+                            500: '#6B8F3C',
+                            600: '#537030',
+                            700: '#3F5425',
+                            800: '#30401D',
+                            900: '#222F15',
+                        },
+                        yellow: {
+                            50: '#fdf8f0',
+                            100: '#FAF0DC',
+                            200: '#F5DFB4',
+                            300: '#E8C47A',
+                            400: '#D4A84B',
+                            500: '#C48B2C',
+                            600: '#A67424',
+                            700: '#885C1D',
+                            800: '#6E4A18',
+                            900: '#5A3D14',
+                        },
+                        orange: {
+                            50: '#fdf5ef',
+                            100: '#FAE8D4',
+                            200: '#F0CCA3',
+                            300: '#DDA86E',
+                            400: '#CC8844',
+                            500: '#B87333',
+                            600: '#995D28',
+                            700: '#7A4A20',
+                            800: '#613B19',
+                            900: '#4D2F14',
+                        },
+                        purple: {
+                            50: '#f7f4f0',
+                            100: '#F0E8DA',
+                            200: '#DDC9AD',
+                            300: '#C5A57C',
+                            400: '#AD8556',
+                            500: '#8B6B3C',
+                            600: '#745830',
+                            700: '#5D4626',
+                            800: '#4A381F',
+                            900: '#3A2C18',
+                        },
+                        red: {
+                            50: '#fef2f0',
+                            100: '#FDEAEA',
+                            200: '#F8CACA',
+                            300: '#F0A0A0',
+                            400: '#E07070',
+                            500: '#C44040',
+                            600: '#9B2C2C',
+                            700: '#7A2222',
+                            800: '#5C1A1A',
+                            900: '#441414',
+                        },
+                        gray: {
+                            50: '#FAF7F2',
+                            100: '#F5F0E8',
+                            200: '#E8E2D8',
+                            300: '#D5CCBE',
+                            400: '#B5AA98',
+                            500: '#9A9080',
+                            600: '#7A7068',
+                            700: '#5A5248',
+                            800: '#3D3832',
+                            900: '#2D2B26',
+                        },
+                    },
+                    fontFamily: {
+                        'display': ['"Playfair Display"', 'serif'],
+                        'body': ['"DM Sans"', 'sans-serif'],
                     }
                 }
             }
@@ -39,9 +144,23 @@
     <!-- Font Awesome -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 
+    <style>
+        body { font-family: 'DM Sans', sans-serif; }
+        h1, h2, .font-display { font-family: 'Playfair Display', serif; }
+        .font-body { font-family: 'DM Sans', sans-serif; }
+        /* Warm scrollbar */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #FAF7F2; }
+        ::-webkit-scrollbar-thumb { background: #D5CCBE; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #B5AA98; }
+        /* Sidebar scrollbar */
+        aside ::-webkit-scrollbar-track { background: transparent; }
+        aside ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); }
+    </style>
+
     {% block extra_head %}{% endblock %}
 </head>
-<body class="bg-gray-50 font-sans antialiased" x-data="{ sidebarOpen: false }">
+<body class="bg-gray-50 antialiased" x-data="{ sidebarOpen: false }">
     <div class="min-h-screen flex">
         <!-- Mobile Sidebar Overlay -->
         {% if user.is_authenticated %}
@@ -53,145 +172,145 @@
              x-transition:leave-start="opacity-100"
              x-transition:leave-end="opacity-0"
              @click="sidebarOpen = false"
-             class="fixed inset-0 z-40 bg-gray-600 bg-opacity-75 lg:hidden"></div>
+             class="fixed inset-0 z-40 bg-gray-900 bg-opacity-50 lg:hidden"></div>
         {% endif %}
 
-        <!-- Sidebar -->
+        <!-- Sidebar — Dark Forest -->
         {% if user.is_authenticated %}
-        <aside class="fixed inset-y-0 left-0 z-50 w-64 bg-white shadow-lg transform transition-transform duration-300 ease-in-out lg:translate-x-0 lg:static lg:inset-0"
+        <aside class="fixed inset-y-0 left-0 z-50 w-64 bg-[#2D3B2D] transform transition-transform duration-300 ease-in-out lg:translate-x-0 lg:static lg:inset-0"
                :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full'">
             <div class="h-full flex flex-col">
                 <!-- Logo -->
-                <div class="px-6 py-6 border-b border-gray-200 flex items-center justify-between">
+                <div class="px-6 py-6 border-b border-white/[0.08] flex items-center justify-between">
                     <div>
-                        <h1 class="text-2xl font-bold text-primary-600">
-                            <i class="fas fa-clinic-medical"></i> Wellspring
+                        <h1 class="text-2xl text-white font-display font-bold">
+                            🌿 Wellspring
                         </h1>
-                        <p class="text-sm text-gray-500 mt-1">Clinic Management</p>
+                        <p class="text-[10px] text-white/40 mt-1 tracking-[0.2em] uppercase font-body">Clinic Management</p>
                     </div>
                     <!-- Mobile close button -->
-                    <button @click="sidebarOpen = false" class="lg:hidden text-gray-500 hover:text-gray-700">
+                    <button @click="sidebarOpen = false" class="lg:hidden text-white/50 hover:text-white">
                         <i class="fas fa-times text-xl"></i>
                     </button>
                 </div>
 
                 <!-- Navigation -->
-                <nav class="flex-1 px-4 py-6 space-y-1 overflow-y-auto">
+                <nav class="flex-1 px-3 py-5 space-y-0.5 overflow-y-auto">
                     <!-- Dashboard -->
                     <a href="{% url 'dashboard' %}"
-                       class="flex items-center px-4 py-3 text-gray-700 rounded-lg hover:bg-primary-50 hover:text-primary-700 transition-colors {% if request.resolver_match.url_name == 'dashboard' %}bg-primary-50 text-primary-700{% endif %}">
-                        <i class="fas fa-home w-5"></i>
+                       class="flex items-center px-4 py-2.5 rounded-lg transition-all duration-200 text-[13px] font-body {% if request.resolver_match.url_name == 'dashboard' %}bg-white/[0.1] text-[#C5D9A4]{% else %}text-white/50 hover:bg-white/[0.05] hover:text-white/80{% endif %}">
+                        <i class="fas fa-home w-5 text-center text-[13px]"></i>
                         <span class="ml-3 font-medium">Dashboard</span>
                     </a>
 
                     <!-- Patients -->
                     <a href="{% url 'patient_list' %}"
-                       class="flex items-center px-4 py-3 text-gray-700 rounded-lg hover:bg-primary-50 hover:text-primary-700 transition-colors">
-                        <i class="fas fa-users w-5"></i>
+                       class="flex items-center px-4 py-2.5 rounded-lg transition-all duration-200 text-[13px] font-body text-white/50 hover:bg-white/[0.05] hover:text-white/80">
+                        <i class="fas fa-users w-5 text-center text-[13px]"></i>
                         <span class="ml-3 font-medium">Patients</span>
                     </a>
 
                     <!-- Appointments -->
                     <a href="{% url 'appointment_list' %}"
-                       class="flex items-center px-4 py-3 text-gray-700 rounded-lg hover:bg-primary-50 hover:text-primary-700 transition-colors">
-                        <i class="fas fa-calendar-check w-5"></i>
+                       class="flex items-center px-4 py-2.5 rounded-lg transition-all duration-200 text-[13px] font-body text-white/50 hover:bg-white/[0.05] hover:text-white/80">
+                        <i class="fas fa-calendar-check w-5 text-center text-[13px]"></i>
                         <span class="ml-3 font-medium">Appointments</span>
                     </a>
 
                     <!-- Queue -->
                     <a href="{% url 'queue_display' %}"
-                       class="flex items-center px-4 py-3 text-gray-700 rounded-lg hover:bg-primary-50 hover:text-primary-700 transition-colors">
-                        <i class="fas fa-list-ol w-5"></i>
+                       class="flex items-center px-4 py-2.5 rounded-lg transition-all duration-200 text-[13px] font-body text-white/50 hover:bg-white/[0.05] hover:text-white/80">
+                        <i class="fas fa-list-ol w-5 text-center text-[13px]"></i>
                         <span class="ml-3 font-medium">Queue</span>
                     </a>
 
                     <!-- EMR (Doctor Only) -->
                     {% if user.role in 'admin,doctor' %}
                     <a href="{% url 'visit_list' %}"
-                       class="flex items-center px-4 py-3 text-gray-700 rounded-lg hover:bg-primary-50 hover:text-primary-700 transition-colors">
-                        <i class="fas fa-file-medical w-5"></i>
+                       class="flex items-center px-4 py-2.5 rounded-lg transition-all duration-200 text-[13px] font-body text-white/50 hover:bg-white/[0.05] hover:text-white/80">
+                        <i class="fas fa-file-medical w-5 text-center text-[13px]"></i>
                         <span class="ml-3 font-medium">Medical Records</span>
                     </a>
                     {% endif %}
 
                     <!-- Billing -->
                     <a href="{% url 'bill_list' %}"
-                       class="flex items-center px-4 py-3 text-gray-700 rounded-lg hover:bg-primary-50 hover:text-primary-700 transition-colors">
-                        <i class="fas fa-file-invoice-dollar w-5"></i>
+                       class="flex items-center px-4 py-2.5 rounded-lg transition-all duration-200 text-[13px] font-body text-white/50 hover:bg-white/[0.05] hover:text-white/80">
+                        <i class="fas fa-file-invoice-dollar w-5 text-center text-[13px]"></i>
                         <span class="ml-3 font-medium">Billing</span>
                     </a>
 
                     <!-- Inventory (Pharmacist/Admin) -->
                     {% if user.role in 'admin,pharmacist' %}
                     <a href="{% url 'item_list' %}"
-                       class="flex items-center px-4 py-3 text-gray-700 rounded-lg hover:bg-primary-50 hover:text-primary-700 transition-colors">
-                        <i class="fas fa-boxes w-5"></i>
+                       class="flex items-center px-4 py-2.5 rounded-lg transition-all duration-200 text-[13px] font-body text-white/50 hover:bg-white/[0.05] hover:text-white/80">
+                        <i class="fas fa-boxes w-5 text-center text-[13px]"></i>
                         <span class="ml-3 font-medium">Inventory</span>
                     </a>
                     {% endif %}
 
                     <!-- Services -->
                     <a href="{% url 'service_menu' %}"
-                       class="flex items-center px-4 py-3 text-gray-700 rounded-lg hover:bg-primary-50 hover:text-primary-700 transition-colors">
-                        <i class="fas fa-stethoscope w-5"></i>
+                       class="flex items-center px-4 py-2.5 rounded-lg transition-all duration-200 text-[13px] font-body text-white/50 hover:bg-white/[0.05] hover:text-white/80">
+                        <i class="fas fa-stethoscope w-5 text-center text-[13px]"></i>
                         <span class="ml-3 font-medium">Services</span>
                     </a>
 
                     <!-- Reports (Admin Only) -->
                     {% if user.role == 'admin' %}
                     <a href="{% url 'reports_home' %}"
-                       class="flex items-center px-4 py-3 text-gray-700 rounded-lg hover:bg-primary-50 hover:text-primary-700 transition-colors">
-                        <i class="fas fa-chart-line w-5"></i>
+                       class="flex items-center px-4 py-2.5 rounded-lg transition-all duration-200 text-[13px] font-body text-white/50 hover:bg-white/[0.05] hover:text-white/80">
+                        <i class="fas fa-chart-line w-5 text-center text-[13px]"></i>
                         <span class="ml-3 font-medium">Reports</span>
                     </a>
 
                     <!-- Admin Section Divider -->
-                    <div class="my-4 border-t border-gray-200"></div>
-                    <p class="px-4 text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">Administration</p>
+                    <div class="my-3 border-t border-white/[0.08]"></div>
+                    <p class="px-4 text-[10px] font-semibold text-white/25 uppercase tracking-[0.2em] mb-2 font-body">Administration</p>
 
                     <!-- User Management -->
                     <a href="{% url 'user_list' %}"
-                       class="flex items-center px-4 py-3 text-gray-700 rounded-lg hover:bg-primary-50 hover:text-primary-700 transition-colors">
-                        <i class="fas fa-users-cog w-5"></i>
+                       class="flex items-center px-4 py-2.5 rounded-lg transition-all duration-200 text-[13px] font-body text-white/50 hover:bg-white/[0.05] hover:text-white/80">
+                        <i class="fas fa-users-cog w-5 text-center text-[13px]"></i>
                         <span class="ml-3 font-medium">User Management</span>
                     </a>
 
                     <!-- Permissions -->
                     <a href="{% url 'permissions_overview' %}"
-                       class="flex items-center px-4 py-3 text-gray-700 rounded-lg hover:bg-primary-50 hover:text-primary-700 transition-colors">
-                        <i class="fas fa-key w-5"></i>
+                       class="flex items-center px-4 py-2.5 rounded-lg transition-all duration-200 text-[13px] font-body text-white/50 hover:bg-white/[0.05] hover:text-white/80">
+                        <i class="fas fa-key w-5 text-center text-[13px]"></i>
                         <span class="ml-3 font-medium">Permissions</span>
                     </a>
 
                     <!-- Audit Logs -->
                     <a href="{% url 'audit_log_list' %}"
-                       class="flex items-center px-4 py-3 text-gray-700 rounded-lg hover:bg-primary-50 hover:text-primary-700 transition-colors">
-                        <i class="fas fa-clipboard-list w-5"></i>
+                       class="flex items-center px-4 py-2.5 rounded-lg transition-all duration-200 text-[13px] font-body text-white/50 hover:bg-white/[0.05] hover:text-white/80">
+                        <i class="fas fa-clipboard-list w-5 text-center text-[13px]"></i>
                         <span class="ml-3 font-medium">Audit Logs</span>
                     </a>
 
                     <!-- Login History -->
                     <a href="{% url 'login_history_list' %}"
-                       class="flex items-center px-4 py-3 text-gray-700 rounded-lg hover:bg-primary-50 hover:text-primary-700 transition-colors">
-                        <i class="fas fa-history w-5"></i>
+                       class="flex items-center px-4 py-2.5 rounded-lg transition-all duration-200 text-[13px] font-body text-white/50 hover:bg-white/[0.05] hover:text-white/80">
+                        <i class="fas fa-history w-5 text-center text-[13px]"></i>
                         <span class="ml-3 font-medium">Login History</span>
                     </a>
                     {% endif %}
                 </nav>
 
                 <!-- User Profile -->
-                <div class="px-4 py-4 border-t border-gray-200">
+                <div class="px-4 py-4 border-t border-white/[0.08]">
                     <div class="flex items-center">
                         <div class="flex-shrink-0">
-                            <div class="w-10 h-10 rounded-full bg-primary-600 flex items-center justify-center text-white font-bold">
+                            <div class="w-10 h-10 rounded-full bg-[#4A7C28] flex items-center justify-center text-white font-bold text-sm">
                                 {{ user.full_name|slice:":1"|upper }}
                             </div>
                         </div>
                         <div class="ml-3 flex-1">
-                            <p class="text-sm font-medium text-gray-700">{{ user.full_name }}</p>
-                            <p class="text-xs text-gray-500">{{ user.get_role_display }}</p>
+                            <p class="text-sm font-medium text-white/80 font-body">{{ user.full_name }}</p>
+                            <p class="text-xs text-white/40 font-body">{{ user.get_role_display }}</p>
                         </div>
-                        <a href="{% url 'logout' %}" class="text-gray-400 hover:text-gray-600">
+                        <a href="{% url 'logout' %}" class="text-white/30 hover:text-white/60 transition-colors">
                             <i class="fas fa-sign-out-alt"></i>
                         </a>
                     </div>
@@ -204,7 +323,7 @@
         <div class="flex-1 flex flex-col overflow-hidden lg:ml-0">
             <!-- Top Header -->
             {% if user.is_authenticated %}
-            <header class="bg-white shadow-sm border-b border-gray-200 sticky top-0 z-30">
+            <header class="bg-white border-b border-gray-200 sticky top-0 z-30">
                 <div class="px-4 sm:px-6 lg:px-8 py-4 flex items-center justify-between">
                     <div class="flex items-center">
                         <button @click="sidebarOpen = true" class="lg:hidden text-gray-500 hover:text-gray-700 mr-4">
@@ -212,15 +331,15 @@
                         </button>
                         <div class="min-w-0">
                             <h2 class="text-lg sm:text-xl font-semibold text-gray-800 truncate">{% block page_title %}Dashboard{% endblock %}</h2>
-                            <p class="text-xs sm:text-sm text-gray-500 truncate hidden sm:block">{% block page_subtitle %}Welcome back, {{ user.full_name }}{% endblock %}</p>
+                            <p class="text-xs sm:text-sm text-gray-500 truncate hidden sm:block font-body">{% block page_subtitle %}Welcome back, {{ user.full_name }}{% endblock %}</p>
                         </div>
                     </div>
 
                     <div class="flex items-center space-x-2 sm:space-x-4">
                         <!-- Current Date/Time -->
                         <div class="hidden md:block text-right">
-                            <p class="text-sm font-medium text-gray-700" id="current-time"></p>
-                            <p class="text-xs text-gray-500">{{ "now"|date:"l, F j, Y" }}</p>
+                            <p class="text-sm font-medium text-gray-700 font-body" id="current-time"></p>
+                            <p class="text-xs text-gray-500 font-body">{{ "now"|date:"l, F j, Y" }}</p>
                         </div>
 
                         <!-- Notifications -->

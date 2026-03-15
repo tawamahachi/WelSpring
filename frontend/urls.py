@@ -3,6 +3,9 @@ from . import views
 
 # URL patterns for frontend app
 urlpatterns = [
+    # Design Showcase (temporary)
+    path('design-showcase/', views.design_showcase, name='design_showcase'),
+
     # Dashboard
     path('', views.dashboard_view, name='dashboard'),
 

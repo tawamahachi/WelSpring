@@ -6,6 +6,11 @@ from django.views.decorators.http import require_http_methods
 from apps.accounts.models import User
 
 
+def design_showcase(request):
+    """Display the design showcase page for choosing a frontend theme"""
+    return render(request, 'design_showcase.html')
+
+
 @require_http_methods(["GET", "POST"])
 def login_view(request):
     """Handle user login"""

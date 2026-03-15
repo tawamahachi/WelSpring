@@ -3,98 +3,224 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Login - Wellspring Clinic</title>
+    <title>Sign In — Wellspring Clinic</title>
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;0,800;1,400&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
 
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        forest: {
+                            50: '#f4f9ef',
+                            100: '#EAF2E0',
+                            200: '#C5D9A4',
+                            300: '#9ABF72',
+                            400: '#74A648',
+                            500: '#4A7C28',
+                            600: '#3D6B1A',
+                            700: '#2D5016',
+                            800: '#253F13',
+                            900: '#1a2e0e',
+                        },
+                        cream: {
+                            50: '#FFFDF9',
+                            100: '#FAF7F2',
+                            200: '#F5F0E8',
+                            300: '#E8E2D8',
+                            400: '#D5CCBE',
+                        },
+                        accent: {
+                            400: '#D4A84B',
+                            500: '#C48B2C',
+                            600: '#A67424',
+                        },
+                    },
+                    fontFamily: {
+                        'display': ['"Playfair Display"', 'serif'],
+                        'body': ['"DM Sans"', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Font Awesome -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <style>
+        body { font-family: 'DM Sans', sans-serif; }
+        h1, h2, .font-display { font-family: 'Playfair Display', serif; }
+        /* Animated floating leaves */
+        @keyframes float-up {
+            0% { transform: translateY(0) rotate(0deg); opacity: 0; }
+            10% { opacity: 0.15; }
+            90% { opacity: 0.15; }
+            100% { transform: translateY(-100vh) rotate(360deg); opacity: 0; }
+        }
+        .leaf { position: absolute; animation: float-up linear infinite; pointer-events: none; }
+    </style>
 </head>
-<body class="bg-gradient-to-br from-blue-50 to-indigo-100 min-h-screen flex items-center justify-center p-4">
-    <div class="max-w-md w-full">
-        <!-- Logo Card -->
-        <div class="bg-white rounded-2xl shadow-xl p-8 mb-6">
-            <div class="text-center">
-                <div class="mx-auto h-16 w-16 bg-blue-600 rounded-full flex items-center justify-center mb-4">
-                    <i class="fas fa-clinic-medical text-white text-2xl"></i>
-                </div>
-                <h1 class="text-3xl font-bold text-gray-800 mb-2">Wellspring Clinic</h1>
-                <p class="text-gray-600">Management System</p>
-            </div>
-        </div>
+<body class="min-h-screen bg-cream-100">
+    <div class="min-h-screen flex">
 
-        <!-- Login Form Card -->
-        <div class="bg-white rounded-2xl shadow-xl p-8">
-            <h2 class="text-2xl font-bold text-gray-800 mb-6 text-center">Sign In</h2>
+        <!-- Left Panel — Forest Green Branding -->
+        <div class="hidden lg:flex lg:w-[45%] relative overflow-hidden bg-gradient-to-br from-[#2D5016] via-[#3D6B1A] to-[#2D3B2D]">
+            <!-- Subtle pattern overlay -->
+            <div class="absolute inset-0 opacity-[0.04]" style="background-image: url('data:image/svg+xml,%3Csvg width=&quot;60&quot; height=&quot;60&quot; viewBox=&quot;0 0 60 60&quot; xmlns=&quot;http://www.w3.org/2000/svg&quot;%3E%3Cpath d=&quot;M30 5 C30 5 35 15 30 25 C25 15 30 5 30 5Z&quot; fill=&quot;white&quot; opacity=&quot;0.5&quot;/%3E%3Cpath d=&quot;M15 30 C15 30 25 25 25 35 C15 35 15 30 15 30Z&quot; fill=&quot;white&quot; opacity=&quot;0.3&quot;/%3E%3Cpath d=&quot;M45 40 C45 40 50 30 55 40 C50 45 45 40 45 40Z&quot; fill=&quot;white&quot; opacity=&quot;0.3&quot;/%3E%3C/svg%3E'); background-size: 60px 60px;"></div>
 
-            {% if messages %}
-            <div class="mb-6 space-y-2">
-                {% for message in messages %}
-                <div class="p-4 rounded-lg {% if message.tags == 'error' %}bg-red-50 text-red-800{% else %}bg-blue-50 text-blue-800{% endif %}">
-                    <i class="fas {% if message.tags == 'error' %}fa-exclamation-circle{% else %}fa-info-circle{% endif %} mr-2"></i>
-                    {{ message }}
-                </div>
-                {% endfor %}
-            </div>
-            {% endif %}
+            <!-- Floating leaf decorations -->
+            <div class="leaf text-white/10 text-4xl" style="left: 15%; animation-duration: 18s; animation-delay: 0s;">🍃</div>
+            <div class="leaf text-white/10 text-2xl" style="left: 45%; animation-duration: 22s; animation-delay: 4s;">🌿</div>
+            <div class="leaf text-white/10 text-3xl" style="left: 75%; animation-duration: 20s; animation-delay: 8s;">🍃</div>
+            <div class="leaf text-white/10 text-xl" style="left: 30%; animation-duration: 25s; animation-delay: 12s;">🌿</div>
 
-            <form method="post" action="{% url 'login' %}" class="space-y-6">
-                {% csrf_token %}
-
-                <!-- Username -->
+            <!-- Content -->
+            <div class="relative z-10 flex flex-col justify-between p-12 w-full">
+                <!-- Top: Logo -->
                 <div>
-                    <label for="username" class="block text-sm font-medium text-gray-700 mb-2">
-                        <i class="fas fa-user mr-2"></i>Username
-                    </label>
-                    <input
-                        type="text"
-                        id="username"
-                        name="username"
-                        required
-                        class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
-                        placeholder="Enter your username"
-                        {% if form.username.value %}value="{{ form.username.value }}"{% endif %}
-                    >
+                    <div class="flex items-center space-x-3">
+                        <span class="text-4xl">🌿</span>
+                        <h1 class="text-3xl text-white font-display font-bold">Wellspring</h1>
+                    </div>
+                    <p class="text-white/40 text-xs tracking-[0.25em] uppercase mt-2 ml-14 font-body">Clinic Management</p>
                 </div>
 
-                <!-- Password -->
-                <div>
-                    <label for="password" class="block text-sm font-medium text-gray-700 mb-2">
-                        <i class="fas fa-lock mr-2"></i>Password
-                    </label>
-                    <input
-                        type="password"
-                        id="password"
-                        name="password"
-                        required
-                        class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
-                        placeholder="Enter your password"
-                    >
+                <!-- Middle: Tagline -->
+                <div class="max-w-sm">
+                    <h2 class="text-4xl font-display text-white/90 leading-tight font-semibold">
+                        Where care<br>
+                        <span class="italic text-[#C5D9A4]">grows</span> naturally
+                    </h2>
+                    <p class="mt-6 text-white/50 text-sm leading-relaxed font-body">
+                        Streamlined clinic management designed to let you focus on what matters most — your patients.
+                    </p>
                 </div>
 
-                <!-- Remember Me -->
+                <!-- Bottom: Footer -->
                 <div class="flex items-center justify-between">
-                    <label class="flex items-center">
-                        <input type="checkbox" name="remember_me" class="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500">
-                        <span class="ml-2 text-sm text-gray-600">Remember me</span>
-                    </label>
-                    <a href="#" class="text-sm text-blue-600 hover:text-blue-800">Forgot password?</a>
+                    <p class="text-white/25 text-xs font-body">&copy; {{ "now"|date:"Y" }} Wellspring Health Systems</p>
+                    <div class="flex space-x-1">
+                        <div class="w-2 h-2 rounded-full bg-[#C5D9A4]"></div>
+                        <div class="w-2 h-2 rounded-full bg-white/20"></div>
+                        <div class="w-2 h-2 rounded-full bg-white/20"></div>
+                    </div>
                 </div>
-
-                <!-- Submit Button -->
-                <button
-                    type="submit"
-                    class="w-full bg-blue-600 text-white font-medium py-3 px-4 rounded-lg hover:bg-blue-700 focus:ring-4 focus:ring-blue-300 transition-all"
-                >
-                    <i class="fas fa-sign-in-alt mr-2"></i>Sign In
-                </button>
-            </form>
+            </div>
         </div>
 
-        <!-- Footer -->
-        <div class="text-center mt-6 text-gray-600 text-sm">
-            <p>&copy; 2025 Wellspring Clinic. All rights reserved.</p>
-            <p class="mt-2">Powered by Wellspring CMS</p>
+        <!-- Right Panel — Sign In Form -->
+        <div class="flex-1 flex items-center justify-center p-6 sm:p-12 bg-cream-100">
+            <div class="w-full max-w-md">
+                <!-- Mobile Logo (visible on small screens) -->
+                <div class="lg:hidden mb-10 text-center">
+                    <div class="flex items-center justify-center space-x-3 mb-2">
+                        <span class="text-3xl">🌿</span>
+                        <h1 class="text-2xl font-display text-[#2D5016] font-bold">Wellspring</h1>
+                    </div>
+                    <p class="text-[#9A9080] text-xs tracking-[0.2em] uppercase font-body">Clinic Management</p>
+                </div>
+
+                <!-- Welcome Text -->
+                <div class="mb-8">
+                    <h2 class="text-3xl font-display text-[#2D3B2D] font-semibold">Welcome back</h2>
+                    <p class="mt-2 text-[#9A9080] text-sm font-body">Enter your credentials to access the dashboard</p>
+                </div>
+
+                <!-- Messages -->
+                {% if messages %}
+                <div class="mb-6 space-y-2">
+                    {% for message in messages %}
+                    <div class="flex items-center p-3 rounded-lg text-sm
+                         {% if message.tags == 'error' %}bg-red-50 text-red-700 border border-red-200
+                         {% elif message.tags == 'success' %}bg-green-50 text-green-700 border border-green-200
+                         {% else %}bg-yellow-50 text-yellow-700 border border-yellow-200{% endif %}">
+                        <i class="fas {% if message.tags == 'error' %}fa-exclamation-circle{% elif message.tags == 'success' %}fa-check-circle{% else %}fa-info-circle{% endif %} mr-2 text-xs"></i>
+                        <span class="font-body">{{ message }}</span>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% endif %}
+
+                <!-- Form -->
+                <form method="post" action="{% url 'login' %}" class="space-y-5">
+                    {% csrf_token %}
+
+                    <!-- Username -->
+                    <div>
+                        <label for="id_username" class="block text-sm font-medium text-[#5A5248] mb-1.5 font-body">Username</label>
+                        <div class="relative">
+                            <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+                                <i class="fas fa-user text-[#B5AA98] text-sm"></i>
+                            </div>
+                            <input type="text"
+                                   id="id_username"
+                                   name="username"
+                                   value="{% if form.username.value %}{{ form.username.value }}{% endif %}"
+                                   class="w-full pl-10 pr-4 py-3 bg-white border border-[#E8E2D8] rounded-lg text-[#3D3832] placeholder-[#B5AA98] focus:outline-none focus:ring-2 focus:ring-[#4A7C28]/20 focus:border-[#4A7C28] transition-all duration-200 font-body text-sm"
+                                   placeholder="Enter your username"
+                                   autocomplete="username"
+                                   required>
+                        </div>
+                    </div>
+
+                    <!-- Password -->
+                    <div>
+                        <label for="id_password" class="block text-sm font-medium text-[#5A5248] mb-1.5 font-body">Password</label>
+                        <div class="relative" x-data="{ showPassword: false }">
+                            <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+                                <i class="fas fa-lock text-[#B5AA98] text-sm"></i>
+                            </div>
+                            <input :type="showPassword ? 'text' : 'password'"
+                                   id="id_password"
+                                   name="password"
+                                   class="w-full pl-10 pr-12 py-3 bg-white border border-[#E8E2D8] rounded-lg text-[#3D3832] placeholder-[#B5AA98] focus:outline-none focus:ring-2 focus:ring-[#4A7C28]/20 focus:border-[#4A7C28] transition-all duration-200 font-body text-sm"
+                                   placeholder="Enter your password"
+                                   autocomplete="current-password"
+                                   required>
+                            <button type="button"
+                                    @click="showPassword = !showPassword"
+                                    class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-[#B5AA98] hover:text-[#7A7068] transition-colors">
+                                <i class="fas" :class="showPassword ? 'fa-eye-slash' : 'fa-eye'"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Remember Me & Forgot Password -->
+                    <div class="flex items-center justify-between">
+                        <label class="flex items-center cursor-pointer">
+                            <input type="checkbox" name="remember_me" class="w-4 h-4 text-forest-500 border-cream-300 rounded focus:ring-forest-500/20">
+                            <span class="ml-2 text-sm text-[#7A7068] font-body">Remember me</span>
+                        </label>
+                        <a href="#" class="text-sm text-[#4A7C28] hover:text-[#2D5016] font-medium font-body transition-colors">
+                            Forgot password?
+                        </a>
+                    </div>
+
+                    <!-- Submit -->
+                    <button type="submit"
+                            class="w-full py-3 px-4 bg-gradient-to-r from-[#2D5016] to-[#4A7C28] text-white rounded-lg font-semibold text-sm tracking-wide hover:from-[#253F13] hover:to-[#3D6B1A] focus:outline-none focus:ring-2 focus:ring-[#4A7C28]/30 focus:ring-offset-2 focus:ring-offset-cream-100 transition-all duration-200 font-body shadow-sm hover:shadow-md">
+                        Sign In
+                    </button>
+                </form>
+
+                <!-- Bottom Note -->
+                <div class="mt-8 text-center">
+                    <p class="text-xs text-[#B5AA98] font-body">
+                        Protected access · Authorized personnel only
+                    </p>
+                </div>
+            </div>
         </div>
     </div>
+
+    <!-- Alpine.js for password toggle -->
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
 </body>
 </html>

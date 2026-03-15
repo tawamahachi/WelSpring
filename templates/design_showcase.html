@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WelSpring — Design Showcase</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;0,800;1,400&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600;9..40,700&family=Instrument+Serif:ital@0;1&family=Outfit:wght@300;400;500;600;700;800&family=Syne:wght@400;500;600;700;800&family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;0,9..144,600;0,9..144,700;1,9..144,400&family=Manrope:wght@300;400;500;600;700;800&family=Crimson+Pro:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Archivo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{--sh-bg:#08080c;--sh-text:#d4d0c8;--sh-accent:#c9a55c;--sh-muted:#555}
+html{scroll-behavior:smooth}
+body{background:var(--sh-bg);color:var(--sh-text);font-family:'Outfit',sans-serif;overflow-x:hidden;line-height:1.5}
+.showcase-header{text-align:center;padding:80px 20px 20px;position:relative}
+.showcase-header::before{content:'';position:absolute;top:0;left:0;right:0;height:400px;background:radial-gradient(ellipse at 50% 0%,rgba(201,165,92,.06) 0%,transparent 70%);pointer-events:none}
+.sh-eyebrow{font-size:11px;letter-spacing:5px;text-transform:uppercase;color:var(--sh-accent);margin-bottom:18px;font-weight:600}
+.sh-title{font-family:'Instrument Serif',serif;font-size:clamp(40px,7vw,72px);font-weight:400;line-height:1.05;margin-bottom:18px}
+.sh-title em{font-style:italic;color:var(--sh-accent)}
+.sh-subtitle{font-size:15px;color:#777;max-width:560px;margin:0 auto;line-height:1.7}
+.tab-rail{display:flex;justify-content:center;gap:6px;padding:36px 20px 48px;flex-wrap:wrap}
+.tab-btn{padding:12px 26px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.02);color:#777;font-family:'Outfit',sans-serif;font-size:13px;font-weight:500;cursor:pointer;transition:all .4s cubic-bezier(.16,1,.3,1);border-radius:6px;position:relative}
+.tab-btn::after{content:'';position:absolute;bottom:0;left:0;right:0;height:2px;background:var(--sh-accent);transform:scaleX(0);transition:transform .4s cubic-bezier(.16,1,.3,1)}
+.tab-btn:hover{border-color:rgba(201,165,92,.25);color:#bbb}
+.tab-btn.active{border-color:var(--sh-accent);color:var(--sh-accent);background:rgba(201,165,92,.06)}
+.tab-btn.active::after{transform:scaleX(1)}
+.tab-num{display:inline-flex;width:20px;height:20px;align-items:center;justify-content:center;border-radius:50%;background:rgba(255,255,255,.07);font-size:10px;margin-right:8px;font-weight:700}
+.tab-btn.active .tab-num{background:var(--sh-accent);color:#08080c}
+.dpanel{display:none;animation:panelIn .5s ease}
+.dpanel.active{display:block}
+@keyframes panelIn{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+.desc-block{max-width:960px;margin:0 auto 48px;padding:0 20px;display:grid;grid-template-columns:1.2fr 1fr;gap:40px}
+@media(max-width:768px){.desc-block{grid-template-columns:1fr}}
+.desc-tagline{color:var(--sh-accent);font-size:12px;letter-spacing:3px;text-transform:uppercase;font-weight:600;margin-bottom:10px}
+.desc-name{font-family:'Instrument Serif',serif;font-size:34px;margin-bottom:12px;line-height:1.15}
+.desc-body{color:#888;font-size:14px;line-height:1.8}
+.traits{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+.trait{padding:5px 14px;border:1px solid rgba(255,255,255,.08);border-radius:100px;font-size:11px;color:#aaa}
+.previews{max-width:1240px;margin:0 auto;padding:0 20px 60px}
+.prev-label{font-size:10px;letter-spacing:3px;text-transform:uppercase;color:#555;margin-bottom:14px;padding-left:2px;font-weight:600}
+.prev-frame{border-radius:10px;overflow:hidden;border:1px solid rgba(255,255,255,.05);box-shadow:0 16px 60px rgba(0,0,0,.5);margin-bottom:48px}
+.prev-bar{background:rgba(255,255,255,.04);padding:10px 14px;display:flex;align-items:center;gap:7px;border-bottom:1px solid rgba(255,255,255,.05)}
+.dot{width:10px;height:10px;border-radius:50%}
+.dot-r{background:#ff5f56}.dot-y{background:#ffbd2e}.dot-g{background:#27c93f}
+.prev-body{background:#fff}
+a{color:inherit;text-decoration:none}
+input,select,button{outline:none}
+.sh-footer{text-align:center;padding:40px 20px 80px;color:#444;font-size:13px}
+
+/* ═══ D1 — BOTANICAL SERENITY ═══ */
+.d1{font-family:'DM Sans',sans-serif;--c1:#2D5016;--c2:#4A7C28;--c3:#6B8F3C;--c4:#C48B2C;--bg:#FAF7F2;--card:#fff;--border:#E8E2D8;--text:#2D3B2D;--muted:#7A8B6F;--subtle:#9A9080}
+.d1-login{min-height:540px;display:flex;background:var(--bg)}
+.d1-login-left{flex:1;background:linear-gradient(135deg,var(--c1),var(--c2) 50%,var(--c3));display:flex;flex-direction:column;justify-content:center;padding:56px;position:relative;overflow:hidden}
+.d1-login-left::before{content:'';position:absolute;top:-60px;right:-60px;width:280px;height:280px;border-radius:50%;border:50px solid rgba(255,255,255,.04)}
+.d1-brand{font-family:'Playfair Display',serif;font-size:40px;color:#fff;position:relative;z-index:1}
+.d1-brand-sub{color:rgba(255,255,255,.65);font-size:13px;letter-spacing:3px;text-transform:uppercase;font-weight:300;position:relative;z-index:1}
+.d1-login-right{flex:1;display:flex;align-items:center;justify-content:center;padding:48px}
+.d1-form{width:100%;max-width:360px}
+.d1-form h2{font-family:'Playfair Display',serif;font-size:26px;color:var(--text);margin-bottom:6px}
+.d1-form p{color:var(--muted);font-size:13px;margin-bottom:32px}
+.d1-lbl{display:block;font-size:11px;font-weight:600;color:#5A6B4F;letter-spacing:1px;text-transform:uppercase;margin-bottom:6px}
+.d1-inp{width:100%;padding:12px 14px;border:2px solid var(--border);border-radius:8px;font-size:14px;font-family:inherit;background:#FEFCF9;color:var(--text);transition:border-color .3s;margin-bottom:16px}
+.d1-inp:focus{border-color:var(--c3)}
+.d1-btn{width:100%;padding:13px;background:linear-gradient(135deg,var(--c1),var(--c2));color:#fff;border:none;border-radius:8px;font-size:13px;font-weight:600;letter-spacing:1px;text-transform:uppercase;cursor:pointer;font-family:inherit;transition:all .3s;margin-top:4px}
+.d1-btn:hover{box-shadow:0 8px 24px rgba(45,80,22,.25);transform:translateY(-1px)}
+.d1-side{width:240px;background:var(--text);flex-shrink:0;display:flex;flex-direction:column}
+.d1-side-brand{padding:24px 20px;border-bottom:1px solid rgba(255,255,255,.08)}
+.d1-side-brand h2{font-family:'Playfair Display',serif;font-size:20px;color:#fff}
+.d1-side-brand span{font-size:10px;color:rgba(255,255,255,.45);letter-spacing:2px;text-transform:uppercase}
+.d1-nav{padding:16px 10px;flex:1}
+.d1-ni{display:flex;align-items:center;padding:10px 14px;color:rgba(255,255,255,.5);font-size:13px;border-radius:7px;margin-bottom:1px;transition:all .2s}
+.d1-ni:hover,.d1-ni.on{background:rgba(107,143,60,.18);color:#C5D9A4}
+.d1-ni.on{color:#E2EFCA}
+.d1-ni i{width:18px;margin-right:10px;text-align:center;font-size:13px}
+.d1-main{flex:1;padding:28px;background:var(--bg);overflow-y:auto}
+.d1-hdr{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:24px}
+.d1-hdr h1{font-family:'Playfair Display',serif;font-size:24px;color:var(--text)}
+.d1-hdr .sub{color:var(--muted);font-size:12px;margin-top:2px}
+.d1-hdr-btn{padding:9px 20px;background:linear-gradient(135deg,var(--c1),var(--c2));color:#fff;border:none;border-radius:7px;font-size:12px;font-weight:600;cursor:pointer;font-family:inherit}
+.d1-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:24px}
+.d1-sc{background:var(--card);border-radius:10px;padding:20px 16px;border:1px solid var(--border);position:relative;overflow:hidden}
+.d1-sc::after{content:'';position:absolute;top:0;left:0;width:3px;height:100%}
+.d1-sc:nth-child(1)::after{background:var(--c2)}.d1-sc:nth-child(2)::after{background:var(--c4)}.d1-sc:nth-child(3)::after{background:var(--c3)}.d1-sc:nth-child(4)::after{background:#8B6B3C}
+.d1-sc-icon{width:36px;height:36px;border-radius:8px;display:flex;align-items:center;justify-content:center;margin-bottom:12px;font-size:14px}
+.d1-sc:nth-child(1) .d1-sc-icon{background:#EAF2E0;color:var(--c2)}.d1-sc:nth-child(2) .d1-sc-icon{background:#FAF0DC;color:var(--c4)}.d1-sc:nth-child(3) .d1-sc-icon{background:#E8F0DA;color:var(--c3)}.d1-sc:nth-child(4) .d1-sc-icon{background:#F0E8DA;color:#8B6B3C}
+.d1-sc-val{font-size:28px;font-weight:700;color:var(--text);line-height:1;margin-bottom:3px}
+.d1-sc-lbl{font-size:12px;color:var(--muted)}
+.d1-panels{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.d1-pnl{background:var(--card);border-radius:10px;border:1px solid var(--border);overflow:hidden}
+.d1-pnl-hdr{padding:16px 20px;border-bottom:1px solid #F0EBE3;display:flex;justify-content:space-between;align-items:center}
+.d1-pnl-hdr h3{font-family:'Playfair Display',serif;font-size:15px;color:var(--text)}
+.d1-pnl-hdr a{font-size:11px;color:var(--c3);font-weight:600;letter-spacing:.5px;text-transform:uppercase}
+.d1-li{display:flex;align-items:center;padding:12px 20px;border-bottom:1px solid #F6F2EC}
+.d1-li:last-child{border-bottom:none}
+.d1-av{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;margin-right:12px;flex-shrink:0}
+.d1-li-info{flex:1;min-width:0}
+.d1-li-name{font-size:13px;font-weight:600;color:var(--text)}
+.d1-li-det{font-size:11px;color:var(--subtle)}
+.d1-li-meta{text-align:right;flex-shrink:0;margin-left:12px}
+.d1-li-time{font-size:12px;font-weight:600;color:#5A6B4F}
+.d1-badge{display:inline-block;padding:2px 8px;border-radius:100px;font-size:10px;font-weight:600}
+.d1-bg{background:#EAF2E0;color:#3D6B1A}.d1-by{background:#FAF0DC;color:#8B6B2A}.d1-br{background:#FDEAEA;color:#9B2C2C}.d1-bb{background:#E0F0FA;color:#1A5A8B}
+.d1-tbl{width:100%;border-collapse:collapse}
+.d1-tbl th{padding:10px 16px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--muted);text-align:left;border-bottom:2px solid var(--border);background:#F9F6F0}
+.d1-tbl td{padding:12px 16px;font-size:13px;color:var(--text);border-bottom:1px solid #F0EBE3}
+.d1-tbl tr:hover td{background:#FDFBF8}
+.d1-toolbar{display:flex;gap:10px;align-items:center;margin-bottom:20px;flex-wrap:wrap}
+.d1-search{position:relative;flex:0 0 220px}
+.d1-search input{width:100%;padding:9px 12px 9px 36px;border:2px solid var(--border);border-radius:8px;font-size:13px;font-family:inherit;background:var(--card);color:var(--text)}
+.d1-search i{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:#BDB5A8;font-size:13px}
+.d1-sel{padding:9px 12px;border:2px solid var(--border);border-radius:8px;font-size:12px;font-family:inherit;background:var(--card);color:var(--text);cursor:pointer}
+.d1-emr-card{background:var(--card);border-radius:10px;border:1px solid var(--border);padding:20px;margin-bottom:16px}
+.d1-emr-card h4{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1.5px;color:var(--muted);margin-bottom:8px}
+.d1-emr-card p{font-size:13px;color:var(--text);line-height:1.7}
+.d1-soap-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+
+/* ═══ D2 — MIDNIGHT CLINICAL ═══ */
+.d2{font-family:'Outfit',sans-serif;--gold:#B89044;--gold2:#D4A84B;--bg:#0C0F1A;--card:rgba(255,255,255,.02);--border:rgba(255,255,255,.06);--text:#F2EFEA;--muted:#5A6080;--subtle:#4A4F6A}
+.d2-login{min-height:540px;display:flex;align-items:center;justify-content:center;background:var(--bg);position:relative;overflow:hidden}
+.d2-login::before{content:'';position:absolute;top:-200px;right:-200px;width:500px;height:500px;background:radial-gradient(circle,rgba(184,144,68,.06),transparent 70%)}
+.d2-grid{position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.012) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.012) 1px,transparent 1px);background-size:60px 60px}
+.d2-lcard{position:relative;z-index:1;width:400px;background:rgba(18,22,36,.85);backdrop-filter:blur(40px);border:1px solid var(--border);border-radius:14px;padding:44px}
+.d2-logo{width:48px;height:48px;background:linear-gradient(135deg,var(--gold),var(--gold2));border-radius:11px;display:flex;align-items:center;justify-content:center;margin-bottom:24px;font-size:20px;color:var(--bg)}
+.d2-lcard h1{font-family:'Instrument Serif',serif;font-size:30px;color:var(--text);margin-bottom:4px}
+.d2-lcard .sub{color:var(--muted);font-size:13px;margin-bottom:32px}
+.d2-lbl{display:block;font-size:11px;font-weight:600;color:#6B7094;letter-spacing:1px;text-transform:uppercase;margin-bottom:6px}
+.d2-iwrap{margin-bottom:16px;position:relative}
+.d2-inp{width:100%;padding:12px 14px 12px 40px;background:rgba(255,255,255,.03);border:1px solid var(--border);border-radius:9px;font-size:14px;color:var(--text);font-family:inherit;transition:all .3s}
+.d2-inp:focus{border-color:rgba(184,144,68,.4);box-shadow:0 0 0 3px rgba(184,144,68,.07)}
+.d2-iwrap i{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--subtle);font-size:13px}
+.d2-btn{width:100%;padding:13px;background:linear-gradient(135deg,var(--gold),var(--gold2));color:var(--bg);border:none;border-radius:9px;font-size:13px;font-weight:700;letter-spacing:1px;text-transform:uppercase;cursor:pointer;font-family:inherit;transition:all .3s;margin-top:8px}
+.d2-btn:hover{box-shadow:0 8px 28px rgba(184,144,68,.2);transform:translateY(-1px)}
+.d2-side{width:240px;background:rgba(12,15,26,.95);border-right:1px solid var(--border);flex-shrink:0;display:flex;flex-direction:column}
+.d2-side-brand{padding:24px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:12px}
+.d2-side-logo{width:34px;height:34px;background:linear-gradient(135deg,var(--gold),var(--gold2));border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:14px;color:var(--bg);flex-shrink:0}
+.d2-side-brand h2{font-family:'Instrument Serif',serif;font-size:18px;color:var(--text)}
+.d2-nav{padding:16px 10px;flex:1}
+.d2-nav-sec{font-size:9px;color:#3A3F5A;letter-spacing:2px;text-transform:uppercase;padding:12px 14px 6px;font-weight:600}
+.d2-ni{display:flex;align-items:center;padding:10px 14px;color:var(--muted);font-size:13px;border-radius:7px;margin-bottom:1px;transition:all .2s}
+.d2-ni:hover{background:rgba(255,255,255,.03);color:#9A9DBF}
+.d2-ni.on{background:rgba(184,144,68,.1);color:var(--gold2)}
+.d2-ni i{width:18px;margin-right:10px;text-align:center;font-size:13px}
+.d2-main{flex:1;padding:28px;background:var(--bg);overflow-y:auto;color:var(--text)}
+.d2-hdr{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:24px}
+.d2-hdr h1{font-family:'Instrument Serif',serif;font-size:24px;color:var(--text)}
+.d2-hdr .sub{color:var(--muted);font-size:12px;margin-top:2px}
+.d2-hdr-btn{padding:9px 20px;background:linear-gradient(135deg,var(--gold),var(--gold2));color:var(--bg);border:none;border-radius:7px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit}
+.d2-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:24px}
+.d2-sc{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:20px 16px;position:relative}
+.d2-sc::before{content:'';position:absolute;top:0;left:16px;right:16px;height:1px;background:linear-gradient(90deg,transparent,rgba(184,144,68,.25),transparent)}
+.d2-sc-icon{width:36px;height:36px;border-radius:8px;display:flex;align-items:center;justify-content:center;margin-bottom:12px;font-size:14px;background:rgba(184,144,68,.1);color:var(--gold2)}
+.d2-sc-val{font-size:28px;font-weight:700;color:var(--text);line-height:1;margin-bottom:3px}
+.d2-sc-lbl{font-size:12px;color:var(--muted)}
+.d2-panels{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.d2-pnl{background:var(--card);border:1px solid var(--border);border-radius:10px;overflow:hidden}
+.d2-pnl-hdr{padding:16px 20px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center}
+.d2-pnl-hdr h3{font-family:'Instrument Serif',serif;font-size:15px;color:#E8E6E1}
+.d2-pnl-hdr a{font-size:11px;color:var(--gold);font-weight:500}
+.d2-li{display:flex;align-items:center;padding:12px 20px;border-bottom:1px solid rgba(255,255,255,.03)}
+.d2-li:last-child{border-bottom:none}
+.d2-av{width:32px;height:32px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;margin-right:12px;background:rgba(184,144,68,.1);color:var(--gold2);flex-shrink:0}
+.d2-li-info{flex:1;min-width:0}
+.d2-li-name{font-size:13px;font-weight:500;color:#D0CFC8}
+.d2-li-det{font-size:11px;color:var(--subtle)}
+.d2-li-meta{text-align:right;flex-shrink:0;margin-left:12px}
+.d2-li-time{font-size:12px;font-weight:600;color:#9A9DBF}
+.d2-badge{display:inline-block;padding:2px 8px;border-radius:100px;font-size:10px;font-weight:600}
+.d2-bg{background:rgba(68,184,100,.1);color:#44B864}.d2-by{background:rgba(184,144,68,.1);color:var(--gold2)}.d2-br{background:rgba(220,80,80,.12);color:#E05555}.d2-bb{background:rgba(79,108,176,.12);color:#7B9ED4}
+.d2-tbl{width:100%;border-collapse:collapse}
+.d2-tbl th{padding:10px 16px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--muted);text-align:left;border-bottom:1px solid var(--border)}
+.d2-tbl td{padding:12px 16px;font-size:13px;color:#ccc;border-bottom:1px solid rgba(255,255,255,.03)}
+.d2-tbl tr:hover td{background:rgba(255,255,255,.015)}
+.d2-toolbar{display:flex;gap:10px;align-items:center;margin-bottom:20px;flex-wrap:wrap}
+.d2-search{position:relative;flex:0 0 220px}
+.d2-search input{width:100%;padding:9px 12px 9px 36px;background:rgba(255,255,255,.03);border:1px solid var(--border);border-radius:8px;font-size:13px;font-family:inherit;color:var(--text)}
+.d2-search i{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--subtle);font-size:13px}
+.d2-sel{padding:9px 12px;background:rgba(255,255,255,.03);border:1px solid var(--border);border-radius:8px;font-size:12px;font-family:inherit;color:#9A9DBF;cursor:pointer}
+.d2-emr-card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:20px;margin-bottom:16px}
+.d2-emr-card h4{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1.5px;color:var(--muted);margin-bottom:8px}
+.d2-emr-card p{font-size:13px;color:#bbb;line-height:1.7}
+.d2-soap-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+
+/* ═══ D3 — NEO-BRUTALIST VITAL ═══ */
+.d3{font-family:'Syne',sans-serif;--red:#FF4F38;--yel:#FFD43B;--teal:#4ECDC4;--ink:#1A1A2E;--bg:#FFFEF9;--muted:#8A8A9A}
+.d3-login{min-height:540px;display:flex;align-items:center;justify-content:center;background:var(--bg);position:relative;overflow:hidden}
+.d3-stripe{position:absolute;top:0;left:0;right:0;height:7px;background:repeating-linear-gradient(90deg,var(--red) 0 40px,var(--ink) 40px 80px,var(--yel) 80px 120px,var(--ink) 120px 160px)}
+.d3-lcard{position:relative;z-index:1;width:420px;background:var(--bg);border:3px solid var(--ink);padding:44px;box-shadow:8px 8px 0 var(--ink)}
+.d3-lcard-logo{display:flex;align-items:center;gap:12px;margin-bottom:32px}
+.d3-lcard-icon{width:44px;height:44px;background:var(--red);display:flex;align-items:center;justify-content:center;font-size:20px;color:#fff;border:3px solid var(--ink)}
+.d3-lcard-logo span{font-size:26px;font-weight:800;color:var(--ink);letter-spacing:-1px;text-transform:uppercase}
+.d3-lcard h2{font-size:18px;font-weight:800;color:var(--ink);text-transform:uppercase;letter-spacing:2px;margin-bottom:4px}
+.d3-lcard .sub{color:var(--muted);font-size:13px;margin-bottom:28px;font-weight:400}
+.d3-lbl{display:block;font-size:10px;font-weight:800;color:var(--ink);letter-spacing:2px;text-transform:uppercase;margin-bottom:6px}
+.d3-inp{width:100%;padding:12px 14px;border:3px solid var(--ink);font-size:14px;font-family:inherit;background:var(--bg);color:var(--ink);transition:all .15s;margin-bottom:14px}
+.d3-inp:focus{border-color:var(--red);box-shadow:4px 4px 0 var(--red)}
+.d3-btn{width:100%;padding:14px;background:var(--ink);color:var(--bg);border:3px solid var(--ink);font-size:13px;font-weight:800;letter-spacing:3px;text-transform:uppercase;cursor:pointer;font-family:inherit;transition:all .15s;margin-top:6px}
+.d3-btn:hover{background:var(--red);border-color:var(--red);box-shadow:6px 6px 0 var(--ink);transform:translate(-2px,-2px)}
+.d3-side{width:240px;background:var(--ink);flex-shrink:0;display:flex;flex-direction:column;position:relative}
+.d3-side::after{content:'';position:absolute;top:0;right:0;width:4px;height:100%;background:repeating-linear-gradient(180deg,var(--red) 0 18px,var(--ink) 18px 36px,var(--yel) 36px 54px,var(--ink) 54px 72px)}
+.d3-side-brand{padding:24px 20px;border-bottom:3px solid rgba(255,255,255,.07)}
+.d3-side-brand h2{font-size:18px;font-weight:800;text-transform:uppercase;letter-spacing:2px;color:#fff}
+.d3-side-brand span{font-size:9px;color:var(--red);letter-spacing:3px;text-transform:uppercase;font-weight:700}
+.d3-nav{padding:14px 10px;flex:1}
+.d3-ni{display:flex;align-items:center;padding:10px 14px;color:rgba(255,255,255,.35);font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:1px;border-left:3px solid transparent;margin-bottom:1px;transition:all .15s}
+.d3-ni:hover{color:var(--yel)}
+.d3-ni.on{color:var(--red);border-left-color:var(--red);background:rgba(255,79,56,.08)}
+.d3-ni i{width:18px;margin-right:10px;text-align:center;font-size:12px}
+.d3-main{flex:1;padding:28px;background:var(--bg);overflow-y:auto}
+.d3-hdr{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:24px}
+.d3-hdr h1{font-size:28px;font-weight:800;color:var(--ink);text-transform:uppercase;letter-spacing:-1px;line-height:1}
+.d3-hdr .sub{font-size:12px;color:var(--muted);margin-top:4px;font-weight:400;text-transform:none;letter-spacing:0}
+.d3-hdr-btn{padding:9px 20px;background:var(--ink);color:var(--bg);border:3px solid var(--ink);font-size:11px;font-weight:800;letter-spacing:2px;text-transform:uppercase;cursor:pointer;font-family:inherit}
+.d3-hdr-btn:hover{background:var(--red);border-color:var(--red);box-shadow:4px 4px 0 var(--ink);transform:translate(-2px,-2px)}
+.d3-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:24px}
+.d3-sc{background:var(--bg);border:3px solid var(--ink);padding:20px 16px;transition:all .15s}
+.d3-sc:hover{transform:translate(-2px,-2px);box-shadow:4px 4px 0 var(--ink)}
+.d3-sc:nth-child(1){border-top:6px solid var(--red)}.d3-sc:nth-child(2){border-top:6px solid var(--yel)}.d3-sc:nth-child(3){border-top:6px solid var(--ink)}.d3-sc:nth-child(4){border-top:6px solid var(--teal)}
+.d3-sc-icon{width:36px;height:36px;display:flex;align-items:center;justify-content:center;margin-bottom:12px;font-size:16px;border:2px solid var(--ink)}
+.d3-sc:nth-child(1) .d3-sc-icon{background:var(--red);color:#fff}.d3-sc:nth-child(2) .d3-sc-icon{background:var(--yel);color:var(--ink)}.d3-sc:nth-child(3) .d3-sc-icon{background:var(--ink);color:#fff}.d3-sc:nth-child(4) .d3-sc-icon{background:var(--teal);color:var(--ink)}
+.d3-sc-val{font-size:30px;font-weight:800;color:var(--ink);line-height:1;margin-bottom:3px}
+.d3-sc-lbl{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1.5px;font-weight:700}
+.d3-panels{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.d3-pnl{background:var(--bg);border:3px solid var(--ink);overflow:hidden}
+.d3-pnl-hdr{padding:14px 20px;border-bottom:3px solid var(--ink);background:#F5F4EF;display:flex;justify-content:space-between;align-items:center}
+.d3-pnl-hdr h3{font-size:12px;font-weight:800;color:var(--ink);text-transform:uppercase;letter-spacing:2px}
+.d3-pnl-hdr a{font-size:10px;color:var(--red);font-weight:800;letter-spacing:1px;text-transform:uppercase}
+.d3-li{display:flex;align-items:center;padding:12px 20px;border-bottom:2px solid #F0EFE9}
+.d3-li:last-child{border-bottom:none}
+.d3-av{width:32px;height:32px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;margin-right:12px;border:2px solid var(--ink);flex-shrink:0}
+.d3-li-info{flex:1;min-width:0}
+.d3-li-name{font-size:13px;font-weight:700;color:var(--ink)}
+.d3-li-det{font-size:11px;color:var(--muted);font-weight:400}
+.d3-li-meta{text-align:right;flex-shrink:0;margin-left:12px}
+.d3-li-time{font-size:12px;font-weight:800;color:var(--ink)}
+.d3-badge{display:inline-block;padding:2px 8px;font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:1px}
+.d3-bg{background:var(--ink);color:var(--teal)}.d3-by{background:var(--yel);color:var(--ink)}.d3-br{background:var(--red);color:#fff}.d3-bb{background:var(--teal);color:var(--ink)}
+.d3-tbl{width:100%;border-collapse:collapse}
+.d3-tbl th{padding:10px 16px;font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:2px;color:var(--ink);text-align:left;border-bottom:3px solid var(--ink);background:#F5F4EF}
+.d3-tbl td{padding:12px 16px;font-size:13px;color:var(--ink);border-bottom:2px solid #F0EFE9;font-weight:500}
+.d3-tbl tr:hover td{background:#F9F8F3}
+.d3-toolbar{display:flex;gap:10px;align-items:center;margin-bottom:20px;flex-wrap:wrap}
+.d3-search{position:relative;flex:0 0 220px}
+.d3-search input{width:100%;padding:9px 12px 9px 36px;border:3px solid var(--ink);font-size:13px;font-family:inherit;background:var(--bg);color:var(--ink)}
+.d3-search i{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:#C5C5D0;font-size:13px}
+.d3-sel{padding:9px 12px;border:3px solid var(--ink);font-size:11px;font-weight:700;font-family:inherit;background:var(--bg);color:var(--ink);cursor:pointer;text-transform:uppercase;letter-spacing:1px}
+.d3-emr-card{background:var(--bg);border:3px solid var(--ink);padding:20px;margin-bottom:16px}
+.d3-emr-card h4{font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:2px;color:var(--muted);margin-bottom:8px}
+.d3-emr-card p{font-size:13px;color:var(--ink);line-height:1.7}
+.d3-soap-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+
+/* ═══ D4 — SOFT DUSK ═══ */
+.d4{font-family:'Manrope',sans-serif;--rose:#C4707A;--rose2:#E8A0A8;--lav:#8B7EC8;--lav2:#B5A8E0;--bg:#FBF8F6;--card:#fff;--border:#EDE6E0;--text:#3D2C35;--muted:#9A8B92}
+.d4-login{min-height:540px;display:flex;align-items:center;justify-content:center;background:linear-gradient(160deg,#FBF8F6 0%,#F5EFF4 50%,#F0ECF5 100%);position:relative;overflow:hidden}
+.d4-login::before{content:'';position:absolute;top:-80px;right:-80px;width:350px;height:350px;background:radial-gradient(circle,rgba(196,112,122,.08),transparent 70%)}
+.d4-lcard{position:relative;z-index:1;width:400px;background:rgba(255,255,255,.85);backdrop-filter:blur(30px);border:1px solid rgba(255,255,255,.6);border-radius:24px;padding:48px;box-shadow:0 20px 60px rgba(61,44,53,.06)}
+.d4-lcard-logo{display:flex;align-items:center;gap:12px;margin-bottom:32px}
+.d4-lcard-icon{width:44px;height:44px;background:linear-gradient(135deg,var(--rose),var(--lav));border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:18px;color:#fff}
+.d4-lcard-logo span{font-family:'Fraunces',serif;font-size:24px;font-weight:600;color:var(--text)}
+.d4-lcard h2{font-family:'Fraunces',serif;font-size:24px;color:var(--text);margin-bottom:4px}
+.d4-lcard .sub{color:var(--muted);font-size:13px;margin-bottom:28px}
+.d4-lbl{display:block;font-size:11px;font-weight:700;color:var(--muted);letter-spacing:.5px;margin-bottom:6px}
+.d4-inp{width:100%;padding:12px 14px;border:1.5px solid var(--border);border-radius:12px;font-size:14px;font-family:inherit;background:rgba(255,255,255,.7);color:var(--text);transition:all .3s;margin-bottom:14px}
+.d4-inp:focus{border-color:var(--rose);box-shadow:0 0 0 3px rgba(196,112,122,.1)}
+.d4-btn{width:100%;padding:13px;background:linear-gradient(135deg,var(--rose),var(--lav));color:#fff;border:none;border-radius:12px;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit;transition:all .3s;margin-top:8px}
+.d4-btn:hover{box-shadow:0 8px 28px rgba(196,112,122,.25);transform:translateY(-1px)}
+.d4-side{width:240px;background:#fff;border-right:1px solid var(--border);flex-shrink:0;display:flex;flex-direction:column}
+.d4-side-brand{padding:24px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px}
+.d4-side-icon{width:32px;height:32px;background:linear-gradient(135deg,var(--rose),var(--lav));border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:14px;color:#fff;flex-shrink:0}
+.d4-side-brand h2{font-family:'Fraunces',serif;font-size:18px;color:var(--text)}
+.d4-nav{padding:16px 10px;flex:1}
+.d4-ni{display:flex;align-items:center;padding:10px 14px;color:var(--muted);font-size:13px;border-radius:10px;margin-bottom:2px;transition:all .2s}
+.d4-ni:hover{background:#FAF5F3;color:var(--rose)}
+.d4-ni.on{background:linear-gradient(135deg,rgba(196,112,122,.08),rgba(139,126,200,.08));color:var(--rose)}
+.d4-ni i{width:18px;margin-right:10px;text-align:center;font-size:13px}
+.d4-main{flex:1;padding:28px;background:var(--bg);overflow-y:auto}
+.d4-hdr{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:24px}
+.d4-hdr h1{font-family:'Fraunces',serif;font-size:24px;color:var(--text)}
+.d4-hdr .sub{color:var(--muted);font-size:12px;margin-top:2px}
+.d4-hdr-btn{padding:9px 20px;background:linear-gradient(135deg,var(--rose),var(--lav));color:#fff;border:none;border-radius:10px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit}
+.d4-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:24px}
+.d4-sc{background:var(--card);border-radius:16px;padding:20px 16px;border:1px solid var(--border)}
+.d4-sc-icon{width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;margin-bottom:12px;font-size:14px}
+.d4-sc:nth-child(1) .d4-sc-icon{background:rgba(196,112,122,.1);color:var(--rose)}.d4-sc:nth-child(2) .d4-sc-icon{background:rgba(139,126,200,.1);color:var(--lav)}.d4-sc:nth-child(3) .d4-sc-icon{background:rgba(196,112,122,.08);color:var(--rose2)}.d4-sc:nth-child(4) .d4-sc-icon{background:rgba(139,126,200,.08);color:var(--lav2)}
+.d4-sc-val{font-size:28px;font-weight:800;color:var(--text);line-height:1;margin-bottom:3px}
+.d4-sc-lbl{font-size:12px;color:var(--muted)}
+.d4-panels{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.d4-pnl{background:var(--card);border-radius:16px;border:1px solid var(--border);overflow:hidden}
+.d4-pnl-hdr{padding:16px 20px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center}
+.d4-pnl-hdr h3{font-family:'Fraunces',serif;font-size:15px;color:var(--text)}
+.d4-pnl-hdr a{font-size:11px;color:var(--rose);font-weight:600}
+.d4-li{display:flex;align-items:center;padding:12px 20px;border-bottom:1px solid #F6F2EF}
+.d4-li:last-child{border-bottom:none}
+.d4-av{width:32px;height:32px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;margin-right:12px;flex-shrink:0}
+.d4-li-info{flex:1;min-width:0}
+.d4-li-name{font-size:13px;font-weight:600;color:var(--text)}
+.d4-li-det{font-size:11px;color:var(--muted)}
+.d4-li-meta{text-align:right;flex-shrink:0;margin-left:12px}
+.d4-li-time{font-size:12px;font-weight:700;color:var(--text)}
+.d4-badge{display:inline-block;padding:2px 8px;border-radius:100px;font-size:10px;font-weight:600}
+.d4-bg{background:rgba(68,184,100,.1);color:#44B864}.d4-by{background:rgba(196,112,122,.1);color:var(--rose)}.d4-br{background:rgba(220,80,80,.1);color:#D05050}.d4-bb{background:rgba(139,126,200,.1);color:var(--lav)}
+.d4-tbl{width:100%;border-collapse:collapse}
+.d4-tbl th{padding:10px 16px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--muted);text-align:left;border-bottom:1.5px solid var(--border)}
+.d4-tbl td{padding:12px 16px;font-size:13px;color:var(--text);border-bottom:1px solid #F6F2EF}
+.d4-tbl tr:hover td{background:#FDF9F7}
+.d4-toolbar{display:flex;gap:10px;align-items:center;margin-bottom:20px;flex-wrap:wrap}
+.d4-search{position:relative;flex:0 0 220px}
+.d4-search input{width:100%;padding:9px 12px 9px 36px;border:1.5px solid var(--border);border-radius:12px;font-size:13px;font-family:inherit;background:var(--card);color:var(--text)}
+.d4-search i{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:#C5B8BE;font-size:13px}
+.d4-sel{padding:9px 12px;border:1.5px solid var(--border);border-radius:12px;font-size:12px;font-family:inherit;background:var(--card);color:var(--text);cursor:pointer}
+.d4-emr-card{background:var(--card);border-radius:16px;border:1px solid var(--border);padding:20px;margin-bottom:16px}
+.d4-emr-card h4{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1.5px;color:var(--muted);margin-bottom:8px}
+.d4-emr-card p{font-size:13px;color:var(--text);line-height:1.7}
+.d4-soap-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+
+/* ═══ D5 — MONOCHROME EDITORIAL ═══ */
+.d5{font-family:'Archivo',sans-serif;--ink:#111;--bg:#FAFAFA;--card:#fff;--border:#E5E5E5;--text:#111;--muted:#888}
+.d5-login{min-height:540px;display:flex;background:var(--bg)}
+.d5-login-left{flex:1;background:var(--ink);display:flex;flex-direction:column;justify-content:center;padding:56px}
+.d5-login-left h1{font-family:'Crimson Pro',serif;font-size:44px;color:#fff;line-height:1.1;margin-bottom:12px;font-weight:400}
+.d5-login-left p{color:rgba(255,255,255,.4);font-size:13px;letter-spacing:3px;text-transform:uppercase}
+.d5-login-right{flex:1;display:flex;align-items:center;justify-content:center;padding:48px}
+.d5-form{width:100%;max-width:340px}
+.d5-form h2{font-family:'Crimson Pro',serif;font-size:28px;color:var(--text);margin-bottom:4px;font-weight:400}
+.d5-form .sub{color:var(--muted);font-size:13px;margin-bottom:32px}
+.d5-lbl{display:block;font-size:11px;font-weight:700;color:var(--text);letter-spacing:1px;text-transform:uppercase;margin-bottom:6px}
+.d5-inp{width:100%;padding:12px 0;border:none;border-bottom:2px solid var(--border);font-size:15px;font-family:inherit;background:transparent;color:var(--text);transition:border-color .3s;margin-bottom:20px}
+.d5-inp:focus{border-bottom-color:var(--ink)}
+.d5-btn{width:100%;padding:14px;background:var(--ink);color:#fff;border:none;font-size:13px;font-weight:700;letter-spacing:2px;text-transform:uppercase;cursor:pointer;font-family:inherit;margin-top:8px}
+.d5-btn:hover{background:#333}
+.d5-side{width:240px;background:var(--ink);flex-shrink:0;display:flex;flex-direction:column}
+.d5-side-brand{padding:24px 20px;border-bottom:1px solid rgba(255,255,255,.08)}
+.d5-side-brand h2{font-family:'Crimson Pro',serif;font-size:20px;color:#fff;font-weight:400}
+.d5-side-brand span{font-size:10px;color:rgba(255,255,255,.35);letter-spacing:2px;text-transform:uppercase}
+.d5-nav{padding:16px 10px;flex:1}
+.d5-ni{display:flex;align-items:center;padding:10px 14px;color:rgba(255,255,255,.4);font-size:13px;margin-bottom:1px;transition:all .2s;border-left:2px solid transparent}
+.d5-ni:hover{color:rgba(255,255,255,.7)}
+.d5-ni.on{color:#fff;border-left-color:#fff}
+.d5-ni i{width:18px;margin-right:10px;text-align:center;font-size:13px}
+.d5-main{flex:1;padding:28px;background:var(--bg);overflow-y:auto}
+.d5-hdr{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:24px}
+.d5-hdr h1{font-family:'Crimson Pro',serif;font-size:26px;color:var(--text);font-weight:400}
+.d5-hdr .sub{color:var(--muted);font-size:12px;margin-top:2px}
+.d5-hdr-btn{padding:9px 20px;background:var(--ink);color:#fff;border:none;font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;cursor:pointer;font-family:inherit}
+.d5-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:24px}
+.d5-sc{background:var(--card);padding:20px 16px;border:1px solid var(--border)}
+.d5-sc-icon{width:36px;height:36px;display:flex;align-items:center;justify-content:center;margin-bottom:12px;font-size:14px;background:#f5f5f5;color:var(--ink)}
+.d5-sc-val{font-size:28px;font-weight:800;color:var(--text);line-height:1;margin-bottom:3px}
+.d5-sc-lbl{font-size:12px;color:var(--muted)}
+.d5-panels{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.d5-pnl{background:var(--card);border:1px solid var(--border);overflow:hidden}
+.d5-pnl-hdr{padding:16px 20px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center}
+.d5-pnl-hdr h3{font-family:'Crimson Pro',serif;font-size:16px;color:var(--text);font-weight:400}
+.d5-pnl-hdr a{font-size:11px;color:var(--text);font-weight:700;letter-spacing:1px;text-transform:uppercase}
+.d5-li{display:flex;align-items:center;padding:12px 20px;border-bottom:1px solid #F0F0F0}
+.d5-li:last-child{border-bottom:none}
+.d5-av{width:32px;height:32px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;margin-right:12px;background:#f5f5f5;color:var(--ink);flex-shrink:0}
+.d5-li-info{flex:1;min-width:0}
+.d5-li-name{font-size:13px;font-weight:600;color:var(--text)}
+.d5-li-det{font-size:11px;color:var(--muted)}
+.d5-li-meta{text-align:right;flex-shrink:0;margin-left:12px}
+.d5-li-time{font-size:12px;font-weight:700;color:var(--text)}
+.d5-badge{display:inline-block;padding:2px 8px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.5px}
+.d5-bg{background:#E8F5E9;color:#2E7D32}.d5-by{background:#FFF8E1;color:#F57F17}.d5-br{background:#FFEBEE;color:#C62828}.d5-bb{background:#f5f5f5;color:var(--ink)}
+.d5-tbl{width:100%;border-collapse:collapse}
+.d5-tbl th{padding:10px 16px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1.5px;color:var(--muted);text-align:left;border-bottom:2px solid var(--ink)}
+.d5-tbl td{padding:12px 16px;font-size:13px;color:var(--text);border-bottom:1px solid #F0F0F0}
+.d5-tbl tr:hover td{background:#F8F8F8}
+.d5-toolbar{display:flex;gap:10px;align-items:center;margin-bottom:20px;flex-wrap:wrap}
+.d5-search{position:relative;flex:0 0 220px}
+.d5-search input{width:100%;padding:9px 12px 9px 36px;border:none;border-bottom:2px solid var(--border);font-size:13px;font-family:inherit;background:transparent;color:var(--text)}
+.d5-search i{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:#ccc;font-size:13px}
+.d5-sel{padding:9px 12px;border:none;border-bottom:2px solid var(--border);font-size:12px;font-family:inherit;background:transparent;color:var(--text);cursor:pointer}
+.d5-emr-card{background:var(--card);border:1px solid var(--border);padding:20px;margin-bottom:16px}
+.d5-emr-card h4{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1.5px;color:var(--muted);margin-bottom:8px}
+.d5-emr-card p{font-size:13px;color:var(--text);line-height:1.7}
+.d5-soap-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+</style>
+</head>
+<body>
+<div class="showcase-header">
+    <div class="sh-eyebrow">WelSpring Clinic Management</div>
+    <h1 class="sh-title">Choose Your <em>Design</em></h1>
+    <p class="sh-subtitle">Five distinctive aesthetics — each shown across login, dashboard, patient list, billing, and medical records. Pick the one that resonates.</p>
+</div>
+<div class="tab-rail">
+    <button class="tab-btn active" onclick="sw(1)"><span class="tab-num">1</span>Botanical Serenity</button>
+    <button class="tab-btn" onclick="sw(2)"><span class="tab-num">2</span>Midnight Clinical</button>
+    <button class="tab-btn" onclick="sw(3)"><span class="tab-num">3</span>Neo-Brutalist Vital</button>
+    <button class="tab-btn" onclick="sw(4)"><span class="tab-num">4</span>Soft Dusk</button>
+    <button class="tab-btn" onclick="sw(5)"><span class="tab-num">5</span>Monochrome Editorial</button>
+</div>
+
+<!-- ═══════════ D1 — BOTANICAL ═══════════ -->
+<div class="dpanel active" id="d1">
+    <div class="desc-block">
+        <div><div class="desc-tagline">Organic · Warm · Healing</div><h2 class="desc-name">Botanical Serenity</h2><p class="desc-body">Inspired by healing gardens. Deep forest greens, warm cream tones, and earthy accents. Playfair Display serif headings convey authority and care, DM Sans stays clean and modern.</p></div>
+        <div><div class="traits"><span class="trait">🌿 Earth Tones</span><span class="trait">✦ Serif Headings</span><span class="trait">☼ Light Theme</span><span class="trait">◯ Rounded Corners</span><span class="trait">❋ Calming</span></div></div>
+    </div>
+    <div class="previews">
+        <p class="prev-label">Login</p>
+        <div class="prev-frame"><div class="prev-bar"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span></div><div class="prev-body">
+            <div class="d1 d1-login"><div class="d1-login-left"><div class="d1-brand">Wellspring</div><div class="d1-brand-sub">Clinic Management</div></div><div class="d1-login-right"><div class="d1-form"><h2>Welcome back</h2><p>Sign in to continue your day</p><label class="d1-lbl">Username</label><input class="d1-inp" placeholder="Enter your username" disabled><label class="d1-lbl">Password</label><input class="d1-inp" type="password" placeholder="••••••••" disabled><button class="d1-btn">Sign In</button></div></div></div>
+        </div></div>
+
+        <p class="prev-label">Dashboard</p>
+        <div class="prev-frame"><div class="prev-bar"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span></div><div class="prev-body">
+            <div class="d1" style="display:flex;min-height:560px;">
+                <div class="d1-side"><div class="d1-side-brand"><h2>🌿 Wellspring</h2><span>Clinic Management</span></div><div class="d1-nav"><a class="d1-ni on"><i class="fas fa-home"></i>Dashboard</a><a class="d1-ni"><i class="fas fa-users"></i>Patients</a><a class="d1-ni"><i class="fas fa-calendar-check"></i>Appointments</a><a class="d1-ni"><i class="fas fa-list-ol"></i>Queue</a><a class="d1-ni"><i class="fas fa-file-medical"></i>Records</a><a class="d1-ni"><i class="fas fa-file-invoice-dollar"></i>Billing</a><a class="d1-ni"><i class="fas fa-boxes"></i>Inventory</a><a class="d1-ni"><i class="fas fa-stethoscope"></i>Services</a></div></div>
+                <div class="d1-main">
+                    <div class="d1-hdr"><div><h1>Good Morning, Dr. Sarah</h1><div class="sub">Monday, February 16, 2026</div></div></div>
+                    <div class="d1-stats"><div class="d1-sc"><div class="d1-sc-icon"><i class="fas fa-calendar-check"></i></div><div class="d1-sc-val">24</div><div class="d1-sc-lbl">Appointments</div></div><div class="d1-sc"><div class="d1-sc-icon"><i class="fas fa-users"></i></div><div class="d1-sc-val">8</div><div class="d1-sc-lbl">In Queue</div></div><div class="d1-sc"><div class="d1-sc-icon"><i class="fas fa-user-friends"></i></div><div class="d1-sc-val">1,842</div><div class="d1-sc-lbl">Total Patients</div></div><div class="d1-sc"><div class="d1-sc-icon"><i class="fas fa-dollar-sign"></i></div><div class="d1-sc-val">$3.2k</div><div class="d1-sc-lbl">Revenue</div></div></div>
+                    <div class="d1-panels">
+                        <div class="d1-pnl"><div class="d1-pnl-hdr"><h3>Today's Appointments</h3><a>View All →</a></div><div class="d1-li"><div class="d1-av" style="background:#EAF2E0;color:#4A7C28;">AM</div><div class="d1-li-info"><div class="d1-li-name">Amara Mensah</div><div class="d1-li-det">General Consultation</div></div><div class="d1-li-meta"><div class="d1-li-time">09:00</div><span class="d1-badge d1-bg">Confirmed</span></div></div><div class="d1-li"><div class="d1-av" style="background:#FAF0DC;color:#C48B2C;">KA</div><div class="d1-li-info"><div class="d1-li-name">Kwame Asante</div><div class="d1-li-det">Follow-up Visit</div></div><div class="d1-li-meta"><div class="d1-li-time">09:30</div><span class="d1-badge d1-by">Waiting</span></div></div><div class="d1-li"><div class="d1-av" style="background:#FDEAEA;color:#9B2C2C;">FO</div><div class="d1-li-info"><div class="d1-li-name">Fatima Owusu</div><div class="d1-li-det">Prenatal Checkup</div></div><div class="d1-li-meta"><div class="d1-li-time">10:00</div><span class="d1-badge d1-br">Urgent</span></div></div></div>
+                        <div class="d1-pnl"><div class="d1-pnl-hdr"><h3>Current Queue</h3><a>View Queue →</a></div><div class="d1-li"><div class="d1-av" style="background:#EAF2E0;color:#4A7C28;">01</div><div class="d1-li-info"><div class="d1-li-name">Esi Boateng</div><div class="d1-li-det">Lab Results</div></div><div class="d1-li-meta"><div class="d1-li-time">12m</div><span class="d1-badge d1-bg">Normal</span></div></div><div class="d1-li"><div class="d1-av" style="background:#FAF0DC;color:#C48B2C;">02</div><div class="d1-li-info"><div class="d1-li-name">Kofi Adjei</div><div class="d1-li-det">Wound Care</div></div><div class="d1-li-meta"><div class="d1-li-time">8m</div><span class="d1-badge d1-by">Waiting</span></div></div><div class="d1-li"><div class="d1-av" style="background:#FDEAEA;color:#9B2C2C;">03</div><div class="d1-li-info"><div class="d1-li-name">Abena Sarpong</div><div class="d1-li-det">Emergency</div></div><div class="d1-li-meta"><div class="d1-li-time">3m</div><span class="d1-badge d1-br">Urgent</span></div></div></div>
+                    </div>
+                </div>
+            </div>
+        </div></div>
+
+        <p class="prev-label">Patient List</p>
+        <div class="prev-frame"><div class="prev-bar"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span></div><div class="prev-body">
+            <div class="d1" style="display:flex;min-height:460px;"><div class="d1-side"><div class="d1-side-brand"><h2>🌿 Wellspring</h2><span>Clinic</span></div><div class="d1-nav"><a class="d1-ni"><i class="fas fa-home"></i>Dashboard</a><a class="d1-ni on"><i class="fas fa-users"></i>Patients</a><a class="d1-ni"><i class="fas fa-calendar-check"></i>Appointments</a><a class="d1-ni"><i class="fas fa-file-invoice-dollar"></i>Billing</a></div></div>
+            <div class="d1-main"><div class="d1-hdr"><div><h1>Patients</h1><div class="sub">Manage patient records</div></div><button class="d1-hdr-btn"><i class="fas fa-user-plus" style="margin-right:6px;"></i>Register Patient</button></div>
+                <div class="d1-toolbar"><div class="d1-search"><i class="fas fa-search"></i><input placeholder="Search patients..." disabled></div><select class="d1-sel" disabled><option>All Status</option></select><select class="d1-sel" disabled><option>All Patients</option></select></div>
+                <div class="d1-stats"><div class="d1-sc"><div class="d1-sc-icon"><i class="fas fa-users"></i></div><div class="d1-sc-val">1,842</div><div class="d1-sc-lbl">Total</div></div><div class="d1-sc"><div class="d1-sc-icon"><i class="fas fa-user-check"></i></div><div class="d1-sc-val">1,756</div><div class="d1-sc-lbl">Active</div></div><div class="d1-sc"><div class="d1-sc-icon"><i class="fas fa-heartbeat"></i></div><div class="d1-sc-val">234</div><div class="d1-sc-lbl">Chronic</div></div><div class="d1-sc"><div class="d1-sc-icon"><i class="fas fa-calendar-plus"></i></div><div class="d1-sc-val">12</div><div class="d1-sc-lbl">Today</div></div></div>
+                <div class="d1-pnl"><table class="d1-tbl"><thead><tr><th>Patient ID</th><th>Name</th><th>Age / Gender</th><th>Phone</th><th>Status</th><th>Last Visit</th></tr></thead><tbody><tr><td>WS-001</td><td style="font-weight:600;">Amara Mensah</td><td>34 / F</td><td>024-555-0112</td><td><span class="d1-badge d1-bg">Active</span></td><td>Feb 14</td></tr><tr><td>WS-002</td><td style="font-weight:600;">Kwame Asante</td><td>45 / M</td><td>020-555-0198</td><td><span class="d1-badge d1-bg">Active</span></td><td>Feb 13</td></tr><tr><td>WS-003</td><td style="font-weight:600;">Fatima Owusu</td><td>28 / F</td><td>027-555-0156</td><td><span class="d1-badge d1-br">Chronic</span></td><td>Feb 12</td></tr><tr><td>WS-004</td><td style="font-weight:600;">Kofi Adjei</td><td>52 / M</td><td>024-555-0234</td><td><span class="d1-badge d1-bg">Active</span></td><td>Feb 10</td></tr></tbody></table></div>
+            </div></div>
+        </div></div>
+
+        <p class="prev-label">Billing</p>
+        <div class="prev-frame"><div class="prev-bar"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span></div><div class="prev-body">
+            <div class="d1" style="display:flex;min-height:400px;"><div class="d1-side"><div class="d1-side-brand"><h2>🌿 Wellspring</h2><span>Clinic</span></div><div class="d1-nav"><a class="d1-ni"><i class="fas fa-home"></i>Dashboard</a><a class="d1-ni"><i class="fas fa-users"></i>Patients</a><a class="d1-ni on"><i class="fas fa-file-invoice-dollar"></i>Billing</a></div></div>
+            <div class="d1-main"><div class="d1-hdr"><div><h1>Billing</h1><div class="sub">Manage invoices &amp; payments</div></div><button class="d1-hdr-btn"><i class="fas fa-plus" style="margin-right:6px;"></i>New Bill</button></div>
+                <div class="d1-stats"><div class="d1-sc"><div class="d1-sc-icon"><i class="fas fa-file-invoice"></i></div><div class="d1-sc-val">486</div><div class="d1-sc-lbl">Total Bills</div></div><div class="d1-sc"><div class="d1-sc-icon"><i class="fas fa-check-circle"></i></div><div class="d1-sc-val">$42.8k</div><div class="d1-sc-lbl">Collected</div></div><div class="d1-sc"><div class="d1-sc-icon"><i class="fas fa-exclamation-circle"></i></div><div class="d1-sc-val">$5.2k</div><div class="d1-sc-lbl">Outstanding</div></div><div class="d1-sc"><div class="d1-sc-icon"><i class="fas fa-clock"></i></div><div class="d1-sc-val">$1.8k</div><div class="d1-sc-lbl">Overdue</div></div></div>
+                <div class="d1-pnl"><table class="d1-tbl"><thead><tr><th>Bill #</th><th>Patient</th><th>Amount</th><th>Paid</th><th>Status</th><th>Date</th></tr></thead><tbody><tr><td>INV-0486</td><td style="font-weight:600;">Amara Mensah</td><td>$150</td><td>$150</td><td><span class="d1-badge d1-bg">Paid</span></td><td>Feb 16</td></tr><tr><td>INV-0485</td><td style="font-weight:600;">Kwame Asante</td><td>$280</td><td>$140</td><td><span class="d1-badge d1-by">Partial</span></td><td>Feb 15</td></tr><tr><td>INV-0484</td><td style="font-weight:600;">Fatima Owusu</td><td>$95</td><td>$0</td><td><span class="d1-badge d1-br">Overdue</span></td><td>Feb 10</td></tr></tbody></table></div>
+            </div></div>
+        </div></div>
+
+        <p class="prev-label">Medical Record (EMR)</p>
+        <div class="prev-frame"><div class="prev-bar"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span></div><div class="prev-body">
+            <div class="d1" style="display:flex;min-height:520px;"><div class="d1-side"><div class="d1-side-brand"><h2>🌿 Wellspring</h2><span>Clinic</span></div><div class="d1-nav"><a class="d1-ni"><i class="fas fa-home"></i>Dashboard</a><a class="d1-ni on"><i class="fas fa-file-medical"></i>Records</a><a class="d1-ni"><i class="fas fa-file-invoice-dollar"></i>Billing</a></div></div>
+            <div class="d1-main"><div class="d1-hdr"><div><h1>Visit Record</h1><div class="sub">Feb 16, 2026 · 09:00 AM</div></div><span class="d1-badge d1-bg" style="padding:6px 14px;font-size:12px;">Completed</span></div>
+                <div class="d1-emr-card" style="display:flex;gap:16px;align-items:center;"><div style="width:52px;height:52px;border-radius:50%;background:#EAF2E0;display:flex;align-items:center;justify-content:center;"><i class="fas fa-user" style="color:#4A7C28;font-size:20px;"></i></div><div><div style="font-size:16px;font-weight:700;color:#2D3B2D;">Amara Mensah</div><div style="font-size:12px;color:#7A8B6F;">WS-001 · 34 yrs · Dr. Sarah Okafor</div></div></div>
+                <div class="d1-soap-grid"><div class="d1-emr-card"><h4>Subjective</h4><p>Patient reports recurring headaches for the past 2 weeks, worsening in the afternoon. No visual disturbances.</p></div><div class="d1-emr-card"><h4>Objective</h4><p>BP: 130/85 mmHg, Temp: 36.8°C, HR: 78 bpm. Neurological exam normal.</p></div></div>
+                <div class="d1-soap-grid"><div class="d1-emr-card"><h4>Assessment</h4><p>Tension-type headache, likely stress-related. Rule out secondary causes.</p></div><div class="d1-emr-card"><h4>Plan</h4><p>Paracetamol 500mg PRN. Lifestyle modifications. Follow-up in 2 weeks.</p></div></div>
+                <div class="d1-emr-card"><h4>Prescriptions</h4><table class="d1-tbl"><thead><tr><th>Medication</th><th>Dosage</th><th>Frequency</th><th>Duration</th></tr></thead><tbody><tr><td>Paracetamol 500mg</td><td>1 tablet</td><td>As needed</td><td>14 days</td></tr><tr><td>Ibuprofen 200mg</td><td>1 tablet</td><td>Twice daily</td><td>7 days</td></tr></tbody></table></div>
+            </div></div>
+        </div></div>
+    </div>
+</div>
+
+<!-- ═══════════ D2 — MIDNIGHT ═══════════ -->
+<div class="dpanel" id="d2">
+    <div class="desc-block">
+        <div><div class="desc-tagline">Luxury · Precision · Refined</div><h2 class="desc-name">Midnight Clinical</h2><p class="desc-body">Premium dark-mode with warm gold accents. Deep navy backgrounds exude sophistication. Instrument Serif headings bring editorial elegance, Outfit body text provides clarity.</p></div>
+        <div><div class="traits"><span class="trait">🌙 Dark Mode</span><span class="trait">✦ Gold Accents</span><span class="trait">◈ Glassmorphism</span><span class="trait">⊘ Grid Texture</span><span class="trait">❋ Premium</span></div></div>
+    </div>
+    <div class="previews">
+        <p class="prev-label">Login</p>
+        <div class="prev-frame"><div class="prev-bar"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span></div><div class="prev-body"><div class="d2 d2-login"><div class="d2-grid"></div><div class="d2-lcard"><div class="d2-logo"><i class="fas fa-clinic-medical"></i></div><h1>Wellspring</h1><div class="sub">Sign in to your clinic dashboard</div><div class="d2-iwrap"><label class="d2-lbl">Username</label><i class="fas fa-user"></i><input class="d2-inp" placeholder="Enter your username" disabled></div><div class="d2-iwrap"><label class="d2-lbl">Password</label><i class="fas fa-lock"></i><input class="d2-inp" type="password" placeholder="••••••••" disabled></div><button class="d2-btn">Sign In</button></div></div></div></div>
+
+        <p class="prev-label">Dashboard</p>
+        <div class="prev-frame"><div class="prev-bar"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span></div><div class="prev-body"><div class="d2" style="display:flex;min-height:560px;">
+            <div class="d2-side"><div class="d2-side-brand"><div class="d2-side-logo"><i class="fas fa-clinic-medical"></i></div><div><h2>Wellspring</h2><span style="font-size:9px;color:#4A4F6A;letter-spacing:2px;text-transform:uppercase;">Clinical Suite</span></div></div><div class="d2-nav"><div class="d2-nav-sec">Main</div><a class="d2-ni on"><i class="fas fa-home"></i>Dashboard</a><a class="d2-ni"><i class="fas fa-users"></i>Patients</a><a class="d2-ni"><i class="fas fa-calendar-check"></i>Appointments</a><a class="d2-ni"><i class="fas fa-list-ol"></i>Queue</a><div class="d2-nav-sec">Clinical</div><a class="d2-ni"><i class="fas fa-file-medical"></i>Records</a><a class="d2-ni"><i class="fas fa-file-invoice-dollar"></i>Billing</a><a class="d2-ni"><i class="fas fa-boxes"></i>Inventory</a></div></div>
+            <div class="d2-main"><div class="d2-hdr"><div><h1>Good Morning, Dr. Sarah</h1><div class="sub">Monday, February 16, 2026</div></div></div>
+                <div class="d2-stats"><div class="d2-sc"><div class="d2-sc-icon"><i class="fas fa-calendar-check"></i></div><div class="d2-sc-val">24</div><div class="d2-sc-lbl">Appointments</div></div><div class="d2-sc"><div class="d2-sc-icon"><i class="fas fa-users"></i></div><div class="d2-sc-val">8</div><div class="d2-sc-lbl">In Queue</div></div><div class="d2-sc"><div class="d2-sc-icon"><i class="fas fa-user-friends"></i></div><div class="d2-sc-val">1,842</div><div class="d2-sc-lbl">Patients</div></div><div class="d2-sc"><div class="d2-sc-icon"><i class="fas fa-dollar-sign"></i></div><div class="d2-sc-val">$3.2k</div><div class="d2-sc-lbl">Revenue</div></div></div>
+                <div class="d2-panels"><div class="d2-pnl"><div class="d2-pnl-hdr"><h3>Today's Appointments</h3><a>View All →</a></div><div class="d2-li"><div class="d2-av">AM</div><div class="d2-li-info"><div class="d2-li-name">Amara Mensah</div><div class="d2-li-det">General Consultation</div></div><div class="d2-li-meta"><div class="d2-li-time">09:00</div><span class="d2-badge d2-bg">Confirmed</span></div></div><div class="d2-li"><div class="d2-av">KA</div><div class="d2-li-info"><div class="d2-li-name">Kwame Asante</div><div class="d2-li-det">Follow-up</div></div><div class="d2-li-meta"><div class="d2-li-time">09:30</div><span class="d2-badge d2-by">Waiting</span></div></div><div class="d2-li"><div class="d2-av">FO</div><div class="d2-li-info"><div class="d2-li-name">Fatima Owusu</div><div class="d2-li-det">Prenatal</div></div><div class="d2-li-meta"><div class="d2-li-time">10:00</div><span class="d2-badge d2-br">Urgent</span></div></div></div>
+                <div class="d2-pnl"><div class="d2-pnl-hdr"><h3>Current Queue</h3><a>View Queue →</a></div><div class="d2-li"><div class="d2-av">01</div><div class="d2-li-info"><div class="d2-li-name">Esi Boateng</div><div class="d2-li-det">Lab Results</div></div><div class="d2-li-meta"><div class="d2-li-time">12m</div><span class="d2-badge d2-bg">Normal</span></div></div><div class="d2-li"><div class="d2-av">02</div><div class="d2-li-info"><div class="d2-li-name">Kofi Adjei</div><div class="d2-li-det">Wound Care</div></div><div class="d2-li-meta"><div class="d2-li-time">8m</div><span class="d2-badge d2-by">Waiting</span></div></div><div class="d2-li"><div class="d2-av">03</div><div class="d2-li-info"><div class="d2-li-name">Abena Sarpong</div><div class="d2-li-det">Emergency</div></div><div class="d2-li-meta"><div class="d2-li-time">3m</div><span class="d2-badge d2-br">Urgent</span></div></div></div></div>
+            </div>
+        </div></div></div>
+
+        <p class="prev-label">Patient List</p>
+        <div class="prev-frame"><div class="prev-bar"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span></div><div class="prev-body"><div class="d2" style="display:flex;min-height:460px;"><div class="d2-side"><div class="d2-side-brand"><div class="d2-side-logo"><i class="fas fa-clinic-medical"></i></div><div><h2>Wellspring</h2></div></div><div class="d2-nav"><a class="d2-ni"><i class="fas fa-home"></i>Dashboard</a><a class="d2-ni on"><i class="fas fa-users"></i>Patients</a><a class="d2-ni"><i class="fas fa-calendar-check"></i>Appointments</a><a class="d2-ni"><i class="fas fa-file-invoice-dollar"></i>Billing</a></div></div>
+            <div class="d2-main"><div class="d2-hdr"><div><h1>Patients</h1><div class="sub">Manage patient records</div></div><button class="d2-hdr-btn"><i class="fas fa-user-plus" style="margin-right:6px;"></i>Register</button></div>
+                <div class="d2-toolbar"><div class="d2-search"><i class="fas fa-search"></i><input placeholder="Search patients..." disabled></div><select class="d2-sel" disabled><option>All Status</option></select></div>
+                <div class="d2-stats"><div class="d2-sc"><div class="d2-sc-icon"><i class="fas fa-users"></i></div><div class="d2-sc-val">1,842</div><div class="d2-sc-lbl">Total</div></div><div class="d2-sc"><div class="d2-sc-icon"><i class="fas fa-user-check"></i></div><div class="d2-sc-val">1,756</div><div class="d2-sc-lbl">Active</div></div><div class="d2-sc"><div class="d2-sc-icon"><i class="fas fa-heartbeat"></i></div><div class="d2-sc-val">234</div><div class="d2-sc-lbl">Chronic</div></div><div class="d2-sc"><div class="d2-sc-icon"><i class="fas fa-calendar-plus"></i></div><div class="d2-sc-val">12</div><div class="d2-sc-lbl">Today</div></div></div>
+                <div class="d2-pnl"><table class="d2-tbl"><thead><tr><th>ID</th><th>Name</th><th>Age</th><th>Phone</th><th>Status</th><th>Last Visit</th></tr></thead><tbody><tr><td>WS-001</td><td>Amara Mensah</td><td>34/F</td><td>024-555-0112</td><td><span class="d2-badge d2-bg">Active</span></td><td>Feb 14</td></tr><tr><td>WS-002</td><td>Kwame Asante</td><td>45/M</td><td>020-555-0198</td><td><span class="d2-badge d2-bg">Active</span></td><td>Feb 13</td></tr><tr><td>WS-003</td><td>Fatima Owusu</td><td>28/F</td><td>027-555-0156</td><td><span class="d2-badge d2-br">Chronic</span></td><td>Feb 12</td></tr></tbody></table></div>
+            </div>
+        </div></div></div>
+
+        <p class="prev-label">Billing</p>
+        <div class="prev-frame"><div class="prev-bar"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span></div><div class="prev-body"><div class="d2" style="display:flex;min-height:400px;"><div class="d2-side"><div class="d2-side-brand"><div class="d2-side-logo"><i class="fas fa-clinic-medical"></i></div><div><h2>Wellspring</h2></div></div><div class="d2-nav"><a class="d2-ni"><i class="fas fa-home"></i>Dashboard</a><a class="d2-ni on"><i class="fas fa-file-invoice-dollar"></i>Billing</a></div></div>
+            <div class="d2-main"><div class="d2-hdr"><div><h1>Billing</h1><div class="sub">Manage invoices</div></div><button class="d2-hdr-btn"><i class="fas fa-plus" style="margin-right:6px;"></i>New Bill</button></div>
+                <div class="d2-stats"><div class="d2-sc"><div class="d2-sc-icon"><i class="fas fa-file-invoice"></i></div><div class="d2-sc-val">486</div><div class="d2-sc-lbl">Total</div></div><div class="d2-sc"><div class="d2-sc-icon"><i class="fas fa-check-circle"></i></div><div class="d2-sc-val">$42.8k</div><div class="d2-sc-lbl">Paid</div></div><div class="d2-sc"><div class="d2-sc-icon"><i class="fas fa-exclamation-circle"></i></div><div class="d2-sc-val">$5.2k</div><div class="d2-sc-lbl">Outstanding</div></div><div class="d2-sc"><div class="d2-sc-icon"><i class="fas fa-clock"></i></div><div class="d2-sc-val">$1.8k</div><div class="d2-sc-lbl">Overdue</div></div></div>
+                <div class="d2-pnl"><table class="d2-tbl"><thead><tr><th>Bill #</th><th>Patient</th><th>Amount</th><th>Paid</th><th>Status</th><th>Date</th></tr></thead><tbody><tr><td>INV-0486</td><td>Amara Mensah</td><td>$150</td><td>$150</td><td><span class="d2-badge d2-bg">Paid</span></td><td>Feb 16</td></tr><tr><td>INV-0485</td><td>Kwame Asante</td><td>$280</td><td>$140</td><td><span class="d2-badge d2-by">Partial</span></td><td>Feb 15</td></tr><tr><td>INV-0484</td><td>Fatima Owusu</td><td>$95</td><td>$0</td><td><span class="d2-badge d2-br">Overdue</span></td><td>Feb 10</td></tr></tbody></table></div>
+            </div>
+        </div></div></div>
+
+        <p class="prev-label">Medical Record (EMR)</p>
+        <div class="prev-frame"><div class="prev-bar"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span></div><div class="prev-body"><div class="d2" style="display:flex;min-height:520px;"><div class="d2-side"><div class="d2-side-brand"><div class="d2-side-logo"><i class="fas fa-clinic-medical"></i></div><div><h2>Wellspring</h2></div></div><div class="d2-nav"><a class="d2-ni"><i class="fas fa-home"></i>Dashboard</a><a class="d2-ni on"><i class="fas fa-file-medical"></i>Records</a></div></div>
+            <div class="d2-main"><div class="d2-hdr"><div><h1>Visit Record</h1><div class="sub">Feb 16, 2026 · 09:00 AM</div></div><span class="d2-badge d2-bg" style="padding:6px 14px;font-size:12px;">Completed</span></div>
+                <div class="d2-emr-card" style="display:flex;gap:16px;align-items:center;"><div style="width:52px;height:52px;border-radius:12px;background:rgba(184,144,68,.1);display:flex;align-items:center;justify-content:center;"><i class="fas fa-user" style="color:#D4A84B;font-size:20px;"></i></div><div><div style="font-size:16px;font-weight:600;color:#F2EFEA;">Amara Mensah</div><div style="font-size:12px;color:#5A6080;">WS-001 · 34 yrs · Dr. Sarah Okafor</div></div></div>
+                <div class="d2-soap-grid"><div class="d2-emr-card"><h4>Subjective</h4><p>Recurring headaches for 2 weeks, worsening afternoons. No visual disturbances.</p></div><div class="d2-emr-card"><h4>Objective</h4><p>BP: 130/85, Temp: 36.8°C, HR: 78. Neuro exam normal.</p></div></div>
+                <div class="d2-soap-grid"><div class="d2-emr-card"><h4>Assessment</h4><p>Tension-type headache, likely stress-related.</p></div><div class="d2-emr-card"><h4>Plan</h4><p>Paracetamol 500mg PRN. Follow-up 2 weeks.</p></div></div>
+                <div class="d2-emr-card"><h4>Prescriptions</h4><table class="d2-tbl"><thead><tr><th>Medication</th><th>Dosage</th><th>Frequency</th><th>Duration</th></tr></thead><tbody><tr><td>Paracetamol 500mg</td><td>1 tablet</td><td>As needed</td><td>14 days</td></tr><tr><td>Ibuprofen 200mg</td><td>1 tablet</td><td>Twice daily</td><td>7 days</td></tr></tbody></table></div>
+            </div>
+        </div></div></div>
+    </div>
+</div>
+
+<!-- ═══════════ D3 — BRUTALIST ═══════════ -->
+<div class="dpanel" id="d3">
+    <div class="desc-block">
+        <div><div class="desc-tagline">Bold · Raw · Energetic</div><h2 class="desc-name">Neo-Brutalist Vital</h2><p class="desc-body">Thick borders, hard shadows, coral red and electric yellow. Syne typeface delivers maximum personality — geometric and architectural. An interface that feels alive and urgent.</p></div>
+        <div><div class="traits"><span class="trait">⚡ High Contrast</span><span class="trait">■ Hard Shadows</span><span class="trait">◼ Sharp Edges</span><span class="trait">☼ Light Theme</span><span class="trait">🔴 Punchy</span></div></div>
+    </div>
+    <div class="previews">
+        <p class="prev-label">Login</p>
+        <div class="prev-frame"><div class="prev-bar"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span></div><div class="prev-body"><div class="d3 d3-login"><div class="d3-stripe"></div><div class="d3-lcard"><div class="d3-lcard-logo"><div class="d3-lcard-icon"><i class="fas fa-plus"></i></div><span>Wellspring</span></div><h2>Sign In</h2><div class="sub">Access your clinic workspace</div><label class="d3-lbl">Username</label><input class="d3-inp" placeholder="Enter your username" disabled><label class="d3-lbl">Password</label><input class="d3-inp" type="password" placeholder="••••••••" disabled><button class="d3-btn">Enter →</button></div></div></div></div>
+
+        <p class="prev-label">Dashboard</p>
+        <div class="prev-frame"><div class="prev-bar"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span></div><div class="prev-body"><div class="d3" style="display:flex;min-height:560px;">
+            <div class="d3-side"><div class="d3-side-brand"><h2>Wellspring</h2><span>Clinic ◆ System</span></div><div class="d3-nav"><a class="d3-ni on"><i class="fas fa-home"></i>Dashboard</a><a class="d3-ni"><i class="fas fa-users"></i>Patients</a><a class="d3-ni"><i class="fas fa-calendar-check"></i>Appointments</a><a class="d3-ni"><i class="fas fa-list-ol"></i>Queue</a><a class="d3-ni"><i class="fas fa-file-medical"></i>Records</a><a class="d3-ni"><i class="fas fa-file-invoice-dollar"></i>Billing</a></div></div>
+            <div class="d3-main"><div class="d3-hdr"><div><h1>Dashboard</h1><div class="sub">Monday, February 16, 2026</div></div></div>
+                <div class="d3-stats"><div class="d3-sc"><div class="d3-sc-icon"><i class="fas fa-calendar-check"></i></div><div class="d3-sc-val">24</div><div class="d3-sc-lbl">Appointments</div></div><div class="d3-sc"><div class="d3-sc-icon"><i class="fas fa-users"></i></div><div class="d3-sc-val">8</div><div class="d3-sc-lbl">In Queue</div></div><div class="d3-sc"><div class="d3-sc-icon"><i class="fas fa-user-friends"></i></div><div class="d3-sc-val">1,842</div><div class="d3-sc-lbl">Patients</div></div><div class="d3-sc"><div class="d3-sc-icon"><i class="fas fa-dollar-sign"></i></div><div class="d3-sc-val">$3.2k</div><div class="d3-sc-lbl">Revenue</div></div></div>
+                <div class="d3-panels"><div class="d3-pnl"><div class="d3-pnl-hdr"><h3>Appointments</h3><a>View All →</a></div><div class="d3-li"><div class="d3-av" style="background:#FFE8E5;color:#FF4F38;">AM</div><div class="d3-li-info"><div class="d3-li-name">Amara Mensah</div><div class="d3-li-det">Consultation</div></div><div class="d3-li-meta"><div class="d3-li-time">09:00</div><span class="d3-badge d3-bg">OK</span></div></div><div class="d3-li"><div class="d3-av" style="background:#FFF8DB;color:#1A1A2E;">KA</div><div class="d3-li-info"><div class="d3-li-name">Kwame Asante</div><div class="d3-li-det">Follow-up</div></div><div class="d3-li-meta"><div class="d3-li-time">09:30</div><span class="d3-badge d3-by">Wait</span></div></div></div>
+                <div class="d3-pnl"><div class="d3-pnl-hdr"><h3>Queue</h3><a>View →</a></div><div class="d3-li"><div class="d3-av" style="background:#4ECDC4;color:#1A1A2E;">01</div><div class="d3-li-info"><div class="d3-li-name">Esi Boateng</div><div class="d3-li-det">Lab Results</div></div><div class="d3-li-meta"><div class="d3-li-time">12m</div><span class="d3-badge d3-bg">OK</span></div></div><div class="d3-li"><div class="d3-av" style="background:#FF4F38;color:#fff;">02</div><div class="d3-li-info"><div class="d3-li-name">Abena Sarpong</div><div class="d3-li-det">Emergency</div></div><div class="d3-li-meta"><div class="d3-li-time">3m</div><span class="d3-badge d3-br">Urgent</span></div></div></div></div>
+            </div>
+        </div></div></div>
+
+        <p class="prev-label">Patient List</p>
+        <div class="prev-frame"><div class="prev-bar"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span></div><div class="prev-body"><div class="d3" style="display:flex;min-height:460px;"><div class="d3-side"><div class="d3-side-brand"><h2>Wellspring</h2><span>Clinic ◆ System</span></div><div class="d3-nav"><a class="d3-ni"><i class="fas fa-home"></i>Dashboard</a><a class="d3-ni on"><i class="fas fa-users"></i>Patients</a><a class="d3-ni"><i class="fas fa-calendar-check"></i>Appointments</a><a class="d3-ni"><i class="fas fa-file-invoice-dollar"></i>Billing</a></div></div>
+            <div class="d3-main"><div class="d3-hdr"><div><h1>Patients</h1><div class="sub">Manage patient records</div></div><button class="d3-hdr-btn"><i class="fas fa-user-plus" style="margin-right:6px;"></i>Register</button></div>
+                <div class="d3-toolbar"><div class="d3-search"><i class="fas fa-search"></i><input placeholder="Search patients..." disabled></div><select class="d3-sel" disabled><option>All Status</option></select></div>
+                <div class="d3-stats"><div class="d3-sc"><div class="d3-sc-icon"><i class="fas fa-users"></i></div><div class="d3-sc-val">1,842</div><div class="d3-sc-lbl">Total</div></div><div class="d3-sc"><div class="d3-sc-icon"><i class="fas fa-user-check"></i></div><div class="d3-sc-val">1,756</div><div class="d3-sc-lbl">Active</div></div><div class="d3-sc"><div class="d3-sc-icon"><i class="fas fa-heartbeat"></i></div><div class="d3-sc-val">234</div><div class="d3-sc-lbl">Chronic</div></div><div class="d3-sc"><div class="d3-sc-icon"><i class="fas fa-calendar-plus"></i></div><div class="d3-sc-val">12</div><div class="d3-sc-lbl">Today</div></div></div>
+                <div class="d3-pnl"><table class="d3-tbl"><thead><tr><th>ID</th><th>Name</th><th>Age</th><th>Phone</th><th>Status</th><th>Last Visit</th></tr></thead><tbody><tr><td>WS-001</td><td style="font-weight:700;">Amara Mensah</td><td>34/F</td><td>024-555-0112</td><td><span class="d3-badge d3-bg">Active</span></td><td>Feb 14</td></tr><tr><td>WS-002</td><td style="font-weight:700;">Kwame Asante</td><td>45/M</td><td>020-555-0198</td><td><span class="d3-badge d3-bg">Active</span></td><td>Feb 13</td></tr><tr><td>WS-003</td><td style="font-weight:700;">Fatima Owusu</td><td>28/F</td><td>027-555-0156</td><td><span class="d3-badge d3-br">Chronic</span></td><td>Feb 12</td></tr></tbody></table></div>
+            </div>
+        </div></div></div>
+
+        <p class="prev-label">Medical Record (EMR)</p>
+        <div class="prev-frame"><div class="prev-bar"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span></div><div class="prev-body"><div class="d3" style="display:flex;min-height:520px;"><div class="d3-side"><div class="d3-side-brand"><h2>Wellspring</h2><span>Clinic ◆ System</span></div><div class="d3-nav"><a class="d3-ni"><i class="fas fa-home"></i>Dashboard</a><a class="d3-ni on"><i class="fas fa-file-medical"></i>Records</a></div></div>
+            <div class="d3-main"><div class="d3-hdr"><div><h1>Visit Record</h1><div class="sub">Feb 16, 2026 · 09:00 AM</div></div><span class="d3-badge d3-bg" style="padding:6px 14px;font-size:11px;">Completed</span></div>
+                <div class="d3-emr-card" style="display:flex;gap:16px;align-items:center;"><div style="width:48px;height:48px;background:#FF4F38;display:flex;align-items:center;justify-content:center;border:3px solid #1A1A2E;"><i class="fas fa-user" style="color:#fff;font-size:18px;"></i></div><div><div style="font-size:16px;font-weight:800;color:#1A1A2E;text-transform:uppercase;">Amara Mensah</div><div style="font-size:12px;color:#8A8A9A;">WS-001 · 34 yrs · Dr. Sarah Okafor</div></div></div>
+                <div class="d3-soap-grid"><div class="d3-emr-card"><h4>Subjective</h4><p>Recurring headaches for 2 weeks, worsening afternoons.</p></div><div class="d3-emr-card"><h4>Objective</h4><p>BP: 130/85, Temp: 36.8°C, HR: 78. Neuro exam normal.</p></div></div>
+                <div class="d3-soap-grid"><div class="d3-emr-card"><h4>Assessment</h4><p>Tension-type headache, likely stress-related.</p></div><div class="d3-emr-card"><h4>Plan</h4><p>Paracetamol 500mg PRN. Follow-up 2 weeks.</p></div></div>
+                <div class="d3-emr-card"><h4>Prescriptions</h4><table class="d3-tbl"><thead><tr><th>Medication</th><th>Dosage</th><th>Frequency</th><th>Duration</th></tr></thead><tbody><tr><td>Paracetamol 500mg</td><td>1 tablet</td><td>As needed</td><td>14 days</td></tr><tr><td>Ibuprofen 200mg</td><td>1 tablet</td><td>Twice daily</td><td>7 days</td></tr></tbody></table></div>
+            </div>
+        </div></div></div>
+    </div>
+</div>
+
+<!-- ═══════════ D4 — SOFT DUSK ═══════════ -->
+<div class="dpanel" id="d4">
+    <div class="desc-block">
+        <div><div class="desc-tagline">Gentle · Warm · Approachable</div><h2 class="desc-name">Soft Dusk</h2><p class="desc-body">Muted rose and lavender pastels with generous rounded corners and soft shadows. Fraunces serif adds character. Manrope provides friendly readability. Feels like a modern wellness app.</p></div>
+        <div><div class="traits"><span class="trait">🌸 Pastels</span><span class="trait">◯ Super Rounded</span><span class="trait">✦ Rose &amp; Lavender</span><span class="trait">☼ Light Theme</span><span class="trait">❋ Soft Glow</span></div></div>
+    </div>
+    <div class="previews">
+        <p class="prev-label">Login</p>
+        <div class="prev-frame"><div class="prev-bar"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span></div><div class="prev-body"><div class="d4 d4-login"><div class="d4-lcard"><div class="d4-lcard-logo"><div class="d4-lcard-icon"><i class="fas fa-heart"></i></div><span>Wellspring</span></div><h2>Welcome back</h2><div class="sub">Sign in to continue</div><label class="d4-lbl">Username</label><input class="d4-inp" placeholder="Enter your username" disabled><label class="d4-lbl">Password</label><input class="d4-inp" type="password" placeholder="••••••••" disabled><button class="d4-btn">Sign In</button></div></div></div></div>
+
+        <p class="prev-label">Dashboard</p>
+        <div class="prev-frame"><div class="prev-bar"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span></div><div class="prev-body"><div class="d4" style="display:flex;min-height:560px;">
+            <div class="d4-side"><div class="d4-side-brand"><div class="d4-side-icon"><i class="fas fa-heart"></i></div><h2>Wellspring</h2></div><div class="d4-nav"><a class="d4-ni on"><i class="fas fa-home"></i>Dashboard</a><a class="d4-ni"><i class="fas fa-users"></i>Patients</a><a class="d4-ni"><i class="fas fa-calendar-check"></i>Appointments</a><a class="d4-ni"><i class="fas fa-list-ol"></i>Queue</a><a class="d4-ni"><i class="fas fa-file-medical"></i>Records</a><a class="d4-ni"><i class="fas fa-file-invoice-dollar"></i>Billing</a><a class="d4-ni"><i class="fas fa-boxes"></i>Inventory</a></div></div>
+            <div class="d4-main"><div class="d4-hdr"><div><h1>Good Morning, Dr. Sarah</h1><div class="sub">Monday, February 16, 2026</div></div></div>
+                <div class="d4-stats"><div class="d4-sc"><div class="d4-sc-icon"><i class="fas fa-calendar-check"></i></div><div class="d4-sc-val">24</div><div class="d4-sc-lbl">Appointments</div></div><div class="d4-sc"><div class="d4-sc-icon"><i class="fas fa-users"></i></div><div class="d4-sc-val">8</div><div class="d4-sc-lbl">In Queue</div></div><div class="d4-sc"><div class="d4-sc-icon"><i class="fas fa-user-friends"></i></div><div class="d4-sc-val">1,842</div><div class="d4-sc-lbl">Total Patients</div></div><div class="d4-sc"><div class="d4-sc-icon"><i class="fas fa-dollar-sign"></i></div><div class="d4-sc-val">$3.2k</div><div class="d4-sc-lbl">Revenue</div></div></div>
+                <div class="d4-panels"><div class="d4-pnl"><div class="d4-pnl-hdr"><h3>Today's Appointments</h3><a>View All →</a></div><div class="d4-li"><div class="d4-av" style="background:rgba(196,112,122,.1);color:#C4707A;">AM</div><div class="d4-li-info"><div class="d4-li-name">Amara Mensah</div><div class="d4-li-det">General Consultation</div></div><div class="d4-li-meta"><div class="d4-li-time">09:00</div><span class="d4-badge d4-bg">Confirmed</span></div></div><div class="d4-li"><div class="d4-av" style="background:rgba(139,126,200,.1);color:#8B7EC8;">KA</div><div class="d4-li-info"><div class="d4-li-name">Kwame Asante</div><div class="d4-li-det">Follow-up</div></div><div class="d4-li-meta"><div class="d4-li-time">09:30</div><span class="d4-badge d4-by">Waiting</span></div></div><div class="d4-li"><div class="d4-av" style="background:rgba(220,80,80,.1);color:#D05050;">FO</div><div class="d4-li-info"><div class="d4-li-name">Fatima Owusu</div><div class="d4-li-det">Prenatal</div></div><div class="d4-li-meta"><div class="d4-li-time">10:00</div><span class="d4-badge d4-br">Urgent</span></div></div></div>
+                <div class="d4-pnl"><div class="d4-pnl-hdr"><h3>Current Queue</h3><a>View Queue →</a></div><div class="d4-li"><div class="d4-av" style="background:rgba(196,112,122,.1);color:#C4707A;">01</div><div class="d4-li-info"><div class="d4-li-name">Esi Boateng</div><div class="d4-li-det">Lab Results</div></div><div class="d4-li-meta"><div class="d4-li-time">12m</div><span class="d4-badge d4-bg">Normal</span></div></div><div class="d4-li"><div class="d4-av" style="background:rgba(220,80,80,.1);color:#D05050;">02</div><div class="d4-li-info"><div class="d4-li-name">Abena Sarpong</div><div class="d4-li-det">Emergency</div></div><div class="d4-li-meta"><div class="d4-li-time">3m</div><span class="d4-badge d4-br">Urgent</span></div></div></div></div>
+            </div>
+        </div></div></div>
+
+        <p class="prev-label">Patient List</p>
+        <div class="prev-frame"><div class="prev-bar"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span></div><div class="prev-body"><div class="d4" style="display:flex;min-height:460px;"><div class="d4-side"><div class="d4-side-brand"><div class="d4-side-icon"><i class="fas fa-heart"></i></div><h2>Wellspring</h2></div><div class="d4-nav"><a class="d4-ni"><i class="fas fa-home"></i>Dashboard</a><a class="d4-ni on"><i class="fas fa-users"></i>Patients</a><a class="d4-ni"><i class="fas fa-calendar-check"></i>Appointments</a><a class="d4-ni"><i class="fas fa-file-invoice-dollar"></i>Billing</a></div></div>
+            <div class="d4-main"><div class="d4-hdr"><div><h1>Patients</h1><div class="sub">Manage patient records</div></div><button class="d4-hdr-btn"><i class="fas fa-user-plus" style="margin-right:6px;"></i>Register</button></div>
+                <div class="d4-toolbar"><div class="d4-search"><i class="fas fa-search"></i><input placeholder="Search patients..." disabled></div><select class="d4-sel" disabled><option>All Status</option></select></div>
+                <div class="d4-stats"><div class="d4-sc"><div class="d4-sc-icon"><i class="fas fa-users"></i></div><div class="d4-sc-val">1,842</div><div class="d4-sc-lbl">Total</div></div><div class="d4-sc"><div class="d4-sc-icon"><i class="fas fa-user-check"></i></div><div class="d4-sc-val">1,756</div><div class="d4-sc-lbl">Active</div></div><div class="d4-sc"><div class="d4-sc-icon"><i class="fas fa-heartbeat"></i></div><div class="d4-sc-val">234</div><div class="d4-sc-lbl">Chronic</div></div><div class="d4-sc"><div class="d4-sc-icon"><i class="fas fa-calendar-plus"></i></div><div class="d4-sc-val">12</div><div class="d4-sc-lbl">Today</div></div></div>
+                <div class="d4-pnl"><table class="d4-tbl"><thead><tr><th>ID</th><th>Name</th><th>Age</th><th>Phone</th><th>Status</th><th>Last Visit</th></tr></thead><tbody><tr><td>WS-001</td><td style="font-weight:600;">Amara Mensah</td><td>34/F</td><td>024-555-0112</td><td><span class="d4-badge d4-bg">Active</span></td><td>Feb 14</td></tr><tr><td>WS-002</td><td style="font-weight:600;">Kwame Asante</td><td>45/M</td><td>020-555-0198</td><td><span class="d4-badge d4-bg">Active</span></td><td>Feb 13</td></tr><tr><td>WS-003</td><td style="font-weight:600;">Fatima Owusu</td><td>28/F</td><td>027-555-0156</td><td><span class="d4-badge d4-br">Chronic</span></td><td>Feb 12</td></tr></tbody></table></div>
+            </div>
+        </div></div></div>
+
+        <p class="prev-label">Medical Record (EMR)</p>
+        <div class="prev-frame"><div class="prev-bar"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span></div><div class="prev-body"><div class="d4" style="display:flex;min-height:520px;"><div class="d4-side"><div class="d4-side-brand"><div class="d4-side-icon"><i class="fas fa-heart"></i></div><h2>Wellspring</h2></div><div class="d4-nav"><a class="d4-ni"><i class="fas fa-home"></i>Dashboard</a><a class="d4-ni on"><i class="fas fa-file-medical"></i>Records</a></div></div>
+            <div class="d4-main"><div class="d4-hdr"><div><h1>Visit Record</h1><div class="sub">Feb 16, 2026 · 09:00 AM</div></div><span class="d4-badge d4-bg" style="padding:6px 14px;font-size:12px;">Completed</span></div>
+                <div class="d4-emr-card" style="display:flex;gap:16px;align-items:center;"><div style="width:52px;height:52px;border-radius:16px;background:linear-gradient(135deg,rgba(196,112,122,.15),rgba(139,126,200,.15));display:flex;align-items:center;justify-content:center;"><i class="fas fa-user" style="color:#C4707A;font-size:20px;"></i></div><div><div style="font-size:16px;font-weight:700;color:#3D2C35;">Amara Mensah</div><div style="font-size:12px;color:#9A8B92;">WS-001 · 34 yrs · Dr. Sarah Okafor</div></div></div>
+                <div class="d4-soap-grid"><div class="d4-emr-card"><h4>Subjective</h4><p>Recurring headaches for 2 weeks, worsening afternoons.</p></div><div class="d4-emr-card"><h4>Objective</h4><p>BP: 130/85, Temp: 36.8°C, HR: 78. Normal exam.</p></div></div>
+                <div class="d4-soap-grid"><div class="d4-emr-card"><h4>Assessment</h4><p>Tension-type headache, likely stress-related.</p></div><div class="d4-emr-card"><h4>Plan</h4><p>Paracetamol 500mg PRN. Follow-up 2 weeks.</p></div></div>
+                <div class="d4-emr-card"><h4>Prescriptions</h4><table class="d4-tbl"><thead><tr><th>Medication</th><th>Dosage</th><th>Frequency</th><th>Duration</th></tr></thead><tbody><tr><td>Paracetamol 500mg</td><td>1 tablet</td><td>As needed</td><td>14 days</td></tr><tr><td>Ibuprofen 200mg</td><td>1 tablet</td><td>Twice daily</td><td>7 days</td></tr></tbody></table></div>
+            </div>
+        </div></div></div>
+    </div>
+</div>
+
+<!-- ═══════════ D5 — MONOCHROME ═══════════ -->
+<div class="dpanel" id="d5">
+    <div class="desc-block">
+        <div><div class="desc-tagline">Minimal · Precise · Timeless</div><h2 class="desc-name">Monochrome Editorial</h2><p class="desc-body">Pure black and white with surgical precision. Crimson Pro serif gives editorial authority, Archivo adds modern sharpness. Zero-distraction — the data speaks for itself.</p></div>
+        <div><div class="traits"><span class="trait">◼ Black &amp; White</span><span class="trait">✦ Editorial Serif</span><span class="trait">— Underline Inputs</span><span class="trait">☼ Light Theme</span><span class="trait">⊹ Zero Noise</span></div></div>
+    </div>
+    <div class="previews">
+        <p class="prev-label">Login</p>
+        <div class="prev-frame"><div class="prev-bar"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span></div><div class="prev-body"><div class="d5 d5-login"><div class="d5-login-left"><h1>Wellspring</h1><p>Clinic Management System</p></div><div class="d5-login-right"><div class="d5-form"><h2>Sign In</h2><div class="sub">Access your workspace</div><label class="d5-lbl">Username</label><input class="d5-inp" placeholder="Enter your username" disabled><label class="d5-lbl">Password</label><input class="d5-inp" type="password" placeholder="••••••••" disabled><button class="d5-btn">Sign In →</button></div></div></div></div></div>
+
+        <p class="prev-label">Dashboard</p>
+        <div class="prev-frame"><div class="prev-bar"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span></div><div class="prev-body"><div class="d5" style="display:flex;min-height:560px;">
+            <div class="d5-side"><div class="d5-side-brand"><h2>Wellspring</h2><span>Clinical System</span></div><div class="d5-nav"><a class="d5-ni on"><i class="fas fa-home"></i>Dashboard</a><a class="d5-ni"><i class="fas fa-users"></i>Patients</a><a class="d5-ni"><i class="fas fa-calendar-check"></i>Appointments</a><a class="d5-ni"><i class="fas fa-list-ol"></i>Queue</a><a class="d5-ni"><i class="fas fa-file-medical"></i>Records</a><a class="d5-ni"><i class="fas fa-file-invoice-dollar"></i>Billing</a><a class="d5-ni"><i class="fas fa-boxes"></i>Inventory</a></div></div>
+            <div class="d5-main"><div class="d5-hdr"><div><h1>Good Morning, Dr. Sarah</h1><div class="sub">Monday, February 16, 2026</div></div></div>
+                <div class="d5-stats"><div class="d5-sc"><div class="d5-sc-icon"><i class="fas fa-calendar-check"></i></div><div class="d5-sc-val">24</div><div class="d5-sc-lbl">Appointments</div></div><div class="d5-sc"><div class="d5-sc-icon"><i class="fas fa-users"></i></div><div class="d5-sc-val">8</div><div class="d5-sc-lbl">In Queue</div></div><div class="d5-sc"><div class="d5-sc-icon"><i class="fas fa-user-friends"></i></div><div class="d5-sc-val">1,842</div><div class="d5-sc-lbl">Total Patients</div></div><div class="d5-sc"><div class="d5-sc-icon"><i class="fas fa-dollar-sign"></i></div><div class="d5-sc-val">$3.2k</div><div class="d5-sc-lbl">Revenue</div></div></div>
+                <div class="d5-panels"><div class="d5-pnl"><div class="d5-pnl-hdr"><h3>Today's Appointments</h3><a>View All →</a></div><div class="d5-li"><div class="d5-av">AM</div><div class="d5-li-info"><div class="d5-li-name">Amara Mensah</div><div class="d5-li-det">Consultation</div></div><div class="d5-li-meta"><div class="d5-li-time">09:00</div><span class="d5-badge d5-bg">Confirmed</span></div></div><div class="d5-li"><div class="d5-av">KA</div><div class="d5-li-info"><div class="d5-li-name">Kwame Asante</div><div class="d5-li-det">Follow-up</div></div><div class="d5-li-meta"><div class="d5-li-time">09:30</div><span class="d5-badge d5-by">Waiting</span></div></div><div class="d5-li"><div class="d5-av">FO</div><div class="d5-li-info"><div class="d5-li-name">Fatima Owusu</div><div class="d5-li-det">Prenatal</div></div><div class="d5-li-meta"><div class="d5-li-time">10:00</div><span class="d5-badge d5-br">Urgent</span></div></div></div>
+                <div class="d5-pnl"><div class="d5-pnl-hdr"><h3>Current Queue</h3><a>View Queue →</a></div><div class="d5-li"><div class="d5-av">01</div><div class="d5-li-info"><div class="d5-li-name">Esi Boateng</div><div class="d5-li-det">Lab Results</div></div><div class="d5-li-meta"><div class="d5-li-time">12m</div><span class="d5-badge d5-bg">Normal</span></div></div><div class="d5-li"><div class="d5-av">02</div><div class="d5-li-info"><div class="d5-li-name">Kofi Adjei</div><div class="d5-li-det">Wound Care</div></div><div class="d5-li-meta"><div class="d5-li-time">8m</div><span class="d5-badge d5-by">Waiting</span></div></div><div class="d5-li"><div class="d5-av">03</div><div class="d5-li-info"><div class="d5-li-name">Abena Sarpong</div><div class="d5-li-det">Emergency</div></div><div class="d5-li-meta"><div class="d5-li-time">3m</div><span class="d5-badge d5-br">Urgent</span></div></div></div></div>
+            </div>
+        </div></div></div>
+
+        <p class="prev-label">Patient List</p>
+        <div class="prev-frame"><div class="prev-bar"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span></div><div class="prev-body"><div class="d5" style="display:flex;min-height:460px;"><div class="d5-side"><div class="d5-side-brand"><h2>Wellspring</h2><span>Clinical System</span></div><div class="d5-nav"><a class="d5-ni"><i class="fas fa-home"></i>Dashboard</a><a class="d5-ni on"><i class="fas fa-users"></i>Patients</a><a class="d5-ni"><i class="fas fa-calendar-check"></i>Appointments</a><a class="d5-ni"><i class="fas fa-file-invoice-dollar"></i>Billing</a></div></div>
+            <div class="d5-main"><div class="d5-hdr"><div><h1>Patients</h1><div class="sub">Manage patient records</div></div><button class="d5-hdr-btn"><i class="fas fa-user-plus" style="margin-right:6px;"></i>Register</button></div>
+                <div class="d5-toolbar"><div class="d5-search"><i class="fas fa-search"></i><input placeholder="Search patients..." disabled></div><select class="d5-sel" disabled><option>All Status</option></select></div>
+                <div class="d5-stats"><div class="d5-sc"><div class="d5-sc-icon"><i class="fas fa-users"></i></div><div class="d5-sc-val">1,842</div><div class="d5-sc-lbl">Total</div></div><div class="d5-sc"><div class="d5-sc-icon"><i class="fas fa-user-check"></i></div><div class="d5-sc-val">1,756</div><div class="d5-sc-lbl">Active</div></div><div class="d5-sc"><div class="d5-sc-icon"><i class="fas fa-heartbeat"></i></div><div class="d5-sc-val">234</div><div class="d5-sc-lbl">Chronic</div></div><div class="d5-sc"><div class="d5-sc-icon"><i class="fas fa-calendar-plus"></i></div><div class="d5-sc-val">12</div><div class="d5-sc-lbl">Today</div></div></div>
+                <div class="d5-pnl"><table class="d5-tbl"><thead><tr><th>ID</th><th>Name</th><th>Age</th><th>Phone</th><th>Status</th><th>Last Visit</th></tr></thead><tbody><tr><td>WS-001</td><td style="font-weight:600;">Amara Mensah</td><td>34/F</td><td>024-555-0112</td><td><span class="d5-badge d5-bg">Active</span></td><td>Feb 14</td></tr><tr><td>WS-002</td><td style="font-weight:600;">Kwame Asante</td><td>45/M</td><td>020-555-0198</td><td><span class="d5-badge d5-bg">Active</span></td><td>Feb 13</td></tr><tr><td>WS-003</td><td style="font-weight:600;">Fatima Owusu</td><td>28/F</td><td>027-555-0156</td><td><span class="d5-badge d5-br">Chronic</span></td><td>Feb 12</td></tr></tbody></table></div>
+            </div>
+        </div></div></div>
+
+        <p class="prev-label">Billing</p>
+        <div class="prev-frame"><div class="prev-bar"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span></div><div class="prev-body"><div class="d5" style="display:flex;min-height:400px;"><div class="d5-side"><div class="d5-side-brand"><h2>Wellspring</h2><span>Clinical System</span></div><div class="d5-nav"><a class="d5-ni"><i class="fas fa-home"></i>Dashboard</a><a class="d5-ni on"><i class="fas fa-file-invoice-dollar"></i>Billing</a></div></div>
+            <div class="d5-main"><div class="d5-hdr"><div><h1>Billing</h1><div class="sub">Manage invoices</div></div><button class="d5-hdr-btn"><i class="fas fa-plus" style="margin-right:6px;"></i>New Bill</button></div>
+                <div class="d5-stats"><div class="d5-sc"><div class="d5-sc-icon"><i class="fas fa-file-invoice"></i></div><div class="d5-sc-val">486</div><div class="d5-sc-lbl">Total</div></div><div class="d5-sc"><div class="d5-sc-icon"><i class="fas fa-check-circle"></i></div><div class="d5-sc-val">$42.8k</div><div class="d5-sc-lbl">Paid</div></div><div class="d5-sc"><div class="d5-sc-icon"><i class="fas fa-exclamation-circle"></i></div><div class="d5-sc-val">$5.2k</div><div class="d5-sc-lbl">Outstanding</div></div><div class="d5-sc"><div class="d5-sc-icon"><i class="fas fa-clock"></i></div><div class="d5-sc-val">$1.8k</div><div class="d5-sc-lbl">Overdue</div></div></div>
+                <div class="d5-pnl"><table class="d5-tbl"><thead><tr><th>Bill #</th><th>Patient</th><th>Amount</th><th>Paid</th><th>Status</th><th>Date</th></tr></thead><tbody><tr><td>INV-0486</td><td style="font-weight:600;">Amara Mensah</td><td>$150</td><td>$150</td><td><span class="d5-badge d5-bg">Paid</span></td><td>Feb 16</td></tr><tr><td>INV-0485</td><td style="font-weight:600;">Kwame Asante</td><td>$280</td><td>$140</td><td><span class="d5-badge d5-by">Partial</span></td><td>Feb 15</td></tr><tr><td>INV-0484</td><td style="font-weight:600;">Fatima Owusu</td><td>$95</td><td>$0</td><td><span class="d5-badge d5-br">Overdue</span></td><td>Feb 10</td></tr></tbody></table></div>
+            </div>
+        </div></div></div>
+
+        <p class="prev-label">Medical Record (EMR)</p>
+        <div class="prev-frame"><div class="prev-bar"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span></div><div class="prev-body"><div class="d5" style="display:flex;min-height:520px;"><div class="d5-side"><div class="d5-side-brand"><h2>Wellspring</h2><span>Clinical System</span></div><div class="d5-nav"><a class="d5-ni"><i class="fas fa-home"></i>Dashboard</a><a class="d5-ni on"><i class="fas fa-file-medical"></i>Records</a></div></div>
+            <div class="d5-main"><div class="d5-hdr"><div><h1>Visit Record</h1><div class="sub">Feb 16, 2026 · 09:00 AM</div></div><span class="d5-badge d5-bg" style="padding:6px 14px;font-size:12px;">Completed</span></div>
+                <div class="d5-emr-card" style="display:flex;gap:16px;align-items:center;"><div style="width:52px;height:52px;background:#f5f5f5;display:flex;align-items:center;justify-content:center;"><i class="fas fa-user" style="color:#111;font-size:20px;"></i></div><div><div style="font-size:16px;font-weight:700;color:#111;">Amara Mensah</div><div style="font-size:12px;color:#888;">WS-001 · 34 yrs · Dr. Sarah Okafor</div></div></div>
+                <div class="d5-soap-grid"><div class="d5-emr-card"><h4>Subjective</h4><p>Recurring headaches for 2 weeks, worsening afternoons.</p></div><div class="d5-emr-card"><h4>Objective</h4><p>BP: 130/85, Temp: 36.8°C, HR: 78. Normal exam.</p></div></div>
+                <div class="d5-soap-grid"><div class="d5-emr-card"><h4>Assessment</h4><p>Tension-type headache, likely stress-related.</p></div><div class="d5-emr-card"><h4>Plan</h4><p>Paracetamol 500mg PRN. Follow-up 2 weeks.</p></div></div>
+                <div class="d5-emr-card"><h4>Prescriptions</h4><table class="d5-tbl"><thead><tr><th>Medication</th><th>Dosage</th><th>Frequency</th><th>Duration</th></tr></thead><tbody><tr><td>Paracetamol 500mg</td><td>1 tablet</td><td>As needed</td><td>14 days</td></tr><tr><td>Ibuprofen 200mg</td><td>1 tablet</td><td>Twice daily</td><td>7 days</td></tr></tbody></table></div>
+            </div>
+        </div></div></div>
+    </div>
+</div>
+
+<div class="sh-footer">
+    <p>Pick a design number (1–5) — I'll implement it across your entire frontend.</p>
+    <p style="margin-top:8px;color:#555;font-size:11px;">All designs use Tailwind CSS, Alpine.js, HTMX &amp; Font Awesome — your existing stack.</p>
+</div>
+
+<script>
+function sw(n){
+    document.querySelectorAll('.tab-btn').forEach((b,i)=>b.classList.toggle('active',i===n-1));
+    document.querySelectorAll('.dpanel').forEach((p,i)=>{p.classList.remove('active');if(i===n-1)p.classList.add('active');});
+    window.scrollTo({top:document.querySelector('.tab-rail').offsetTop-20,behavior:'smooth'});
+}
+</script>
+</body>
+</html>
