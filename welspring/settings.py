@@ -35,6 +35,9 @@ INSTALLED_APPS = [
     'django_filters',
     'corsheaders',
     'drf_spectacular',
+    'health_check',
+    'health_check.db',
+    'health_check.cache',
 
     # Local apps
     'frontend',  # Frontend templates app
@@ -52,6 +55,7 @@ INSTALLED_APPS = [
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
     'whitenoise.middleware.WhiteNoiseMiddleware',  # For static files
+    'welspring.correlation.CorrelationIdMiddleware',  # Request correlation IDs - must be early
     'welspring.middleware.RateLimitMiddleware',  # Rate limiting - must be early
     'welspring.middleware.RequestSizeLimitMiddleware',  # Request size limiting
     'welspring.middleware.SQLInjectionProtectionMiddleware',  # SQL injection protection
@@ -65,6 +69,9 @@ MIDDLEWARE = [
     'welspring.middleware.SecurityHeadersMiddleware',  # Security headers
     'welspring.middleware.AuditLoggingMiddleware',  # Audit logging - must be late
 ]
+
+# Rate limiting can be disabled for testing
+DISABLE_RATE_LIMITING = config('DISABLE_RATE_LIMITING', default=False, cast=bool)
 
 ROOT_URLCONF = 'welspring.urls'
 
@@ -214,6 +221,10 @@ REST_FRAMEWORK = {
     ],
     'DEFAULT_PAGINATION_CLASS': 'rest_framework.pagination.PageNumberPagination',
     'PAGE_SIZE': 20,
+    # API Versioning
+    'DEFAULT_VERSIONING_CLASS': 'rest_framework.versioning.URLPathVersioning',
+    'DEFAULT_VERSION': 'v1',
+    'ALLOWED_VERSIONS': ['v1'],
     # Remove BrowsableAPIRenderer in production for security
     'DEFAULT_RENDERER_CLASSES': [
         'rest_framework.renderers.JSONRenderer',
@@ -309,24 +320,32 @@ LOGGING = {
     'disable_existing_loggers': False,
     'formatters': {
         'verbose': {
-            'format': '{levelname} {asctime} {module} {process:d} {thread:d} {message}',
+            'format': '{levelname} {asctime} [{correlation_id}] {module} {process:d} {thread:d} {message}',
             'style': '{',
         },
         'simple': {
-            'format': '{levelname} {message}',
+            'format': '{levelname} [{correlation_id}] {message}',
             'style': '{',
+        },
+        'json': {
+            '()': 'pythonjsonlogger.jsonlogger.JsonFormatter',
+            'format': '%(asctime)s %(name)s %(levelname)s %(correlation_id)s %(message)s %(pathname)s %(lineno)d',
         },
     },
     'filters': {
         'require_debug_true': {
             '()': 'django.utils.log.RequireDebugTrue',
         },
+        'correlation_id': {
+            '()': 'welspring.correlation.CorrelationIdFilter',
+        },
     },
     'handlers': {
         'console': {
             'level': 'INFO',
             'class': 'logging.StreamHandler',
-            'formatter': 'simple'
+            'formatter': 'simple',
+            'filters': ['correlation_id'],
         },
         'file': {
             'level': 'INFO',
@@ -334,7 +353,8 @@ LOGGING = {
             'filename': BASE_DIR / 'logs' / 'welspring.log',
             'maxBytes': 1024 * 1024 * 15,  # 15MB
             'backupCount': 10,
-            'formatter': 'verbose',
+            'formatter': 'json' if not DEBUG else 'verbose',
+            'filters': ['correlation_id'],
         },
     },
     'root': {

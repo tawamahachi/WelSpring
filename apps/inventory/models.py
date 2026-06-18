@@ -253,22 +253,26 @@ class InventoryMovement(models.Model):
         return f"{self.movement_type} - {self.item.item_name} - {abs(self.quantity)}"
 
     def save(self, *args, **kwargs):
+        from django.db import transaction
         # Update item stock level
         is_new = self._state.adding
         super().save(*args, **kwargs)
 
         if is_new:
-            # Update current stock
-            self.item.current_stock += self.quantity
-            self.item.save(update_fields=['current_stock'])
+            with transaction.atomic():
+                # Lock the item row to prevent concurrent stock updates
+                item = InventoryItem.objects.select_for_update().get(pk=self.item.pk)
+                item.current_stock += self.quantity
+                item.save(update_fields=['current_stock'])
 
-            # Update batch quantity if applicable
-            if self.batch:
-                if self.movement_type == 'stock_in':
-                    self.batch.quantity += abs(self.quantity)
-                else:
-                    self.batch.quantity -= abs(self.quantity)
-                self.batch.save(update_fields=['quantity'])
+                # Update batch quantity if applicable
+                if self.batch:
+                    batch = InventoryBatch.objects.select_for_update().get(pk=self.batch.pk)
+                    if self.movement_type == 'stock_in':
+                        batch.quantity += abs(self.quantity)
+                    else:
+                        batch.quantity -= abs(self.quantity)
+                    batch.save(update_fields=['quantity'])
 
 
 class PurchaseOrder(models.Model):

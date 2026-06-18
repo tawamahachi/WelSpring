@@ -1,4 +1,5 @@
 from rest_framework import serializers
+from welspring.validators import InputSanitizationMixin, StrictValidationMixin
 from decimal import Decimal
 from .models import Bill, BillItem, Payment, MedicalAidClaim, ServicePrice
 
@@ -65,7 +66,7 @@ class BillListSerializer(serializers.ModelSerializer):
         ]
 
 
-class BillCreateSerializer(serializers.ModelSerializer):
+class BillCreateSerializer(InputSanitizationMixin, StrictValidationMixin, serializers.ModelSerializer):
     """Serializer for creating bills with items"""
     items = BillItemCreateSerializer(many=True, write_only=True)
 
@@ -122,7 +123,7 @@ class PaymentListSerializer(serializers.ModelSerializer):
         ]
 
 
-class PaymentCreateSerializer(serializers.ModelSerializer):
+class PaymentCreateSerializer(InputSanitizationMixin, StrictValidationMixin, serializers.ModelSerializer):
     """Serializer for creating payments"""
 
     class Meta:

@@ -1,8 +1,9 @@
 from rest_framework import serializers
+from welspring.validators import InputSanitizationMixin, StrictValidationMixin
 from .models import Patient, PatientDocument, PatientNote
 
 
-class PatientSerializer(serializers.ModelSerializer):
+class PatientSerializer(InputSanitizationMixin, StrictValidationMixin, serializers.ModelSerializer):
     """Serializer for Patient model"""
     age = serializers.SerializerMethodField()
     full_name = serializers.SerializerMethodField()
@@ -47,7 +48,7 @@ class PatientListSerializer(serializers.ModelSerializer):
         return obj.get_full_name()
 
 
-class PatientCreateSerializer(serializers.ModelSerializer):
+class PatientCreateSerializer(InputSanitizationMixin, StrictValidationMixin, serializers.ModelSerializer):
     """Serializer for creating patients"""
 
     class Meta:

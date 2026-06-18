@@ -1,6 +1,9 @@
 from rest_framework import serializers
 from django.contrib.auth import authenticate
 from .models import User, AuditLog, LoginHistory, Permission, RolePermission
+import logging
+
+logger = logging.getLogger('welspring')
 
 
 class UserSerializer(serializers.ModelSerializer):
@@ -62,13 +65,36 @@ class LoginSerializer(serializers.Serializer):
         password = data.get('password')
 
         if username and password:
+            # Check if user exists and is locked BEFORE authenticating
+            try:
+                user_obj = User.objects.get(username=username)
+                if user_obj.is_account_locked():
+                    logger.warning(f"Login attempt on locked account: {username}")
+                    raise serializers.ValidationError(
+                        "Account is temporarily locked due to too many failed attempts. "
+                        "Please try again later."
+                    )
+            except User.DoesNotExist:
+                pass  # Don't reveal whether username exists
+
             user = authenticate(username=username, password=password)
+
             if not user:
+                # Record the failed attempt if user exists
+                try:
+                    user_obj = User.objects.get(username=username)
+                    user_obj.record_failed_login()
+                    remaining = max(0, 5 - user_obj.failed_login_attempts)
+                    logger.warning(
+                        f"Failed login attempt for {username} "
+                        f"({user_obj.failed_login_attempts} total, {remaining} remaining)"
+                    )
+                except User.DoesNotExist:
+                    pass  # Don't reveal whether username exists
                 raise serializers.ValidationError("Invalid username or password")
+
             if not user.is_active:
                 raise serializers.ValidationError("User account is disabled")
-            if user.is_account_locked():
-                raise serializers.ValidationError("Account is temporarily locked. Please try again later")
         else:
             raise serializers.ValidationError("Must include username and password")
 

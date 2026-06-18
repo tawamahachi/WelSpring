@@ -3,7 +3,9 @@ from rest_framework.decorators import action
 from rest_framework.response import Response
 from django_filters.rest_framework import DjangoFilterBackend
 from django.utils import timezone
+from django.utils.html import escape as html_escape
 from django.db.models import Sum, Count, Q
+from django.db import transaction
 from decimal import Decimal
 
 from welspring.permissions import CanViewPatientRecords, CanEditPatientRecords
@@ -167,8 +169,8 @@ class BillViewSet(viewsets.ModelViewSet):
         for item in bill.items.all():
             items_html += f"""
                 <tr>
-                    <td>{item.get_service_type_display()}</td>
-                    <td>{item.description}</td>
+                    <td>{html_escape(item.get_service_type_display())}</td>
+                    <td>{html_escape(item.description)}</td>
                     <td class="text-center">{item.quantity}</td>
                     <td class="text-right">R {item.unit_price:,.2f}</td>
                     <td class="text-right">R {item.total_price:,.2f}</td>
@@ -184,8 +186,8 @@ class BillViewSet(viewsets.ModelViewSet):
                 payment_rows += f"""
                     <tr>
                         <td>{payment.payment_date.strftime('%d %B %Y')}</td>
-                        <td>{payment.get_payment_method_display()}</td>
-                        <td>{payment.reference_number or '-'}</td>
+                        <td>{html_escape(payment.get_payment_method_display())}</td>
+                        <td>{html_escape(payment.reference_number or '-')}</td>
                         <td class="text-right">R {payment.amount:,.2f}</td>
                     </tr>
                 """
@@ -398,10 +400,10 @@ class BillViewSet(viewsets.ModelViewSet):
             <div class="info-section">
                 <div class="bill-to">
                     <h3>Bill To</h3>
-                    <p class="patient-name">{bill.patient.get_full_name()}</p>
-                    <p>Patient ID: {bill.patient.patient_number}</p>
-                    {f'<p>ID Number: {bill.patient.id_number}</p>' if hasattr(bill.patient, 'id_number') and bill.patient.id_number else ''}
-                    {f'<p>Phone: {bill.patient.phone_number}</p>' if hasattr(bill.patient, 'phone_number') and bill.patient.phone_number else ''}
+                    <p class="patient-name">{html_escape(bill.patient.get_full_name())}</p>
+                    <p>Patient ID: {html_escape(bill.patient.patient_number)}</p>
+                    {f'<p>ID Number: {html_escape(bill.patient.id_number)}</p>' if hasattr(bill.patient, 'id_number') and bill.patient.id_number else ''}
+                    {f'<p>Phone: {html_escape(bill.patient.phone_number)}</p>' if hasattr(bill.patient, 'phone_number') and bill.patient.phone_number else ''}
                 </div>
                 <div class="bill-details">
                     <h3>Invoice Details</h3>
@@ -456,7 +458,7 @@ class BillViewSet(viewsets.ModelViewSet):
 
             {f'''<div class="notes">
                 <h3>Notes</h3>
-                <p>{bill.notes}</p>
+                <p>{html_escape(bill.notes)}</p>
             </div>''' if bill.notes else ''}
 
             <div class="footer">
@@ -683,27 +685,28 @@ class MedicalAidClaimViewSet(viewsets.ModelViewSet):
                 status=status.HTTP_400_BAD_REQUEST
             )
 
-        payment_date = request.data.get('payment_received_date')
-        if payment_date:
-            from datetime import datetime
-            claim.payment_received_date = datetime.strptime(payment_date, '%Y-%m-%d').date()
-        else:
-            claim.payment_received_date = timezone.now().date()
+        with transaction.atomic():
+            payment_date = request.data.get('payment_received_date')
+            if payment_date:
+                from datetime import datetime
+                claim.payment_received_date = datetime.strptime(payment_date, '%Y-%m-%d').date()
+            else:
+                claim.payment_received_date = timezone.now().date()
 
-        claim.status = 'paid'
-        claim.save()
+            claim.status = 'paid'
+            claim.save()
 
-        # Record payment on the bill if approved amount exists
-        if claim.approval_amount:
-            Payment.objects.create(
-                bill=claim.bill,
-                patient=claim.patient,
-                amount=claim.approval_amount,
-                payment_method='medical_aid',
-                reference_number=claim.reference_number,
-                transaction_status='successful',
-                notes=f"Medical aid payment - {claim.medical_aid_provider}"
-            )
+            # Record payment on the bill if approved amount exists
+            if claim.approval_amount:
+                Payment.objects.create(
+                    bill=claim.bill,
+                    patient=claim.patient,
+                    amount=claim.approval_amount,
+                    payment_method='medical_aid',
+                    reference_number=claim.reference_number,
+                    transaction_status='successful',
+                    notes=f"Medical aid payment - {claim.medical_aid_provider}"
+                )
 
         return Response({
             "message": "Claim marked as paid",

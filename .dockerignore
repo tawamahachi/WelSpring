@@ -1,0 +1,56 @@
+# ─── Build artifacts ───
+__pycache__/
+*.py[cod]
+*.egg-info/
+*.egg
+dist/
+build/
+
+# ─── Development ───
+.git/
+.github/
+.gitignore
+.vscode/
+.idea/
+*.md
+docs/
+
+# ─── Environment ───
+.env
+.env.*
+!.env.example
+venv/
+.venv/
+
+# ─── Database ───
+db.sqlite3
+db.sqlite3-journal
+
+# ─── Testing ───
+.pytest_cache/
+htmlcov/
+.coverage
+coverage.xml
+.tox/
+tests/
+
+# ─── IDE ───
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+nul
+
+# ─── Logs & backups ───
+logs/
+backups/
+*.log
+
+# ─── Docker ───
+Dockerfile
+docker-compose*.yml
+.dockerignore
+
+# ─── Frontend dev ───
+node_modules/

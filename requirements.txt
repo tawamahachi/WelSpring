@@ -52,6 +52,7 @@ phonenumbers==8.13.29
 
 # Monitoring & Logging
 sentry-sdk==1.40.0
+python-json-logger==2.0.7
 
 # Development tools
 django-debug-toolbar==4.3.0

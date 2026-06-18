@@ -1,4 +1,5 @@
 from rest_framework import serializers
+from welspring.validators import InputSanitizationMixin, StrictValidationMixin
 from django.utils import timezone
 from .models import Visit, Prescription, PrescriptionItem, ChronicMonitoring, LabTest, Referral
 from apps.patients.models import Patient
@@ -44,7 +45,7 @@ class VisitListSerializer(serializers.ModelSerializer):
         ]
 
 
-class VisitCreateSerializer(serializers.ModelSerializer):
+class VisitCreateSerializer(InputSanitizationMixin, StrictValidationMixin, serializers.ModelSerializer):
     """Serializer for creating visits"""
     diagnosis = serializers.CharField(required=False, allow_blank=True, default='')
 
@@ -119,7 +120,7 @@ class PrescriptionListSerializer(serializers.ModelSerializer):
         return obj.items.count()
 
 
-class PrescriptionCreateSerializer(serializers.ModelSerializer):
+class PrescriptionCreateSerializer(InputSanitizationMixin, StrictValidationMixin, serializers.ModelSerializer):
     """Serializer for creating prescriptions with items"""
     items = PrescriptionItemSerializer(many=True, write_only=True)
 
@@ -138,7 +139,7 @@ class PrescriptionCreateSerializer(serializers.ModelSerializer):
         return prescription
 
 
-class ChronicMonitoringSerializer(serializers.ModelSerializer):
+class ChronicMonitoringSerializer(InputSanitizationMixin, StrictValidationMixin, serializers.ModelSerializer):
     """Serializer for chronic disease monitoring records"""
     patient_name = serializers.CharField(source='patient.get_full_name', read_only=True)
     patient_number = serializers.CharField(source='patient.patient_number', read_only=True)

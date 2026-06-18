@@ -1,4 +1,5 @@
 from rest_framework import serializers
+from welspring.validators import InputSanitizationMixin, StrictValidationMixin
 from decimal import Decimal
 from .models import (
     Supplier, InventoryItem, InventoryBatch, InventoryMovement,
@@ -6,7 +7,7 @@ from .models import (
 )
 
 
-class SupplierSerializer(serializers.ModelSerializer):
+class SupplierSerializer(InputSanitizationMixin, StrictValidationMixin, serializers.ModelSerializer):
     """Serializer for suppliers"""
 
     class Meta:
@@ -150,7 +151,7 @@ class PurchaseOrderListSerializer(serializers.ModelSerializer):
         ]
 
 
-class PurchaseOrderCreateSerializer(serializers.ModelSerializer):
+class PurchaseOrderCreateSerializer(InputSanitizationMixin, StrictValidationMixin, serializers.ModelSerializer):
     """Serializer for creating purchase orders with items"""
     items = PurchaseOrderItemSerializer(many=True, write_only=True)
 

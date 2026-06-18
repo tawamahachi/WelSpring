@@ -1,0 +1,117 @@
+name: CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+
+env:
+  PYTHON_VERSION: '3.11'
+
+jobs:
+  lint:
+    name: Lint & Format
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Install linters
+        run: pip install black==24.1.1 isort==5.13.2 flake8==7.0.0
+      - name: Check black formatting
+        run: black --check apps/ welspring/ tests/
+      - name: Check import ordering
+        run: isort --check apps/ welspring/ tests/
+      - name: Run flake8
+        run: flake8 apps/ welspring/ tests/
+
+  security:
+    name: Security Scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Install security tools
+        run: pip install bandit pip-audit
+      - name: Run bandit
+        run: bandit -r apps/ welspring/ -ll --skip B101
+      - name: Audit dependencies
+        run: pip install -r requirements.txt && pip-audit
+        continue-on-error: true  # Advisory only initially
+
+  test:
+    name: Test Suite
+    runs-on: ubuntu-latest
+    needs: [lint]
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: welspring_test
+          POSTGRES_USER: welspring
+          POSTGRES_PASSWORD: testpassword
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+      redis:
+        image: redis:7
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      SECRET_KEY: test-secret-key-for-ci-pipeline-only-not-production
+      DEBUG: 'True'
+      DATABASE_URL: postgresql://welspring:testpassword@localhost:5432/welspring_test
+      REDIS_URL: redis://localhost:6379/0
+      SESSION_COOKIE_SECURE: 'False'
+      CSRF_COOKIE_SECURE: 'False'
+      DISABLE_RATE_LIMITING: 'True'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Cache pip packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/pip
+          key: ${{ runner.os }}-pip-${{ hashFiles('requirements.txt') }}
+      - name: Install dependencies
+        run: |
+          pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install python-json-logger
+      - name: Run migrations
+        run: python manage.py migrate --noinput
+      - name: Run tests with coverage
+        run: pytest --cov=apps --cov=welspring --cov-report=xml --cov-report=term-missing -v
+      - name: Upload coverage report
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coverage-report
+          path: coverage.xml
+
+  build:
+    name: Docker Build
+    runs-on: ubuntu-latest
+    needs: [test]
+    if: github.ref == 'refs/heads/main'
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build Docker image
+        run: docker build -t welspring:${{ github.sha }} .
+      - name: Verify image
+        run: docker images welspring:${{ github.sha }}

@@ -27,6 +27,9 @@ urlpatterns = [
     # Django Admin
     path('admin/', admin.site.urls),
 
+    # Health Check - unauthenticated, for load balancer probes
+    path('api/health/', include('health_check.urls')),
+
     # API Documentation - Protected (admin only in production)
     path('api/schema/', ProtectedSchemaView.as_view(), name='schema'),
     path('api/docs/', ProtectedSwaggerView.as_view(url_name='schema'), name='swagger-ui'),

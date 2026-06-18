@@ -8,6 +8,7 @@ from django_filters.rest_framework import DjangoFilterBackend
 from django.utils import timezone
 
 from welspring.permissions import IsAdmin
+from welspring.utils import get_client_ip
 from .models import User, AuditLog, LoginHistory, Permission, RolePermission
 from .serializers import (
     UserSerializer, UserCreateSerializer, PasswordChangeSerializer,
@@ -124,7 +125,7 @@ class AuthViewSet(viewsets.ViewSet):
             # Log login
             LoginHistory.objects.create(
                 user=user,
-                ip_address=self._get_client_ip(request),
+                ip_address=get_client_ip(request),
                 user_agent=request.META.get('HTTP_USER_AGENT', ''),
                 success=True
             )
@@ -133,7 +134,7 @@ class AuthViewSet(viewsets.ViewSet):
             AuditLog.objects.create(
                 user=user,
                 action='login',
-                ip_address=self._get_client_ip(request),
+                ip_address=get_client_ip(request),
                 user_agent=request.META.get('HTTP_USER_AGENT', '')
             )
 
@@ -164,7 +165,7 @@ class AuthViewSet(viewsets.ViewSet):
         AuditLog.objects.create(
             user=request.user,
             action='logout',
-            ip_address=self._get_client_ip(request),
+            ip_address=get_client_ip(request),
             user_agent=request.META.get('HTTP_USER_AGENT', '')
         )
 
@@ -172,15 +173,6 @@ class AuthViewSet(viewsets.ViewSet):
         logout(request)
 
         return Response({"message": "Successfully logged out"}, status=status.HTTP_200_OK)
-
-    def _get_client_ip(self, request):
-        """Get client IP address from request"""
-        x_forwarded_for = request.META.get('HTTP_X_FORWARDED_FOR')
-        if x_forwarded_for:
-            ip = x_forwarded_for.split(',')[0]
-        else:
-            ip = request.META.get('REMOTE_ADDR')
-        return ip
 
 
 class AuditLogViewSet(viewsets.ReadOnlyModelViewSet):

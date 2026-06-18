@@ -8,6 +8,7 @@ from django.core.cache import cache
 from django.http import JsonResponse, HttpResponseForbidden
 from django.conf import settings
 from django.utils.deprecation import MiddlewareMixin
+from welspring.utils import get_client_ip
 
 logger = logging.getLogger('welspring')
 
@@ -41,7 +42,7 @@ class RateLimitMiddleware(MiddlewareMixin):
         if settings.DEBUG and getattr(settings, 'DISABLE_RATE_LIMITING', False):
             return None
         
-        client_ip = self._get_client_ip(request)
+        client_ip = get_client_ip(request)
         path = request.path
         
         # Determine rate limit category
@@ -107,14 +108,7 @@ class RateLimitMiddleware(MiddlewareMixin):
             response['X-RateLimit-Reset'] = request._rate_limit_reset
         return response
     
-    def _get_client_ip(self, request):
-        """Get client IP address from request."""
-        x_forwarded_for = request.META.get('HTTP_X_FORWARDED_FOR')
-        if x_forwarded_for:
-            ip = x_forwarded_for.split(',')[0].strip()
-        else:
-            ip = request.META.get('REMOTE_ADDR', '127.0.0.1')
-        return ip
+
 
 
 class SecurityHeadersMiddleware(MiddlewareMixin):
@@ -175,7 +169,7 @@ class RequestSizeLimitMiddleware(MiddlewareMixin):
                 if content_length > self.MAX_REQUEST_SIZE:
                     logger.warning(
                         f"Request size limit exceeded: {content_length} bytes "
-                        f"from {self._get_client_ip(request)}"
+                        f"from {get_client_ip(request)}"
                     )
                     return JsonResponse(
                         {
@@ -189,12 +183,7 @@ class RequestSizeLimitMiddleware(MiddlewareMixin):
         
         return None
     
-    def _get_client_ip(self, request):
-        """Get client IP address from request."""
-        x_forwarded_for = request.META.get('HTTP_X_FORWARDED_FOR')
-        if x_forwarded_for:
-            return x_forwarded_for.split(',')[0].strip()
-        return request.META.get('REMOTE_ADDR', '127.0.0.1')
+
 
 
 class SQLInjectionProtectionMiddleware(MiddlewareMixin):
@@ -231,7 +220,7 @@ class SQLInjectionProtectionMiddleware(MiddlewareMixin):
             if self._contains_sql_injection(value):
                 logger.warning(
                     f"Potential SQL injection attempt detected in GET parameter '{key}' "
-                    f"from {self._get_client_ip(request)}"
+                    f"from {get_client_ip(request)}"
                 )
                 return JsonResponse(
                     {'error': 'Invalid request', 'detail': 'Request blocked for security reasons'},
@@ -244,7 +233,7 @@ class SQLInjectionProtectionMiddleware(MiddlewareMixin):
                 if isinstance(value, str) and self._contains_sql_injection(value):
                     logger.warning(
                         f"Potential SQL injection attempt detected in POST parameter '{key}' "
-                        f"from {self._get_client_ip(request)}"
+                        f"from {get_client_ip(request)}"
                     )
                     return JsonResponse(
                         {'error': 'Invalid request', 'detail': 'Request blocked for security reasons'},
@@ -264,12 +253,7 @@ class SQLInjectionProtectionMiddleware(MiddlewareMixin):
                 return True
         return False
     
-    def _get_client_ip(self, request):
-        """Get client IP address from request."""
-        x_forwarded_for = request.META.get('HTTP_X_FORWARDED_FOR')
-        if x_forwarded_for:
-            return x_forwarded_for.split(',')[0].strip()
-        return request.META.get('REMOTE_ADDR', '127.0.0.1')
+
 
 
 class AuditLoggingMiddleware(MiddlewareMixin):
@@ -307,15 +291,9 @@ class AuditLoggingMiddleware(MiddlewareMixin):
             
             logger.info(
                 f"AUDIT: {method} {path} by {username} "
-                f"from {self._get_client_ip(request)} - "
+                f"from {get_client_ip(request)} - "
                 f"Status: {response.status_code}"
             )
         
         return response
     
-    def _get_client_ip(self, request):
-        """Get client IP address from request."""
-        x_forwarded_for = request.META.get('HTTP_X_FORWARDED_FOR')
-        if x_forwarded_for:
-            return x_forwarded_for.split(',')[0].strip()
-        return request.META.get('REMOTE_ADDR', '127.0.0.1')
