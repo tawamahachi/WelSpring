@@ -225,10 +225,10 @@ function dashboardData() {
                     appointments_completed: appointmentStats.today?.completed || 0,
                     queue_waiting: queueStats.waiting || 0,
                     queue_urgent: queueStats.urgent || 0,
-                    total_patients: patientStats.total_active_patients || 0,
-                    chronic_patients: patientStats.total_chronic_patients || 0,
-                    revenue_today: billingStats.today?.amount_paid || '0.00',
-                    outstanding: billingStats.overall?.total_outstanding || '0.00'
+                    total_patients: patientStats.active || 0,
+                    chronic_patients: patientStats.chronic || 0,
+                    revenue_today: billingStats.today_paid || '0.00',
+                    outstanding: billingStats.outstanding || '0.00'
                 };
 
                 // Load today's appointments

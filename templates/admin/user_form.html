@@ -282,7 +282,7 @@ function userForm(mode, userId) {
                     method: method,
                     headers: {
                         'Content-Type': 'application/json',
-                        'X-CSRFToken': this.getCookie('csrftoken')
+                        'X-CSRFToken': '{{ csrf_token }}'
                     },
                     body: JSON.stringify(data)
                 });
@@ -292,7 +292,13 @@ function userForm(mode, userId) {
                     window.location.href = '/management/users/';
                 } else {
                     const errorData = await response.json();
-                    this.errors = Object.entries(errorData).map(([key, value]) => `${key}: ${value}`);
+                    if (errorData.error && errorData.error.details) {
+                        this.errors = Object.entries(errorData.error.details).map(([key, value]) => `${key}: ${value}`);
+                    } else if (errorData.error && errorData.error.message) {
+                        this.errors = [errorData.error.message];
+                    } else {
+                        this.errors = ['An error occurred. Please check your input.'];
+                    }
                 }
             } catch (error) {
                 console.error('Error submitting form:', error);

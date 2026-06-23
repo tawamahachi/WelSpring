@@ -329,6 +329,18 @@
                         <button @click="sidebarOpen = true" class="lg:hidden text-gray-500 hover:text-gray-700 mr-4">
                             <i class="fas fa-bars text-xl"></i>
                         </button>
+                        
+                        {% if request.resolver_match and request.resolver_match.url_name != 'dashboard' %}
+                        <!-- Desktop/Tablet Back Button -->
+                        <button onclick="smartGoBack()" class="mr-4 text-gray-500 hover:text-gray-800 bg-gray-100 hover:bg-gray-200 rounded-full w-8 h-8 hidden sm:flex items-center justify-center transition-colors" title="Go Back">
+                            <i class="fas fa-arrow-left text-sm"></i>
+                        </button>
+                        <!-- Mobile Back Button -->
+                        <button onclick="smartGoBack()" class="mr-4 text-gray-500 hover:text-gray-800 flex sm:hidden items-center justify-center transition-colors" title="Go Back">
+                            <i class="fas fa-arrow-left text-xl"></i>
+                        </button>
+                        {% endif %}
+
                         <div class="min-w-0">
                             <h2 class="text-lg sm:text-xl font-semibold text-gray-800 truncate">{% block page_title %}Dashboard{% endblock %}</h2>
                             <p class="text-xs sm:text-sm text-gray-500 truncate hidden sm:block font-body">{% block page_subtitle %}Welcome back, {{ user.full_name }}{% endblock %}</p>
@@ -377,6 +389,17 @@
             </main>
         </div>
     </div>
+
+    <!-- Smart Back Navigation -->
+    <script>
+        function smartGoBack() {
+            if (document.referrer && document.referrer.includes(window.location.host)) {
+                window.history.back();
+            } else {
+                window.location.href = "{% url 'dashboard' %}";
+            }
+        }
+    </script>
 
     <!-- Real-time Clock -->
     <script>

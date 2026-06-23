@@ -42,6 +42,7 @@ urlpatterns = [
     path('inventory/movements/', views.inventory_movements, name='inventory_movements'),
     path('inventory/purchase-orders/', views.purchase_order_list, name='purchase_order_list'),
     path('inventory/purchase-orders/new/', views.purchase_order_create, name='purchase_order_create'),
+    path('inventory/purchase-orders/<uuid:order_id>/', views.purchase_order_detail, name='purchase_order_detail'),
 
     # Services
     path('services/', views.service_menu, name='service_menu'),

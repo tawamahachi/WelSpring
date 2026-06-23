@@ -56,13 +56,20 @@ class RevenueReportView(ReportBaseView):
         outstanding = bills.aggregate(Sum('amount_outstanding'))['amount_outstanding__sum'] or Decimal('0')
 
         # Chart data - daily revenue
+        table_data = []
         daily_revenue = []
         labels = []
         current_date = date_from
         while current_date <= date_to:
+            daily_billed = bills.filter(bill_date=current_date).aggregate(Sum('total_amount'))['total_amount__sum'] or Decimal('0')
             daily_total = payments.filter(payment_date=current_date).aggregate(Sum('amount'))['amount__sum'] or Decimal('0')
             labels.append(current_date.strftime('%m/%d'))
             daily_revenue.append(float(daily_total))
+            table_data.append({
+                'date': current_date.strftime('%Y-%m-%d'),
+                'billed': f'${daily_billed:,.2f}',
+                'collected': f'${daily_total:,.2f}'
+            })
             current_date += timedelta(days=1)
 
         return Response({
@@ -85,8 +92,12 @@ class RevenueReportView(ReportBaseView):
                     }]
                 }
             },
-            'table_data': [],
-            'columns': [],
+            'table_data': table_data,
+            'columns': [
+                {'key': 'date', 'label': 'Date'},
+                {'key': 'billed', 'label': 'Amount Billed'},
+                {'key': 'collected', 'label': 'Amount Collected'}
+            ],
             'totals': {},
             'notes': f'Revenue data from {date_from} to {date_to}'
         })
@@ -229,6 +240,16 @@ class DailyCollectionReportView(ReportBaseView):
         for method_code, method_name in Payment.PAYMENT_METHOD_CHOICES:
             method_total = payments.filter(payment_method=method_code).aggregate(Sum('amount'))['amount__sum'] or Decimal('0')
             by_method[method_name] = float(method_total)
+            
+        table_data = []
+        for payment in payments.select_related('patient').order_by('-payment_date', '-payment_time')[:100]:
+            table_data.append({
+                'date': payment.payment_date.strftime('%Y-%m-%d'),
+                'patient': payment.patient.full_name,
+                'amount': f'${payment.amount:,.2f}',
+                'method': payment.get_payment_method_display(),
+                'reference': payment.reference_number or 'N/A'
+            })
 
         return Response({
             'summary': [
@@ -247,8 +268,14 @@ class DailyCollectionReportView(ReportBaseView):
                     }]
                 }
             },
-            'table_data': [],
-            'columns': [],
+            'table_data': table_data,
+            'columns': [
+                {'key': 'date', 'label': 'Date'},
+                {'key': 'patient', 'label': 'Patient'},
+                {'key': 'amount', 'label': 'Amount'},
+                {'key': 'method', 'label': 'Method'},
+                {'key': 'reference', 'label': 'Reference #'}
+            ],
             'totals': {},
             'notes': f'Collections from {date_from} to {date_to}'
         })
@@ -278,6 +305,18 @@ class PatientRegistrationReportView(ReportBaseView):
         male_count = patients.filter(gender='M').count()
         female_count = patients.filter(gender='F').count()
 
+        table_data = []
+        today_date = timezone.now().date()
+        for patient in patients.order_by('-created_at')[:100]:
+            age = (today_date - patient.date_of_birth).days // 365
+            table_data.append({
+                'date': patient.created_at.strftime('%Y-%m-%d'),
+                'name': patient.full_name,
+                'gender': patient.get_gender_display(),
+                'age': str(age),
+                'city': patient.city or 'N/A'
+            })
+
         return Response({
             'summary': [
                 {'label': 'New Patients', 'value': str(total_new)},
@@ -296,8 +335,14 @@ class PatientRegistrationReportView(ReportBaseView):
                     }]
                 }
             },
-            'table_data': [],
-            'columns': [],
+            'table_data': table_data,
+            'columns': [
+                {'key': 'date', 'label': 'Registration Date'},
+                {'key': 'name', 'label': 'Patient Name'},
+                {'key': 'gender', 'label': 'Gender'},
+                {'key': 'age', 'label': 'Age'},
+                {'key': 'city', 'label': 'City'}
+            ],
             'totals': {},
             'notes': f'Patient registrations from {date_from} to {date_to}'
         })
@@ -467,6 +512,17 @@ class NoShowsReportView(ReportBaseView):
         cancelled = appointments.filter(status='cancelled').count()
         no_shows = appointments.filter(status='no_show').count()
 
+        table_data = []
+        for apt in appointments.filter(status__in=['cancelled', 'no_show']).select_related('patient', 'practitioner').order_by('-appointment_date', '-appointment_time')[:100]:
+            table_data.append({
+                'date': apt.appointment_date.strftime('%Y-%m-%d'),
+                'time': apt.appointment_time,
+                'patient': apt.patient.full_name,
+                'provider': apt.practitioner.full_name if apt.practitioner else 'N/A',
+                'service': apt.service_type.replace('_', ' ').title(),
+                'status': apt.get_status_display()
+            })
+
         return Response({
             'summary': [
                 {'label': 'Total Appointments', 'value': str(total)},
@@ -492,8 +548,15 @@ class NoShowsReportView(ReportBaseView):
                     }]
                 }
             },
-            'table_data': [],
-            'columns': [],
+            'table_data': table_data,
+            'columns': [
+                {'key': 'date', 'label': 'Date'},
+                {'key': 'time', 'label': 'Time'},
+                {'key': 'patient', 'label': 'Patient'},
+                {'key': 'provider', 'label': 'Provider'},
+                {'key': 'service', 'label': 'Service'},
+                {'key': 'status', 'label': 'Status'}
+            ],
             'totals': {},
             'notes': f'Appointment data from {date_from} to {date_to}'
         })
@@ -591,12 +654,31 @@ class ServiceUtilizationReportView(ReportBaseView):
         date_from, date_to = self.get_date_range(request)
 
         # Count services
-        med_exams = MedicalExamination.objects.filter(examination_date__range=[date_from, date_to]).count()
+        med_exams = MedicalExamination.objects.filter(exam_date__range=[date_from, date_to]).count()
         ultrasounds = UltrasoundScan.objects.filter(scan_date__range=[date_from, date_to]).count()
-        wound_care = WoundCare.objects.filter(treatment_date__range=[date_from, date_to]).count()
-        family_planning = FamilyPlanning.objects.filter(service_date__range=[date_from, date_to]).count()
+        wound_care = WoundCare.objects.filter(assessment_date__range=[date_from, date_to]).count()
+        family_planning = FamilyPlanning.objects.filter(visit_date__range=[date_from, date_to]).count()
 
         total = med_exams + ultrasounds + wound_care + family_planning
+
+        table_data = []
+        current_date = date_from
+        while current_date <= date_to:
+            d_med = MedicalExamination.objects.filter(exam_date=current_date).count()
+            d_ultra = UltrasoundScan.objects.filter(scan_date=current_date).count()
+            d_wound = WoundCare.objects.filter(assessment_date=current_date).count()
+            d_fp = FamilyPlanning.objects.filter(visit_date=current_date).count()
+            
+            if d_med or d_ultra or d_wound or d_fp:
+                table_data.append({
+                    'date': current_date.strftime('%Y-%m-%d'),
+                    'med_exams': str(d_med),
+                    'ultrasounds': str(d_ultra),
+                    'wound_care': str(d_wound),
+                    'family_planning': str(d_fp),
+                    'total': str(d_med + d_ultra + d_wound + d_fp)
+                })
+            current_date += timedelta(days=1)
 
         return Response({
             'summary': [
@@ -616,8 +698,15 @@ class ServiceUtilizationReportView(ReportBaseView):
                     }]
                 }
             },
-            'table_data': [],
-            'columns': [],
+            'table_data': table_data,
+            'columns': [
+                {'key': 'date', 'label': 'Date'},
+                {'key': 'med_exams', 'label': 'Medical Exams'},
+                {'key': 'ultrasounds', 'label': 'Ultrasounds'},
+                {'key': 'wound_care', 'label': 'Wound Care'},
+                {'key': 'family_planning', 'label': 'Family Planning'},
+                {'key': 'total', 'label': 'Total Services'}
+            ],
             'totals': {},
             'notes': f'Service utilization from {date_from} to {date_to}'
         })
@@ -630,7 +719,8 @@ class DailySummaryReportView(ReportBaseView):
         today = timezone.now().date()
 
         # Today's stats
-        appointments = Appointment.objects.filter(appointment_date=today).count()
+        appointments_qs = Appointment.objects.filter(appointment_date=today).select_related('patient', 'practitioner')
+        appointments = appointments_qs.count()
         visits = Visit.objects.filter(visit_date=today).count()
         payments = Payment.objects.filter(
             payment_date=today,
@@ -638,6 +728,16 @@ class DailySummaryReportView(ReportBaseView):
         )
         revenue = payments.aggregate(Sum('amount'))['amount__sum'] or Decimal('0')
         new_patients = Patient.objects.filter(created_at__date=today).count()
+
+        table_data = []
+        for apt in appointments_qs.order_by('appointment_time')[:100]:
+            table_data.append({
+                'time': apt.appointment_time,
+                'patient': apt.patient.full_name,
+                'provider': apt.practitioner.full_name if apt.practitioner else 'N/A',
+                'service': apt.service_type.replace('_', ' ').title(),
+                'status': apt.get_status_display()
+            })
 
         return Response({
             'summary': [
@@ -647,8 +747,14 @@ class DailySummaryReportView(ReportBaseView):
                 {'label': 'New Patients', 'value': str(new_patients)},
             ],
             'chart_data': None,
-            'table_data': [],
-            'columns': [],
+            'table_data': table_data,
+            'columns': [
+                {'key': 'time', 'label': 'Time'},
+                {'key': 'patient', 'label': 'Patient'},
+                {'key': 'provider', 'label': 'Provider'},
+                {'key': 'service', 'label': 'Service'},
+                {'key': 'status', 'label': 'Status'}
+            ],
             'totals': {},
             'notes': f'Daily summary for {today}'
         })
@@ -797,6 +903,16 @@ class WaitTimesReportView(ReportBaseView):
             '31-45 min': sum(1 for t in wait_times if t > 30)
         }
 
+        table_data = []
+        for idx, apt in enumerate(appointments.select_related('patient', 'practitioner')[:100]):
+            table_data.append({
+                'date': apt.appointment_date.strftime('%Y-%m-%d'),
+                'time': apt.appointment_time,
+                'patient': apt.patient.full_name,
+                'provider': apt.practitioner.full_name if apt.practitioner else 'N/A',
+                'wait_time': f'{wait_times[idx]} minutes' if idx < len(wait_times) else 'N/A'
+            })
+
         return Response({
             'summary': [
                 {'label': 'Average Wait Time', 'value': f'{avg_wait:.1f} min'},
@@ -817,8 +933,14 @@ class WaitTimesReportView(ReportBaseView):
                     }]
                 }
             },
-            'table_data': [],
-            'columns': [],
+            'table_data': table_data,
+            'columns': [
+                {'key': 'date', 'label': 'Date'},
+                {'key': 'time', 'label': 'Time'},
+                {'key': 'patient', 'label': 'Patient'},
+                {'key': 'provider', 'label': 'Provider'},
+                {'key': 'wait_time', 'label': 'Wait Time'}
+            ],
             'totals': {},
             'notes': f'Wait time analysis from {date_from} to {date_to}'
         })

@@ -8,11 +8,19 @@ class MedicalExaminationSerializer(serializers.ModelSerializer):
     patient_number = serializers.CharField(source='patient.patient_number', read_only=True)
     examiner_name = serializers.CharField(source='examiner.full_name', read_only=True)
     exam_type_display = serializers.CharField(source='get_exam_type_display', read_only=True)
+    result = serializers.SerializerMethodField()
 
     class Meta:
         model = MedicalExamination
         fields = '__all__'
         read_only_fields = ['exam_id', 'exam_date', 'certificate_number', 'created_at', 'updated_at']
+
+    def get_result(self, obj):
+        if not obj.fit_for_purpose:
+            return 'unfit'
+        if obj.restrictions:
+            return 'conditional'
+        return 'fit'
 
 
 class MedicalExaminationListSerializer(serializers.ModelSerializer):
@@ -20,14 +28,22 @@ class MedicalExaminationListSerializer(serializers.ModelSerializer):
     patient_name = serializers.CharField(source='patient.get_full_name', read_only=True)
     exam_type_display = serializers.CharField(source='get_exam_type_display', read_only=True)
     examiner_name = serializers.CharField(source='examiner.get_full_name', read_only=True)
+    result = serializers.SerializerMethodField()
 
     class Meta:
         model = MedicalExamination
         fields = [
             'exam_id', 'patient', 'patient_name', 'exam_date',
             'exam_type', 'exam_type_display', 'fit_for_purpose',
-            'certificate_generated', 'certificate_number', 'examiner_name'
+            'certificate_generated', 'certificate_number', 'examiner_name', 'result'
         ]
+
+    def get_result(self, obj):
+        if not obj.fit_for_purpose:
+            return 'unfit'
+        if obj.restrictions:
+            return 'conditional'
+        return 'fit'
 
 
 class UltrasoundScanSerializer(serializers.ModelSerializer):

@@ -64,7 +64,7 @@ class AppointmentFactory(DjangoModelFactory):
     patient = factory.SubFactory(PatientFactory)
     appointment_date = factory.LazyFunction(lambda: timezone.now().date())
     appointment_time = factory.LazyFunction(lambda: timezone.now().time())
-    appointment_type = "consultation"
+    service_type = "consultation"
     status = "scheduled"
     created_by = factory.SubFactory(UserFactory)
 

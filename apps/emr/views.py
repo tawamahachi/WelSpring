@@ -91,6 +91,9 @@ class VisitViewSet(viewsets.ModelViewSet):
     def stats(self, request):
         """Get visit statistics"""
         today = timezone.now().date()
+        from datetime import timedelta
+        start_of_week = today - timedelta(days=today.weekday())
+        start_of_month = today.replace(day=1)
 
         stats = {
             'today': {
@@ -98,6 +101,8 @@ class VisitViewSet(viewsets.ModelViewSet):
                 'in_progress': self.queryset.filter(visit_date=today, status='in_progress').count(),
                 'completed': self.queryset.filter(visit_date=today, status='completed').count(),
             },
+            'week': self.queryset.filter(visit_date__gte=start_of_week).count(),
+            'month': self.queryset.filter(visit_date__gte=start_of_month).count(),
             'by_type': {},
             'total_all_time': self.queryset.count()
         }

@@ -252,7 +252,7 @@ function userDetail(userId) {
                     method: 'PATCH',
                     headers: {
                         'Content-Type': 'application/json',
-                        'X-CSRFToken': this.getCookie('csrftoken')
+                        'X-CSRFToken': '{{ csrf_token }}'
                     },
                     body: JSON.stringify({ is_active: !this.user.is_active })
                 });

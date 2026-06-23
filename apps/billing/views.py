@@ -122,10 +122,16 @@ class BillViewSet(viewsets.ModelViewSet):
         )
         overdue_amount = overdue_bills.aggregate(Sum('amount_outstanding'))['amount_outstanding__sum'] or Decimal('0.00')
 
+        # Get today's payments
+        from .models import Payment
+        today_payments = Payment.objects.filter(payment_date=today, transaction_status='successful')
+        today_paid = today_payments.aggregate(Sum('amount'))['amount__sum'] or Decimal('0.00')
+
         # Return flat structure that template expects
         stats = {
             'total': total_count,
             'total_paid': f"{total_paid:.2f}",
+            'today_paid': f"{today_paid:.2f}",
             'outstanding': f"{total_outstanding:.2f}",
             'overdue': f"{overdue_amount:.2f}",
             # Also include detailed stats for other use cases

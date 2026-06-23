@@ -249,7 +249,8 @@ function userManagement() {
             try {
                 const response = await fetch('/api/accounts/users/');
                 if (response.ok) {
-                    this.users = await response.json();
+                    const data = await response.json();
+                    this.users = data.results || data;
                     this.filteredUsers = this.users;
                     this.calculateStats();
                 } else {
@@ -294,7 +295,7 @@ function userManagement() {
                     method: 'PATCH',
                     headers: {
                         'Content-Type': 'application/json',
-                        'X-CSRFToken': this.getCookie('csrftoken')
+                        'X-CSRFToken': '{{ csrf_token }}'
                     },
                     body: JSON.stringify({ is_active: !user.is_active })
                 });

@@ -45,6 +45,26 @@ class MedicalExaminationViewSet(viewsets.ModelViewSet):
         return MedicalExaminationSerializer
 
     @action(detail=False, methods=['get'])
+    def stats(self, request):
+        """Get medical examination statistics"""
+        today = timezone.now().date()
+        start_of_month = today.replace(day=1)
+
+        total = self.queryset.count()
+        fit = self.queryset.filter(fit_for_purpose=True, restrictions='').count()
+        conditional = self.queryset.filter(fit_for_purpose=True).exclude(restrictions='').count()
+        unfit = self.queryset.filter(fit_for_purpose=False).count()
+        month = self.queryset.filter(exam_date__gte=start_of_month).count()
+
+        return Response({
+            'total': total,
+            'fit': fit,
+            'conditional': conditional,
+            'unfit': unfit,
+            'month': month
+        })
+
+    @action(detail=False, methods=['get'])
     def by_patient(self, request):
         """Get medical examinations for specific patient"""
         patient_id = request.query_params.get('patient_id')
@@ -306,6 +326,21 @@ class UltrasoundScanViewSet(viewsets.ModelViewSet):
         return UltrasoundScanSerializer
 
     @action(detail=False, methods=['get'])
+    def stats(self, request):
+        """Get ultrasound scan statistics"""
+        from datetime import timedelta
+        today = timezone.now().date()
+        start_of_week = today - timedelta(days=today.weekday())
+        start_of_month = today.replace(day=1)
+
+        return Response({
+            'total': self.queryset.count(),
+            'obstetric': self.queryset.filter(scan_type='obstetric').count(),
+            'week': self.queryset.filter(scan_date__gte=start_of_week).count(),
+            'month': self.queryset.filter(scan_date__gte=start_of_month).count(),
+        })
+
+    @action(detail=False, methods=['get'])
     def by_patient(self, request):
         """Get ultrasound scans for specific patient"""
         patient_id = request.query_params.get('patient_id')
@@ -465,6 +500,19 @@ class WoundCareViewSet(viewsets.ModelViewSet):
         if self.action == 'list':
             return WoundCareListSerializer
         return WoundCareSerializer
+
+    @action(detail=False, methods=['get'])
+    def stats(self, request):
+        """Get wound care statistics"""
+        today = timezone.now().date()
+        start_of_month = today.replace(day=1)
+        return Response({
+            'total': self.queryset.count(),
+            'improving': self.queryset.filter(healing_status='improving').count(),
+            'healed': self.queryset.filter(healing_status='healed').count(),
+            'needs_followup': self.queryset.filter(healing_status__in=['deteriorating', 'no_change']).count(),
+            'month': self.queryset.filter(assessment_date__gte=start_of_month).count(),
+        })
 
     @action(detail=False, methods=['get'])
     def by_patient(self, request):
@@ -640,6 +688,19 @@ class FamilyPlanningViewSet(viewsets.ModelViewSet):
         if self.action == 'list':
             return FamilyPlanningListSerializer
         return FamilyPlanningSerializer
+
+    @action(detail=False, methods=['get'])
+    def stats(self, request):
+        """Get family planning statistics"""
+        today = timezone.now().date()
+        start_of_month = today.replace(day=1)
+        return Response({
+            'total': self.queryset.values('patient').distinct().count(),
+            'iud': self.queryset.filter(method='iud').count(),
+            'injection': self.queryset.filter(method='injection').count(),
+            'followups_due': self.queryset.filter(next_appointment_date__lte=today).count(),
+            'month': self.queryset.filter(visit_date__gte=start_of_month).count(),
+        })
 
     @action(detail=False, methods=['get'])
     def by_patient(self, request):

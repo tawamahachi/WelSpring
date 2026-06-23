@@ -200,6 +200,15 @@ def purchase_order_create(request):
     return render(request, 'inventory/purchase_order_create.html')
 
 
+@login_required
+def purchase_order_detail(request, order_id):
+    """View purchase order details"""
+    if request.user.role not in ['admin', 'pharmacist']:
+        messages.error(request, 'You do not have permission to view purchase orders')
+        return redirect('dashboard')
+    return render(request, 'inventory/purchase_order_detail.html', {'order_id': order_id})
+
+
 # ==================== SERVICES ====================
 
 @login_required

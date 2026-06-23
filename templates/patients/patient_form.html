@@ -363,10 +363,19 @@ function patientForm() {
                     window.location.href = `/patients/${data.patient_id}/`;
                 } else {
                     const errorData = await response.json();
-                    this.errors = errorData;
-                    // Display errors to user
+                    let details = {};
                     let errorMsg = 'Please fix the following errors:\n';
-                    for (const [field, msgs] of Object.entries(errorData)) {
+                    
+                    if (errorData.error && errorData.error.details) {
+                        details = errorData.error.details;
+                    } else if (errorData.error && errorData.error.message) {
+                        errorMsg += `- ${errorData.error.message}\n`;
+                    } else {
+                        details = errorData;
+                    }
+
+                    this.errors = details;
+                    for (const [field, msgs] of Object.entries(details)) {
                         errorMsg += `- ${field}: ${Array.isArray(msgs) ? msgs.join(', ') : msgs}\n`;
                     }
                     console.error('Validation errors:', errorData);
