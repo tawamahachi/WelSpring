@@ -181,7 +181,7 @@ class User(AbstractBaseUser, PermissionsMixin):
 
     def can_view_patient_records(self):
         """Check if user can view patient records"""
-        return self.role in ['admin', 'doctor', 'nurse', 'pharmacist']
+        return self.role in ['admin', 'doctor', 'nurse', 'pharmacist', 'receptionist']
 
     def can_edit_patient_records(self):
         """Check if user can edit patient records"""

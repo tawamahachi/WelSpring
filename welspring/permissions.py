@@ -46,7 +46,7 @@ class IsPharmacist(permissions.BasePermission):
 class CanViewPatientRecords(permissions.BasePermission):
     """
     Permission to view patient records
-    Allowed: admin, doctor, nurse, pharmacist
+    Allowed: admin, doctor, nurse, pharmacist, receptionist
     """
 
     def has_permission(self, request, view):

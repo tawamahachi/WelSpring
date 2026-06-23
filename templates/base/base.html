@@ -156,12 +156,16 @@
         /* Sidebar scrollbar */
         aside ::-webkit-scrollbar-track { background: transparent; }
         aside ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); }
+        /* Sidebar slide transition for main content */
+        #main-content-wrapper {
+            transition: margin-left 0.3s ease-in-out;
+        }
     </style>
 
     {% block extra_head %}{% endblock %}
 </head>
-<body class="bg-gray-50 antialiased" x-data="{ sidebarOpen: false }">
-    <div class="min-h-screen flex">
+<body class="bg-gray-50 antialiased" x-data="sidebarController()" x-init="init()">
+    <div class="min-h-screen">
         <!-- Mobile Sidebar Overlay -->
         {% if user.is_authenticated %}
         <div x-show="sidebarOpen" 
@@ -171,13 +175,13 @@
              x-transition:leave="transition-opacity ease-linear duration-300"
              x-transition:leave-start="opacity-100"
              x-transition:leave-end="opacity-0"
-             @click="sidebarOpen = false"
-             class="fixed inset-0 z-40 bg-gray-900 bg-opacity-50 lg:hidden"></div>
+             @click="closeSidebar()"
+             class="fixed inset-0 z-40 bg-gray-900 bg-opacity-50 lg:hidden" style="display:none"></div>
         {% endif %}
 
-        <!-- Sidebar — Dark Forest -->
+        <!-- Sidebar — Dark Forest (always fixed, togglable) -->
         {% if user.is_authenticated %}
-        <aside class="fixed inset-y-0 left-0 z-50 w-64 bg-[#2D3B2D] transform transition-transform duration-300 ease-in-out lg:translate-x-0 lg:static lg:inset-0"
+        <aside class="fixed inset-y-0 left-0 z-50 w-64 bg-[#2D3B2D] transform transition-transform duration-300 ease-in-out"
                :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full'">
             <div class="h-full flex flex-col">
                 <!-- Logo -->
@@ -188,9 +192,9 @@
                         </h1>
                         <p class="text-[10px] text-white/40 mt-1 tracking-[0.2em] uppercase font-body">Clinic Management</p>
                     </div>
-                    <!-- Mobile close button -->
-                    <button @click="sidebarOpen = false" class="lg:hidden text-white/50 hover:text-white">
-                        <i class="fas fa-times text-xl"></i>
+                    <!-- Close button (all screen sizes) -->
+                    <button @click="closeSidebar()" class="text-white/50 hover:text-white transition-colors p-1 rounded-lg hover:bg-white/10">
+                        <i class="fas fa-times text-lg"></i>
                     </button>
                 </div>
 
@@ -320,14 +324,16 @@
         {% endif %}
 
         <!-- Main Content -->
-        <div class="flex-1 flex flex-col overflow-hidden lg:ml-0">
+        <div id="main-content-wrapper" class="flex flex-col min-h-screen"
+             :style="sidebarOpen ? 'margin-left: 256px;' : 'margin-left: 0;'">
             <!-- Top Header -->
             {% if user.is_authenticated %}
             <header class="bg-white border-b border-gray-200 sticky top-0 z-30">
                 <div class="px-4 sm:px-6 lg:px-8 py-4 flex items-center justify-between">
                     <div class="flex items-center">
-                        <button @click="sidebarOpen = true" class="lg:hidden text-gray-500 hover:text-gray-700 mr-4">
-                            <i class="fas fa-bars text-xl"></i>
+                        <!-- Sidebar toggle (all screen sizes) -->
+                        <button @click="toggleSidebar()" class="text-gray-500 hover:text-gray-700 mr-4 w-9 h-9 flex items-center justify-center rounded-lg hover:bg-gray-100 transition-colors" title="Toggle sidebar">
+                            <i class="fas fa-bars text-lg"></i>
                         </button>
                         
                         {% if request.resolver_match and request.resolver_match.url_name != 'dashboard' %}
@@ -365,7 +371,7 @@
             {% endif %}
 
             <!-- Page Content -->
-            <main class="flex-1 overflow-y-auto bg-gray-50 p-4 sm:p-6 lg:p-8">
+            <main class="flex-1 bg-gray-50 p-4 sm:p-6 lg:p-8">
                 <!-- Messages -->
                 {% if messages %}
                 <div class="mb-6 space-y-2" x-data="{ show: true }">
@@ -397,6 +403,30 @@
                 window.history.back();
             } else {
                 window.location.href = "{% url 'dashboard' %}";
+            }
+        }
+
+        function sidebarController() {
+            return {
+                sidebarOpen: false,
+                init() {
+                    // Restore sidebar state from localStorage
+                    const saved = localStorage.getItem('sidebarOpen');
+                    // Default: open on desktop (width >= 1024), closed on mobile
+                    if (saved !== null) {
+                        this.sidebarOpen = saved === 'true';
+                    } else {
+                        this.sidebarOpen = window.innerWidth >= 1024;
+                    }
+                },
+                toggleSidebar() {
+                    this.sidebarOpen = !this.sidebarOpen;
+                    localStorage.setItem('sidebarOpen', this.sidebarOpen);
+                },
+                closeSidebar() {
+                    this.sidebarOpen = false;
+                    localStorage.setItem('sidebarOpen', false);
+                }
             }
         }
     </script>
