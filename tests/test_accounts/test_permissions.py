@@ -13,6 +13,7 @@ from welspring.permissions import (
     IsPharmacist,
     CanViewPatientRecords,
     CanEditPatientRecords,
+    CanRegisterPatient,
     CanPrescribe,
     CanDispenseMedication,
     CanManageBilling,
@@ -94,6 +95,28 @@ class TestCanViewPatientRecords:
         user = UserFactory(receptionist=True)
         request = _make_request(factory, user)
         assert CanViewPatientRecords().has_permission(request, dummy_view) is False
+
+
+@pytest.mark.django_db
+class TestCanRegisterPatient:
+    """Demographics/registration: front desk included, but it is NOT clinical access."""
+
+    @pytest.mark.parametrize("role", ["admin", "doctor", "nurse", "pharmacist", "receptionist"])
+    def test_demographics_view_allowed(self, factory, dummy_view, role):
+        user = UserFactory(role=role)
+        request = _make_request(factory, user, method="get")
+        assert CanRegisterPatient().has_permission(request, dummy_view) is True
+
+    @pytest.mark.parametrize("role", ["admin", "doctor", "nurse", "receptionist"])
+    def test_register_allowed(self, factory, dummy_view, role):
+        user = UserFactory(role=role)
+        request = _make_request(factory, user, method="post")
+        assert CanRegisterPatient().has_permission(request, dummy_view) is True
+
+    def test_pharmacist_cannot_register(self, factory, dummy_view):
+        user = UserFactory(pharmacist=True)
+        request = _make_request(factory, user, method="post")
+        assert CanRegisterPatient().has_permission(request, dummy_view) is False
 
 
 @pytest.mark.django_db

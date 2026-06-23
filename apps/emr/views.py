@@ -8,6 +8,7 @@ from django.db.models import Count, Q
 from django.db import transaction
 
 from welspring.permissions import CanViewPatientRecords, CanEditPatientRecords, CanPrescribe, CanDispenseMedication, CanCreateServiceVisit
+from welspring.utils import serve_protected_file
 from .models import Visit, Prescription, PrescriptionItem, ChronicMonitoring, LabTest, Referral
 from .serializers import (
     VisitSerializer, VisitListSerializer, VisitCreateSerializer,
@@ -369,29 +370,29 @@ class VisitViewSet(viewsets.ModelViewSet):
 
             <div class="section">
                 <h3>Chief Complaint</h3>
-                <p>{visit.chief_complaint}</p>
+                <p>{html_escape(visit.chief_complaint)}</p>
             </div>
 
             {f'''<div class="section">
                 <h3>History of Present Illness</h3>
-                <p>{visit.history_present_illness}</p>
+                <p>{html_escape(visit.history_present_illness)}</p>
             </div>''' if visit.history_present_illness else ''}
 
             {vital_signs_html}
 
             {f'''<div class="section">
                 <h3>Physical Examination</h3>
-                <p>{visit.physical_examination}</p>
+                <p>{html_escape(visit.physical_examination)}</p>
             </div>''' if visit.physical_examination else ''}
 
             <div class="section">
                 <h3>Diagnosis</h3>
-                <p>{visit.diagnosis}</p>
+                <p>{html_escape(visit.diagnosis)}</p>
             </div>
 
             {f'''<div class="section">
                 <h3>Assessment & Plan</h3>
-                <p>{visit.assessment_plan}</p>
+                <p>{html_escape(visit.assessment_plan)}</p>
             </div>''' if visit.assessment_plan else ''}
 
             {prescriptions_html}
@@ -400,7 +401,7 @@ class VisitViewSet(viewsets.ModelViewSet):
 
             {f'''<div class="section">
                 <h3>Additional Notes</h3>
-                <p>{visit.visit_notes}</p>
+                <p>{html_escape(visit.visit_notes)}</p>
             </div>''' if visit.visit_notes else ''}
 
             <div class="footer">
@@ -723,6 +724,15 @@ class LabTestViewSet(viewsets.ModelViewSet):
 
         serializer = LabTestListSerializer(queryset, many=True)
         return Response(serializer.data)
+
+    @action(detail=True, methods=['get'])
+    def download_results(self, request, pk=None):
+        """Stream the uploaded lab-result file behind authentication (never via a public /media/ URL)."""
+        lab_test = self.get_object()
+        return serve_protected_file(
+            lab_test.results_file,
+            download_name=f"{lab_test.get_test_type_display()}-{lab_test.test_date}",
+        )
 
     @action(detail=True, methods=['post'])
     def add_results(self, request, pk=None):

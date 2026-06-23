@@ -2,6 +2,7 @@ from django.db import models
 from django.utils import timezone
 from django.core.validators import RegexValidator
 from django.utils.translation import gettext_lazy as _
+from encrypted_model_fields.fields import EncryptedCharField
 from apps.accounts.models import User
 import uuid
 
@@ -52,7 +53,7 @@ class Patient(models.Model):
     gender = models.CharField(max_length=1, choices=GENDER_CHOICES)
 
     # Identification
-    national_id = models.CharField(
+    national_id = EncryptedCharField(
         max_length=20,
         blank=True,
         validators=[RegexValidator(
@@ -115,7 +116,10 @@ class Patient(models.Model):
             models.Index(fields=['patient_number']),
             models.Index(fields=['first_name', 'last_name']),
             models.Index(fields=['phone_primary']),
-            models.Index(fields=['national_id']),
+            # NOTE: no index on `national_id` — it is an EncryptedCharField, so the
+            # stored value is non-deterministic ciphertext. An index (or equality/
+            # contains lookup) on it cannot work. Add a separate searchable blind-index
+            # (HMAC) column if national-ID lookup is needed later.
             models.Index(fields=['is_chronic_patient']),
             models.Index(fields=['status']),
         ]
@@ -244,3 +248,31 @@ class PatientNote(models.Model):
 
     def __str__(self):
         return f"Note for {self.patient.get_full_name()} - {self.created_at.date()}"
+
+
+class PatientConsent(models.Model):
+    """
+    Track patient consent for data processing and notifications
+    """
+    
+    CONSENT_TYPE_CHOICES = [
+        ('data_processing', 'Data Processing (Medical Records)'),
+        ('sms_notifications', 'SMS Notifications'),
+        ('data_sharing', 'Data Sharing with external providers'),
+    ]
+
+    consent_id = models.BigAutoField(primary_key=True)
+    patient = models.ForeignKey(Patient, on_delete=models.CASCADE, related_name='consents')
+    consent_type = models.CharField(max_length=50, choices=CONSENT_TYPE_CHOICES)
+    granted = models.BooleanField(default=False)
+    granted_at = models.DateTimeField(auto_now_add=True)
+    ip_address = models.GenericIPAddressField(null=True, blank=True)
+
+    class Meta:
+        db_table = 'patient_consents'
+        verbose_name = _('patient consent')
+        verbose_name_plural = _('patient consents')
+        unique_together = ['patient', 'consent_type']
+
+    def __str__(self):
+        return f"{self.get_consent_type_display()} - {self.patient.get_full_name()}: {'Granted' if self.granted else 'Denied'}"

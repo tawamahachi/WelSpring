@@ -13,6 +13,13 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # This MUST be set via environment variable in production
 SECRET_KEY = config('SECRET_KEY')  # No default - MUST be set in .env
 
+# FIELD_ENCRYPTION_KEY for django-encrypted-model-fields.
+# SECURITY: No default — this key decrypts all PHI (national IDs, SOAP notes,
+# diagnoses, lab results). A hardcoded default would make encryption worthless.
+# Generate with:
+#   python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
+FIELD_ENCRYPTION_KEY = config('FIELD_ENCRYPTION_KEY')  # MUST be set in .env
+
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = config('DEBUG', default=False, cast=bool)  # Default to False for safety
 
@@ -31,13 +38,14 @@ INSTALLED_APPS = [
 
     # Third-party apps
     'rest_framework',
-    'rest_framework.authtoken',
+    'rest_framework_simplejwt.token_blacklist',  # Enables refresh-token blacklist on logout/rotation
     'django_filters',
     'corsheaders',
     'drf_spectacular',
     'health_check',
     'health_check.db',
     'health_check.cache',
+    'encrypted_model_fields',
 
     # Local apps
     'frontend',  # Frontend templates app
@@ -58,13 +66,17 @@ MIDDLEWARE = [
     'welspring.correlation.CorrelationIdMiddleware',  # Request correlation IDs - must be early
     'welspring.middleware.RateLimitMiddleware',  # Rate limiting - must be early
     'welspring.middleware.RequestSizeLimitMiddleware',  # Request size limiting
-    'welspring.middleware.SQLInjectionProtectionMiddleware',  # SQL injection protection
+    # NOTE: SQL-injection protection is enforced at the serializer layer via
+    # welspring.validators.StrictValidationMixin (works on JSON bodies). The old
+    # blocklist middleware was removed: it never inspected JSON request bodies and
+    # false-positived on legitimate clinical text. Django's ORM is parameterized.
     'corsheaders.middleware.CorsMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
+    'welspring.middleware.PasswordExpiryMiddleware',  # Uses the messages framework — MUST come after MessageMiddleware
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
     'welspring.middleware.SecurityHeadersMiddleware',  # Security headers
     'welspring.middleware.AuditLoggingMiddleware',  # Audit logging - must be late
@@ -108,6 +120,15 @@ if config('DATABASE_URL', default=''):
         )
     }
 else:
+    # No DATABASE_URL set. SQLite is fine for development, but refusing it in
+    # production prevents a catastrophic footgun: silently running on an ephemeral
+    # SQLite file that is wiped on every container restart (total data loss).
+    if not DEBUG:
+        from django.core.exceptions import ImproperlyConfigured
+        raise ImproperlyConfigured(
+            "DATABASE_URL must be set when DEBUG=False. Refusing to start on a "
+            "SQLite fallback in production to avoid silent data loss."
+        )
     DATABASES = {
         'default': {
             'ENGINE': 'django.db.backends.sqlite3',
@@ -164,6 +185,11 @@ SECURE_BROWSER_XSS_FILTER = True
 SECURE_CONTENT_TYPE_NOSNIFF = True
 X_FRAME_OPTIONS = 'DENY'
 
+# Only trust the X-Forwarded-For header when running behind a trusted reverse proxy
+# (nginx / load balancer). Leave False when gunicorn is exposed directly, so that
+# rate-limit buckets and audit-log IPs can't be spoofed via a forged header.
+USE_X_FORWARDED_FOR = config('USE_X_FORWARDED_FOR', default=False, cast=bool)
+
 # Production-only security settings
 if not DEBUG:
     SECURE_SSL_REDIRECT = True
@@ -209,7 +235,7 @@ REST_FRAMEWORK = {
     'DEFAULT_SCHEMA_CLASS': 'drf_spectacular.openapi.AutoSchema',
     'DEFAULT_AUTHENTICATION_CLASSES': [
         'rest_framework.authentication.SessionAuthentication',
-        'rest_framework.authentication.TokenAuthentication',
+        'rest_framework_simplejwt.authentication.JWTAuthentication',
     ],
     'DEFAULT_PERMISSION_CLASSES': [
         'rest_framework.permissions.IsAuthenticated',
@@ -246,6 +272,19 @@ REST_FRAMEWORK = {
     'EXCEPTION_HANDLER': 'welspring.exception_handlers.custom_exception_handler',
 }
 
+# SimpleJWT Configuration
+from datetime import timedelta
+SIMPLE_JWT = {
+    'ACCESS_TOKEN_LIFETIME': timedelta(minutes=30),
+    'REFRESH_TOKEN_LIFETIME': timedelta(days=1),
+    'ROTATE_REFRESH_TOKENS': True,
+    'BLACKLIST_AFTER_ROTATION': True,
+    'UPDATE_LAST_LOGIN': True,
+    # Custom User uses a UUID primary key named `user_id` (not the default `id`)
+    'USER_ID_FIELD': 'user_id',
+    'USER_ID_CLAIM': 'user_id',
+}
+
 # DRF Spectacular (API Documentation) settings
 SPECTACULAR_SETTINGS = {
     'TITLE': 'Wellspring Clinic Management API',
@@ -272,6 +311,23 @@ CELERY_TASK_SERIALIZER = 'json'
 CELERY_RESULT_SERIALIZER = 'json'
 CELERY_TIMEZONE = TIME_ZONE
 CELERY_BEAT_SCHEDULER = 'django_celery_beat.schedulers:DatabaseScheduler'
+
+# Scheduled tasks (synced into django-celery-beat's DB scheduler on startup).
+from celery.schedules import crontab
+CELERY_BEAT_SCHEDULE = {
+    'daily-database-backup': {
+        'task': 'apps.accounts.tasks.backup_database_task',
+        'schedule': crontab(hour=2, minute=0),  # 02:00 daily
+    },
+    'daily-low-stock-check': {
+        'task': 'apps.inventory.tasks.check_low_stock_alerts',
+        'schedule': crontab(hour=6, minute=0),  # 06:00 daily
+    },
+    'daily-expiry-check': {
+        'task': 'apps.inventory.tasks.check_expiring_batches',
+        'schedule': crontab(hour=6, minute=15),  # 06:15 daily
+    },
+}
 
 # Cache Configuration
 # Use dummy cache for development, Redis for production
@@ -314,6 +370,17 @@ PAYNOW_INTEGRATION_KEY = config('PAYNOW_INTEGRATION_KEY', default='')
 PAYNOW_RETURN_URL = config('PAYNOW_RETURN_URL', default='http://localhost:8000/payments/return/')
 PAYNOW_RESULT_URL = config('PAYNOW_RESULT_URL', default='http://localhost:8000/payments/webhook/')
 
+# Clinic / Invoice details (shown on printed invoices). Configure per deployment in .env.
+# Defaults are Zimbabwe-oriented (the clinic's operating jurisdiction); private
+# clinics in Zimbabwe commonly bill in USD.
+CLINIC_NAME = config('CLINIC_NAME', default='WelSpring Medical Centre')
+CLINIC_TAGLINE = config('CLINIC_TAGLINE', default='Quality Healthcare for Everyone')
+CLINIC_PHONE = config('CLINIC_PHONE', default='+263 24 2123456')
+CLINIC_EMAIL = config('CLINIC_EMAIL', default='billing@welspringclinic.co.zw')
+CLINIC_VAT_NO = config('CLINIC_VAT_NO', default='')              # ZIMRA VAT / BP number
+CLINIC_BANK_DETAILS = config('CLINIC_BANK_DETAILS', default='')  # e.g. "CBZ | Acc: 1234567890 | Branch: ..."
+CLINIC_CURRENCY_SYMBOL = config('CLINIC_CURRENCY_SYMBOL', default='US$')
+
 # Logging Configuration
 LOGGING = {
     'version': 1,
@@ -339,13 +406,16 @@ LOGGING = {
         'correlation_id': {
             '()': 'welspring.correlation.CorrelationIdFilter',
         },
+        'redact_phi': {
+            '()': 'welspring.logging_filters.RedactPHIFilter',
+        },
     },
     'handlers': {
         'console': {
             'level': 'INFO',
             'class': 'logging.StreamHandler',
             'formatter': 'simple',
-            'filters': ['correlation_id'],
+            'filters': ['correlation_id', 'redact_phi'],
         },
         'file': {
             'level': 'INFO',
@@ -354,7 +424,7 @@ LOGGING = {
             'maxBytes': 1024 * 1024 * 15,  # 15MB
             'backupCount': 10,
             'formatter': 'json' if not DEBUG else 'verbose',
-            'filters': ['correlation_id'],
+            'filters': ['correlation_id', 'redact_phi'],
         },
     },
     'root': {

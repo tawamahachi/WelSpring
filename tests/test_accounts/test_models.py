@@ -97,6 +97,20 @@ class TestUserModel:
         user.save()
         assert user.is_account_locked() is False
 
+    def test_failed_count_resets_after_lock_expiry(self):
+        """After a lock expires, a new failed attempt starts a fresh count
+        (not an immediate re-lock at the stale count of 5)."""
+        user = UserFactory()
+        for _ in range(5):
+            user.record_failed_login()
+        # Lock has expired
+        user.locked_until = timezone.now() - timezone.timedelta(minutes=1)
+        user.save()
+
+        user.record_failed_login()
+        assert user.failed_login_attempts == 1
+        assert user.is_account_locked() is False
+
     # ── Role-based permission checks ──
 
     @pytest.mark.parametrize(
@@ -126,6 +140,34 @@ class TestUserModel:
     def test_can_edit_patient_records(self, role, expected):
         user = UserFactory(role=role)
         assert user.can_edit_patient_records() is expected
+
+    @pytest.mark.parametrize(
+        "role,expected",
+        [
+            ("admin", True),
+            ("doctor", True),
+            ("nurse", True),
+            ("receptionist", True),   # front desk views demographics
+            ("pharmacist", True),
+        ],
+    )
+    def test_can_access_demographics(self, role, expected):
+        user = UserFactory(role=role)
+        assert user.can_access_demographics() is expected
+
+    @pytest.mark.parametrize(
+        "role,expected",
+        [
+            ("admin", True),
+            ("doctor", True),
+            ("nurse", True),
+            ("receptionist", True),   # front desk registers patients
+            ("pharmacist", False),
+        ],
+    )
+    def test_can_register_patients(self, role, expected):
+        user = UserFactory(role=role)
+        assert user.can_register_patients() is expected
 
     @pytest.mark.parametrize(
         "role,expected",

@@ -7,6 +7,7 @@ from django.conf import settings
 from django.conf.urls.static import static
 from drf_spectacular.views import SpectacularAPIView, SpectacularRedocView, SpectacularSwaggerView
 from rest_framework.permissions import IsAdminUser
+from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 import frontend.urls
 
 
@@ -34,6 +35,10 @@ urlpatterns = [
     path('api/schema/', ProtectedSchemaView.as_view(), name='schema'),
     path('api/docs/', ProtectedSwaggerView.as_view(url_name='schema'), name='swagger-ui'),
     path('api/redoc/', ProtectedRedocView.as_view(url_name='schema'), name='redoc'),
+
+    # API Authentication Endpoints
+    path('api/token/', TokenObtainPairView.as_view(), name='token_obtain_pair'),
+    path('api/token/refresh/', TokenRefreshView.as_view(), name='token_refresh'),
 
     # API Endpoints
     path('api/accounts/', include('apps.accounts.urls')),

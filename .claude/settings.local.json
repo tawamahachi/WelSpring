@@ -20,7 +20,8 @@
       "Bash(netstat:*)",
       "Bash(findstr:*)",
       "Bash(find:*)",
-      "Bash(curl:*)"
+      "Bash(curl:*)",
+      "Bash(grep -iE '\\\\.env$|\\\\.env\\\\.|secret|\\\\.sqlite3')"
     ],
     "deny": [],
     "ask": []

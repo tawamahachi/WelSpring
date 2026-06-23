@@ -1,8 +1,10 @@
+import logging
 from rest_framework import viewsets, status, filters
 from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated, AllowAny
-from rest_framework.authtoken.models import Token
+from rest_framework_simplejwt.tokens import RefreshToken
+from rest_framework_simplejwt.exceptions import TokenError
 from django.contrib.auth import login, logout
 from django_filters.rest_framework import DjangoFilterBackend
 from django.utils import timezone
@@ -15,6 +17,8 @@ from .serializers import (
     LoginSerializer, AuditLogSerializer, LoginHistorySerializer,
     PermissionSerializer, RolePermissionSerializer
 )
+
+logger = logging.getLogger('welspring')
 
 
 class UserViewSet(viewsets.ModelViewSet):
@@ -115,8 +119,9 @@ class AuthViewSet(viewsets.ViewSet):
             # Reset failed login attempts on successful login
             user.reset_failed_login_attempts()
 
-            # Create or get token
-            token, _ = Token.objects.get_or_create(user=user)
+            # Issue short-lived JWT access + rotating refresh token.
+            # (Replaces the old non-expiring DRF authtoken.)
+            refresh = RefreshToken.for_user(user)
 
             # Update last login
             user.last_login = timezone.now()
@@ -138,11 +143,12 @@ class AuthViewSet(viewsets.ViewSet):
                 user_agent=request.META.get('HTTP_USER_AGENT', '')
             )
 
-            # Login to session
+            # Login to session (server-rendered frontend uses session auth)
             login(request, user)
 
             return Response({
-                'token': token.key,
+                'access': str(refresh.access_token),
+                'refresh': str(refresh),
                 'user_id': user.user_id,
                 'username': user.username,
                 'email': user.email,
@@ -154,12 +160,14 @@ class AuthViewSet(viewsets.ViewSet):
 
     @action(detail=False, methods=['post'], permission_classes=[IsAuthenticated])
     def logout(self, request):
-        """Logout user and delete token"""
-        try:
-            # Delete auth token
-            request.user.auth_token.delete()
-        except Exception:
-            pass
+        """Logout user. Blacklists the supplied refresh token and clears the session."""
+        # Blacklist the refresh token so it can no longer be used to mint new access tokens.
+        refresh_token = request.data.get('refresh')
+        if refresh_token:
+            try:
+                RefreshToken(refresh_token).blacklist()
+            except TokenError:
+                pass  # Already expired/blacklisted/invalid — nothing to do
 
         # Log logout
         AuditLog.objects.create(
@@ -274,5 +282,10 @@ class RolePermissionViewSet(viewsets.ModelViewSet):
             return Response({'message': 'Permissions updated successfully'}, status=status.HTTP_200_OK)
         except Permission.DoesNotExist:
             return Response({'error': 'Invalid permission code'}, status=status.HTTP_400_BAD_REQUEST)
-        except Exception as e:
-            return Response({'error': str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+        except Exception:
+            # Don't leak internal exception details to the client.
+            logger.exception("Bulk role-permission update failed")
+            return Response(
+                {'error': 'An unexpected error occurred while updating permissions.'},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            )

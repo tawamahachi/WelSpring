@@ -12,6 +12,7 @@ urlpatterns = [
     # Accounts
     path('accounts/login/', views.login_view, name='login'),
     path('accounts/logout/', views.logout_view, name='logout'),
+    path('accounts/change-password/', views.change_password_view, name='change_password'),
 
     # Patients
     path('patients/', views.patient_list, name='patient_list'),

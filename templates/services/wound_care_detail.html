@@ -1,12 +1,13 @@
 {% extends 'base/base.html' %}
 
+{% load static %}
 {% block title %}Wound Care Details - Wellspring Clinic{% endblock %}
 {% block page_title %}Wound Care Record{% endblock %}
 {% block page_subtitle %}Assessment and treatment details{% endblock %}
 
 {% block extra_head %}
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
+<script src="{% static 'vendor/jspdf.umd.min.js' %}"></script>
+<script src="{% static 'vendor/jspdf.plugin.autotable.min.js' %}"></script>
 {% endblock %}
 
 {% block content %}

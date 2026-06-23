@@ -189,14 +189,26 @@ class LabTestSerializer(serializers.ModelSerializer):
     ordered_by_name = serializers.CharField(source='ordered_by.full_name', read_only=True)
     reviewed_by_name = serializers.CharField(source='reviewed_by.full_name', read_only=True)
     has_results = serializers.SerializerMethodField()
+    results_file_url = serializers.SerializerMethodField()
 
     class Meta:
         model = LabTest
         fields = '__all__'
         read_only_fields = ['test_id', 'test_date', 'created_at', 'updated_at']
+        # `results_file` is write-only so the raw MEDIA path is never returned;
+        # clients fetch it through the authenticated `results_file_url`.
+        extra_kwargs = {'results_file': {'write_only': True}}
 
     def get_has_results(self, obj):
         return bool(obj.results or obj.results_file)
+
+    def get_results_file_url(self, obj):
+        if not obj.results_file:
+            return None
+        request = self.context.get('request')
+        from django.urls import reverse
+        url = reverse('lab-test-download-results', kwargs={'pk': obj.pk})
+        return request.build_absolute_uri(url) if request else url
 
 
 class LabTestListSerializer(serializers.ModelSerializer):

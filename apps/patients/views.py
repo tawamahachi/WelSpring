@@ -4,7 +4,8 @@ from rest_framework.response import Response
 from django_filters.rest_framework import DjangoFilterBackend
 from django.utils import timezone
 
-from welspring.permissions import CanViewPatientRecords, CanEditPatientRecords
+from welspring.permissions import CanViewPatientRecords, CanEditPatientRecords, CanRegisterPatient
+from welspring.utils import serve_protected_file
 from .models import Patient, PatientDocument, PatientNote
 from .serializers import (
     PatientSerializer, PatientListSerializer, PatientCreateSerializer,
@@ -27,15 +28,19 @@ class PatientViewSet(viewsets.ModelViewSet):
     overdue_chronic: Get chronic patients overdue for review
     """
     queryset = Patient.objects.all()
-    permission_classes = [CanViewPatientRecords, CanEditPatientRecords]
+    # Demographics/registration: front-desk receptionists included; clinical EMR is gated
+    # separately (CanViewPatientRecords) on the EMR endpoints.
+    permission_classes = [CanRegisterPatient]
     filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
     filterset_fields = [
         'status', 'is_chronic_patient', 'gender',
         'city', 'medical_aid_provider'
     ]
+    # NOTE: `national_id` is intentionally excluded — it is encrypted at rest, so a
+    # SearchFilter `icontains` against the ciphertext always returns nothing.
     search_fields = [
         'first_name', 'last_name', 'patient_number',
-        'phone_primary', 'national_id', 'email'
+        'phone_primary', 'email'
     ]
     ordering_fields = ['created_at', 'last_name', 'patient_number', 'date_of_birth']
     ordering = ['-created_at']
@@ -127,6 +132,12 @@ class PatientDocumentViewSet(viewsets.ModelViewSet):
 
     def perform_create(self, serializer):
         serializer.save(uploaded_by=self.request.user)
+
+    @action(detail=True, methods=['get'])
+    def download(self, request, pk=None):
+        """Stream the document file behind authentication (never via a public /media/ URL)."""
+        document = self.get_object()
+        return serve_protected_file(document.file, download_name=f"{document.title}")
 
 
 class PatientNoteViewSet(viewsets.ModelViewSet):

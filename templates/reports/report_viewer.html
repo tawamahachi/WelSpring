@@ -1,5 +1,6 @@
 {% extends 'base/base.html' %}
 
+{% load static %}
 {% block title %}{{ report_title }} - Wellspring Clinic{% endblock %}
 {% block page_title %}{{ report_title }}{% endblock %}
 {% block page_subtitle %}{{ report_subtitle }}{% endblock %}
@@ -111,7 +112,7 @@
     </div>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="{% static 'vendor/chart.umd.min.js' %}"></script>
 <script>
 function reportViewer(reportType) {
     return {

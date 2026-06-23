@@ -112,7 +112,7 @@ class TestBillAPI:
         resp = doctor_client.get(f"{self.LIST_URL}overdue/")
         assert resp.status_code == status.HTTP_200_OK
 
-    def test_cancel_bill(self, doctor_client):
+    def test_cancel_bill(self, receptionist_client):
         from apps.billing.models import Bill
 
         patient = PatientFactory()
@@ -122,17 +122,36 @@ class TestBillAPI:
             created_by=UserFactory(receptionist=True),
         )
 
-        resp = doctor_client.post(f"{self.LIST_URL}{bill.bill_id}/cancel/")
+        resp = receptionist_client.post(f"{self.LIST_URL}{bill.bill_id}/cancel/")
         assert resp.status_code == status.HTTP_200_OK
         bill.refresh_from_db()
         assert bill.status == "cancelled"
+
+    def test_print_invoice_uses_configured_clinic_details(self, doctor_client, settings):
+        """M6: invoice shows the configured currency/clinic details, not SA hardcoded values."""
+        from apps.billing.models import Bill
+
+        settings.CLINIC_CURRENCY_SYMBOL = "US$"
+        settings.CLINIC_NAME = "WelSpring Medical Centre"
+        patient = PatientFactory()
+        bill = Bill.objects.create(
+            patient=patient,
+            subtotal=Decimal("100.00"),
+            created_by=UserFactory(receptionist=True),
+        )
+        resp = doctor_client.get(f"{self.LIST_URL}{bill.bill_id}/print/")
+        assert resp.status_code == status.HTTP_200_OK
+        html = resp.content.decode()
+        assert "US$" in html and "WelSpring Medical Centre" in html
+        # South-African remnants must be gone.
+        assert "+27" not in html and "co.za" not in html and "FNB" not in html
 
 
 @pytest.mark.django_db
 class TestMedicalAidClaimWorkflow:
     """Test the full medical aid claim lifecycle: submit → approve → pay."""
 
-    def test_approve_claim(self, doctor_client):
+    def test_approve_claim(self, receptionist_client):
         from apps.billing.models import Bill, MedicalAidClaim
 
         patient = PatientFactory(medical_aid_provider="CIMAS")
@@ -151,7 +170,7 @@ class TestMedicalAidClaimWorkflow:
             status="submitted",
         )
 
-        resp = doctor_client.post(
+        resp = receptionist_client.post(
             f"/api/billing/medical-aid-claims/{claim.claim_id}/approve/",
             {"approval_amount": "450.00"},
             format="json",
@@ -161,7 +180,7 @@ class TestMedicalAidClaimWorkflow:
         assert claim.status == "approved"
         assert claim.approval_amount == Decimal("450.00")
 
-    def test_reject_claim(self, doctor_client):
+    def test_reject_claim(self, receptionist_client):
         from apps.billing.models import Bill, MedicalAidClaim
 
         patient = PatientFactory()
@@ -180,7 +199,7 @@ class TestMedicalAidClaimWorkflow:
             status="submitted",
         )
 
-        resp = doctor_client.post(
+        resp = receptionist_client.post(
             f"/api/billing/medical-aid-claims/{claim.claim_id}/reject/",
             {"rejection_reason": "Insufficient coverage"},
             format="json",
@@ -189,7 +208,7 @@ class TestMedicalAidClaimWorkflow:
         claim.refresh_from_db()
         assert claim.status == "rejected"
 
-    def test_mark_paid_creates_payment(self, doctor_client):
+    def test_mark_paid_creates_payment(self, receptionist_client):
         from apps.billing.models import Bill, MedicalAidClaim, Payment
 
         patient = PatientFactory()
@@ -209,7 +228,7 @@ class TestMedicalAidClaimWorkflow:
             status="approved",
         )
 
-        resp = doctor_client.post(
+        resp = receptionist_client.post(
             f"/api/billing/medical-aid-claims/{claim.claim_id}/mark_paid/",
             format="json",
         )

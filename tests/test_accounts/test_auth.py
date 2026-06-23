@@ -18,7 +18,8 @@ class TestLogin:
         user = UserFactory(username="loginuser")
         resp = api_client.post(self.URL, {"username": "loginuser", "password": "TestPass123!"})
         assert resp.status_code == status.HTTP_200_OK
-        assert "token" in resp.data
+        assert "access" in resp.data
+        assert "refresh" in resp.data
         assert resp.data["username"] == "loginuser"
         assert resp.data["role"] == user.role
 

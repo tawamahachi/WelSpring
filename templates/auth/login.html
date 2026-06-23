@@ -1,3 +1,4 @@
+{% load static %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -11,48 +12,10 @@
     <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;0,800;1,400&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
 
     <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    colors: {
-                        forest: {
-                            50: '#f4f9ef',
-                            100: '#EAF2E0',
-                            200: '#C5D9A4',
-                            300: '#9ABF72',
-                            400: '#74A648',
-                            500: '#4A7C28',
-                            600: '#3D6B1A',
-                            700: '#2D5016',
-                            800: '#253F13',
-                            900: '#1a2e0e',
-                        },
-                        cream: {
-                            50: '#FFFDF9',
-                            100: '#FAF7F2',
-                            200: '#F5F0E8',
-                            300: '#E8E2D8',
-                            400: '#D5CCBE',
-                        },
-                        accent: {
-                            400: '#D4A84B',
-                            500: '#C48B2C',
-                            600: '#A67424',
-                        },
-                    },
-                    fontFamily: {
-                        'display': ['"Playfair Display"', 'serif'],
-                        'body': ['"DM Sans"', 'sans-serif'],
-                    }
-                }
-            }
-        }
-    </script>
+    <link rel="stylesheet" href="{% static 'vendor/tailwind.css' %}">
 
     <!-- Font Awesome -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="{% static 'vendor/fontawesome/css/all.min.css' %}">
 
     <style>
         body { font-family: 'DM Sans', sans-serif; }
@@ -221,6 +184,6 @@
     </div>
 
     <!-- Alpine.js for password toggle -->
-    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <script defer src="{% static 'vendor/alpine.min.js' %}"></script>
 </body>
 </html>

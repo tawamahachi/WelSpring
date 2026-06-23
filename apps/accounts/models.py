@@ -62,6 +62,10 @@ class UserManager(BaseUserManager):
         email = self.normalize_email(email)
         user = self.model(username=username, email=email, **extra_fields)
         user.set_password(password)
+        # Stamp the password age so brand-new accounts aren't treated as
+        # immediately "expired" by is_password_expired() (NULL == expired).
+        if not user.password_changed_at:
+            user.password_changed_at = timezone.now()
         user.save(using=self._db)
         return user
 
@@ -162,6 +166,11 @@ class User(AbstractBaseUser, PermissionsMixin):
 
     def record_failed_login(self):
         """Record failed login attempt and lock account if necessary"""
+        # If a previous lockout has already expired, start counting fresh so a single
+        # late attempt doesn't immediately re-lock the account at the stale count.
+        if self.locked_until and timezone.now() >= self.locked_until:
+            self.failed_login_attempts = 0
+            self.locked_until = None
         self.failed_login_attempts += 1
         if self.failed_login_attempts >= 5:
             # Lock account for 15 minutes
@@ -180,12 +189,22 @@ class User(AbstractBaseUser, PermissionsMixin):
         return self.is_active and self.is_staff
 
     def can_view_patient_records(self):
-        """Check if user can view patient records"""
-        return self.role in ['admin', 'doctor', 'nurse', 'pharmacist', 'receptionist']
+        """Can view CLINICAL patient records (EMR: visits, diagnoses, labs, prescriptions).
+        Receptionists are excluded — they are front-desk only (see can_access_demographics)."""
+        return self.role in ['admin', 'doctor', 'nurse', 'pharmacist']
 
     def can_edit_patient_records(self):
-        """Check if user can edit patient records"""
+        """Can edit CLINICAL patient records."""
         return self.role in ['admin', 'doctor', 'nurse']
+
+    def can_access_demographics(self):
+        """Can view patient demographics/registration data (name, contact, medical aid).
+        Front-desk receptionists are included; this does NOT grant clinical EMR access."""
+        return self.role in ['admin', 'doctor', 'nurse', 'pharmacist', 'receptionist']
+
+    def can_register_patients(self):
+        """Can create/edit patient demographic records (registration)."""
+        return self.role in ['admin', 'doctor', 'nurse', 'receptionist']
 
     def can_prescribe(self):
         """Check if user can prescribe medication"""

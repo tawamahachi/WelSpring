@@ -67,11 +67,21 @@ class PatientDocumentSerializer(serializers.ModelSerializer):
     """Serializer for patient documents"""
     patient_name = serializers.CharField(source='patient.get_full_name', read_only=True)
     uploaded_by_name = serializers.CharField(source='uploaded_by.full_name', read_only=True)
+    download_url = serializers.SerializerMethodField()
 
     class Meta:
         model = PatientDocument
         fields = '__all__'
         read_only_fields = ['document_id', 'file_size', 'uploaded_at', 'uploaded_by']
+        # `file` is write-only: uploads are accepted, but the raw MEDIA path is never
+        # returned. Clients fetch the file through the authenticated `download_url`.
+        extra_kwargs = {'file': {'write_only': True}}
+
+    def get_download_url(self, obj):
+        request = self.context.get('request')
+        from django.urls import reverse
+        url = reverse('patient-document-download', kwargs={'pk': obj.pk})
+        return request.build_absolute_uri(url) if request else url
 
 
 class PatientNoteSerializer(serializers.ModelSerializer):

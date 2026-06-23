@@ -1,3 +1,4 @@
+{% load static %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -5,144 +6,33 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}Wellspring Clinic Management System{% endblock %}</title>
 
+    <!-- CRITICAL: Synchronous sidebar state script — must run before any paint to prevent layout shift -->
+    <script>
+        (function() {
+            var saved = localStorage.getItem('sidebarOpen');
+            var isOpen = (saved !== null) ? (saved === 'true') : (window.innerWidth >= 1024);
+            if (isOpen) {
+                document.documentElement.classList.add('sidebar-initially-open');
+            }
+        })();
+    </script>
+
     <!-- Google Fonts: Playfair Display + DM Sans -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;0,800;1,400&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
 
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    colors: {
-                        primary: {
-                            50: '#f4f9ef',
-                            100: '#EAF2E0',
-                            200: '#C5D9A4',
-                            300: '#9ABF72',
-                            400: '#74A648',
-                            500: '#4A7C28',
-                            600: '#3D6B1A',
-                            700: '#2D5016',
-                            800: '#253F13',
-                            900: '#1a2e0e',
-                        },
-                        blue: {
-                            50: '#f4f9ef',
-                            100: '#EAF2E0',
-                            200: '#C5D9A4',
-                            300: '#9ABF72',
-                            400: '#74A648',
-                            500: '#4A7C28',
-                            600: '#3D6B1A',
-                            700: '#2D5016',
-                            800: '#253F13',
-                            900: '#1a2e0e',
-                        },
-                        indigo: {
-                            50: '#f4f9ef',
-                            100: '#EAF2E0',
-                            200: '#C5D9A4',
-                            300: '#9ABF72',
-                            400: '#74A648',
-                            500: '#4A7C28',
-                            600: '#3D6B1A',
-                            700: '#2D5016',
-                            800: '#253F13',
-                            900: '#1a2e0e',
-                        },
-                        green: {
-                            50: '#f0f7ea',
-                            100: '#E0F0D0',
-                            200: '#BDD99F',
-                            300: '#97C06E',
-                            400: '#7BAF4A',
-                            500: '#6B8F3C',
-                            600: '#537030',
-                            700: '#3F5425',
-                            800: '#30401D',
-                            900: '#222F15',
-                        },
-                        yellow: {
-                            50: '#fdf8f0',
-                            100: '#FAF0DC',
-                            200: '#F5DFB4',
-                            300: '#E8C47A',
-                            400: '#D4A84B',
-                            500: '#C48B2C',
-                            600: '#A67424',
-                            700: '#885C1D',
-                            800: '#6E4A18',
-                            900: '#5A3D14',
-                        },
-                        orange: {
-                            50: '#fdf5ef',
-                            100: '#FAE8D4',
-                            200: '#F0CCA3',
-                            300: '#DDA86E',
-                            400: '#CC8844',
-                            500: '#B87333',
-                            600: '#995D28',
-                            700: '#7A4A20',
-                            800: '#613B19',
-                            900: '#4D2F14',
-                        },
-                        purple: {
-                            50: '#f7f4f0',
-                            100: '#F0E8DA',
-                            200: '#DDC9AD',
-                            300: '#C5A57C',
-                            400: '#AD8556',
-                            500: '#8B6B3C',
-                            600: '#745830',
-                            700: '#5D4626',
-                            800: '#4A381F',
-                            900: '#3A2C18',
-                        },
-                        red: {
-                            50: '#fef2f0',
-                            100: '#FDEAEA',
-                            200: '#F8CACA',
-                            300: '#F0A0A0',
-                            400: '#E07070',
-                            500: '#C44040',
-                            600: '#9B2C2C',
-                            700: '#7A2222',
-                            800: '#5C1A1A',
-                            900: '#441414',
-                        },
-                        gray: {
-                            50: '#FAF7F2',
-                            100: '#F5F0E8',
-                            200: '#E8E2D8',
-                            300: '#D5CCBE',
-                            400: '#B5AA98',
-                            500: '#9A9080',
-                            600: '#7A7068',
-                            700: '#5A5248',
-                            800: '#3D3832',
-                            900: '#2D2B26',
-                        },
-                    },
-                    fontFamily: {
-                        'display': ['"Playfair Display"', 'serif'],
-                        'body': ['"DM Sans"', 'sans-serif'],
-                    }
-                }
-            }
-        }
-    </script>
+    <!-- Tailwind CSS (compiled locally from tailwind.config.js — no external CDN) -->
+    <link rel="stylesheet" href="{% static 'vendor/tailwind.css' %}">
 
-    <!-- Alpine.js -->
-    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <!-- Alpine.js (self-hosted) -->
+    <script defer src="{% static 'vendor/alpine.min.js' %}"></script>
 
-    <!-- HTMX -->
-    <script src="https://unpkg.com/htmx.org@1.9.10"></script>
+    <!-- HTMX (self-hosted) -->
+    <script src="{% static 'vendor/htmx.min.js' %}"></script>
 
-    <!-- Font Awesome -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Font Awesome (self-hosted) -->
+    <link rel="stylesheet" href="{% static 'vendor/fontawesome/css/all.min.css' %}">
 
     <style>
         body { font-family: 'DM Sans', sans-serif; }
@@ -156,9 +46,42 @@
         /* Sidebar scrollbar */
         aside ::-webkit-scrollbar-track { background: transparent; }
         aside ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); }
-        /* Sidebar slide transition for main content */
+
+        /*
+         * LAYOUT SHIFT FIX
+         * The inline script above sets .sidebar-initially-open on <html> synchronously
+         * before paint so the main content starts at the correct margin — no jump.
+         * The transition is disabled on first load via [x-cloak] trick, then re-enabled
+         * after Alpine initialises.
+         */
         #main-content-wrapper {
+            /* No transition on initial load — set by Alpine after init */
+            transition: none;
+            margin-left: 0;
+        }
+        html.sidebar-initially-open #main-content-wrapper {
+            margin-left: 256px;
+        }
+        /* Re-enable smooth transition once Alpine is ready (class added in init()) */
+        #main-content-wrapper.transitions-ready {
             transition: margin-left 0.3s ease-in-out;
+        }
+
+        /* Sidebar: start in correct position immediately via the html class */
+        html.sidebar-initially-open aside {
+            transform: translateX(0);
+        }
+
+        /*
+         * Prevent FOUC: body starts invisible and is revealed once Alpine
+         * has finished its init() so the layout is already correct.
+         */
+        body {
+            opacity: 0;
+        }
+        body.alpine-ready {
+            opacity: 1;
+            transition: opacity 0.15s ease;
         }
     </style>
 
@@ -314,7 +237,10 @@
                             <p class="text-sm font-medium text-white/80 font-body">{{ user.full_name }}</p>
                             <p class="text-xs text-white/40 font-body">{{ user.get_role_display }}</p>
                         </div>
-                        <a href="{% url 'logout' %}" class="text-white/30 hover:text-white/60 transition-colors">
+                        <a href="{% url 'change_password' %}" title="Change password" class="text-white/30 hover:text-white/60 transition-colors mr-3">
+                            <i class="fas fa-key"></i>
+                        </a>
+                        <a href="{% url 'logout' %}" title="Log out" class="text-white/30 hover:text-white/60 transition-colors">
                             <i class="fas fa-sign-out-alt"></i>
                         </a>
                     </div>
@@ -325,14 +251,18 @@
 
         <!-- Main Content -->
         <div id="main-content-wrapper" class="flex flex-col min-h-screen"
+             :class="sidebarOpen ? 'sidebar-open' : ''"
              :style="sidebarOpen ? 'margin-left: 256px;' : 'margin-left: 0;'">
             <!-- Top Header -->
             {% if user.is_authenticated %}
             <header class="bg-white border-b border-gray-200 sticky top-0 z-30">
                 <div class="px-4 sm:px-6 lg:px-8 py-4 flex items-center justify-between">
                     <div class="flex items-center">
-                        <!-- Sidebar toggle (all screen sizes) -->
-                        <button @click="toggleSidebar()" class="text-gray-500 hover:text-gray-700 mr-4 w-9 h-9 flex items-center justify-center rounded-lg hover:bg-gray-100 transition-colors" title="Toggle sidebar">
+                        <!-- Sidebar toggle (all screen sizes) — hidden when sidebar is open -->
+                        <button x-show="!sidebarOpen"
+                                @click="toggleSidebar()"
+                                class="text-gray-500 hover:text-gray-700 mr-4 w-9 h-9 flex items-center justify-center rounded-lg hover:bg-gray-100 transition-colors"
+                                title="Toggle sidebar">
                             <i class="fas fa-bars text-lg"></i>
                         </button>
                         
@@ -408,21 +338,28 @@
 
         function sidebarController() {
             return {
-                sidebarOpen: false,
+                // Pre-read localStorage synchronously so Alpine's initial value
+                // matches what the inline <head> script already applied — no jump.
+                sidebarOpen: (function() {
+                    var saved = localStorage.getItem('sidebarOpen');
+                    return (saved !== null) ? (saved === 'true') : (window.innerWidth >= 1024);
+                })(),
+
                 init() {
-                    // Restore sidebar state from localStorage
-                    const saved = localStorage.getItem('sidebarOpen');
-                    // Default: open on desktop (width >= 1024), closed on mobile
-                    if (saved !== null) {
-                        this.sidebarOpen = saved === 'true';
-                    } else {
-                        this.sidebarOpen = window.innerWidth >= 1024;
-                    }
+                    // Layout is already correct (set by head script + Alpine initial value).
+                    // Now enable smooth transitions and reveal the page.
+                    this.$nextTick(() => {
+                        const wrapper = document.getElementById('main-content-wrapper');
+                        if (wrapper) wrapper.classList.add('transitions-ready');
+                        document.body.classList.add('alpine-ready');
+                    });
                 },
+
                 toggleSidebar() {
                     this.sidebarOpen = !this.sidebarOpen;
                     localStorage.setItem('sidebarOpen', this.sidebarOpen);
                 },
+
                 closeSidebar() {
                     this.sidebarOpen = false;
                     localStorage.setItem('sidebarOpen', false);

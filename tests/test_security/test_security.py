@@ -10,7 +10,6 @@ from welspring.middleware import (
     RateLimitMiddleware,
     SecurityHeadersMiddleware,
     RequestSizeLimitMiddleware,
-    SQLInjectionProtectionMiddleware,
 )
 from welspring.validators import (
     validate_phone_number,
@@ -21,39 +20,6 @@ from welspring.validators import (
     StrictValidationMixin,
 )
 from django.core.exceptions import ValidationError
-
-
-class TestSQLInjectionMiddleware:
-    """Tests for SQL injection detection middleware."""
-
-    @pytest.fixture
-    def middleware(self):
-        return SQLInjectionProtectionMiddleware(get_response=lambda r: HttpResponse())
-
-    @pytest.fixture
-    def rf(self):
-        return RequestFactory()
-
-    @pytest.mark.parametrize(
-        "payload",
-        [
-            "'; DROP TABLE users;--",
-            "' OR '1'='1",
-            "' UNION SELECT * FROM users--",
-            "admin'--",
-            "1=1",
-        ],
-    )
-    def test_blocks_sql_injection_in_get(self, middleware, rf, payload):
-        request = rf.get("/api/patients/", {"search": payload})
-        response = middleware.process_request(request)
-        assert response is not None
-        assert response.status_code == 400
-
-    def test_allows_normal_query(self, middleware, rf):
-        request = rf.get("/api/patients/", {"search": "John Doe"})
-        response = middleware.process_request(request)
-        assert response is None  # Passes through
 
 
 class TestSecurityHeadersMiddleware:

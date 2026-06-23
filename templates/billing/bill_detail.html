@@ -1,5 +1,6 @@
 {% extends 'base/base.html' %}
 
+{% load static %}
 {% block title %}Bill Details - Wellspring Clinic{% endblock %}
 {% block page_title %}Bill Details{% endblock %}
 {% block page_subtitle %}Invoice Management{% endblock %}
@@ -173,8 +174,8 @@
 </div>
 
 <!-- Include jsPDF library for PDF generation -->
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
+<script src="{% static 'vendor/jspdf.umd.min.js' %}"></script>
+<script src="{% static 'vendor/jspdf.plugin.autotable.min.js' %}"></script>
 
 <script>
 function billDetail(billId) {

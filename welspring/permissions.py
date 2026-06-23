@@ -55,6 +55,21 @@ class CanViewPatientRecords(permissions.BasePermission):
         return request.user.can_view_patient_records()
 
 
+class CanRegisterPatient(permissions.BasePermission):
+    """
+    Permission for patient demographics / registration (NOT clinical EMR).
+    View: admin, doctor, nurse, pharmacist, receptionist (front desk included).
+    Write (register/edit demographics): admin, doctor, nurse, receptionist.
+    """
+
+    def has_permission(self, request, view):
+        if not (request.user and request.user.is_authenticated):
+            return False
+        if request.method in permissions.SAFE_METHODS:
+            return request.user.can_access_demographics()
+        return request.user.can_register_patients()
+
+
 class CanEditPatientRecords(permissions.BasePermission):
     """
     Permission to edit patient records

@@ -10,7 +10,7 @@ services:
     env_file:
       - .env
     environment:
-      - DATABASE_URL=postgresql://welspring:welspring_pass@db:5432/welspring_db
+      - DATABASE_URL=postgresql://welspring:${POSTGRES_PASSWORD:-welspring_pass}@db:5432/welspring_db
       - REDIS_URL=redis://redis:6379/0
     depends_on:
       db:
@@ -40,7 +40,7 @@ services:
     environment:
       POSTGRES_DB: welspring_db
       POSTGRES_USER: welspring
-      POSTGRES_PASSWORD: welspring_pass
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-welspring_pass}
     volumes:
       - postgres_data:/var/lib/postgresql/data
     ports:
@@ -72,7 +72,7 @@ services:
     env_file:
       - .env
     environment:
-      - DATABASE_URL=postgresql://welspring:welspring_pass@db:5432/welspring_db
+      - DATABASE_URL=postgresql://welspring:${POSTGRES_PASSWORD:-welspring_pass}@db:5432/welspring_db
       - REDIS_URL=redis://redis:6379/0
     depends_on:
       db:
@@ -88,7 +88,7 @@ services:
     env_file:
       - .env
     environment:
-      - DATABASE_URL=postgresql://welspring:welspring_pass@db:5432/welspring_db
+      - DATABASE_URL=postgresql://welspring:${POSTGRES_PASSWORD:-welspring_pass}@db:5432/welspring_db
       - REDIS_URL=redis://redis:6379/0
     depends_on:
       db:

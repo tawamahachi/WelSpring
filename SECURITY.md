@@ -43,12 +43,16 @@ class PatientSerializer(InputSanitizationMixin, StrictValidationMixin, serialize
 
 ### 3. SQL Injection Protection
 
-**Middleware:** `welspring.middleware.SQLInjectionProtectionMiddleware`
+**Primary controls:** Django ORM parameterized queries + serializer-level validation
+(`welspring.validators.StrictValidationMixin` / `InputSanitizationMixin`).
 
-- Django ORM provides built-in protection against SQL injection
-- Additional middleware layer detects common SQL injection patterns
-- All queries use parameterized statements
+- Django ORM uses parameterized statements (built-in SQLi protection)
+- DRF serializers reject dangerous content (e.g. `<script>`, `javascript:` URIs) on JSON input
 - No raw SQL queries are used in the codebase
+
+> Note: a legacy `SQLInjectionProtectionMiddleware` blocklist was removed — it never
+> inspected JSON request bodies (the actual API surface) and false-positived on
+> legitimate clinical text. The serializer-layer validation above is the real control.
 
 ### 4. Authentication & Authorization
 

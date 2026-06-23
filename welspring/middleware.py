@@ -6,6 +6,7 @@ import logging
 from collections import defaultdict
 from django.core.cache import cache
 from django.http import JsonResponse, HttpResponseForbidden
+from django.shortcuts import redirect
 from django.conf import settings
 from django.utils.deprecation import MiddlewareMixin
 from welspring.utils import get_client_ip
@@ -107,6 +108,44 @@ class RateLimitMiddleware(MiddlewareMixin):
             response['X-RateLimit-Remaining'] = request._rate_limit_remaining
             response['X-RateLimit-Reset'] = request._rate_limit_reset
         return response
+
+
+class PasswordExpiryMiddleware(MiddlewareMixin):
+    """
+    Middleware to force users to change their password if it has expired.
+    Exempts the change-password URL and logout URL to prevent redirect loops.
+    """
+    
+    EXEMPT_PATHS = [
+        '/accounts/change-password/',
+        '/accounts/logout/',
+        '/api/auth/password/',
+        '/api/auth/logout/',
+    ]
+    
+    def process_request(self, request):
+        if not request.user.is_authenticated:
+            return None
+            
+        # Check if password has expired
+        if getattr(request.user, 'is_password_expired', lambda: False)():
+            # Skip redirect if already on an exempt path
+            if not any(request.path.startswith(path) for path in self.EXEMPT_PATHS):
+                # For API requests, return 403
+                if request.path.startswith('/api/'):
+                    return JsonResponse({
+                        'error': 'Password expired',
+                        'detail': 'Your password has expired. Please change it.'
+                    }, status=403)
+                
+                # For frontend requests, send the user to the change-password page
+                # (an EXEMPT_PATHS entry, so no redirect loop). The user stays
+                # logged in and can set a new password to continue.
+                from django.contrib import messages
+                messages.warning(request, 'Your password has expired. Please set a new password to continue.')
+                return redirect('change_password')
+        
+        return None
     
 
 
@@ -120,12 +159,17 @@ class SecurityHeadersMiddleware(MiddlewareMixin):
         """Add security headers to response."""
         
         # Content Security Policy
+        # All JS/CSS is now self-hosted (see static/vendor/), so no external script
+        # or style origins are allow-listed. Only Google Fonts remains external.
+        # 'unsafe-inline' is still required (inline <style>/<script> and Alpine handlers
+        # in templates); 'unsafe-eval' is required by Alpine.js expression evaluation.
+        # Removing those would need vendored Google Fonts + the Alpine CSP build.
         csp_directives = [
             "default-src 'self'",
-            "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.tailwindcss.com https://unpkg.com",
-            "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.tailwindcss.com",
+            "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
+            "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
             "font-src 'self' https://fonts.gstatic.com",
-            "img-src 'self' data: https:",
+            "img-src 'self' data:",
             "connect-src 'self'",
             "frame-ancestors 'self'",
             "base-uri 'self'",
@@ -185,115 +229,94 @@ class RequestSizeLimitMiddleware(MiddlewareMixin):
     
 
 
-
-class SQLInjectionProtectionMiddleware(MiddlewareMixin):
-    """
-    Middleware to detect and block potential SQL injection attempts.
-    Note: Django's ORM already provides protection, this is an additional layer.
-    """
-    
-    # Common SQL injection patterns
-    SQL_PATTERNS = [
-        "'; DROP TABLE",
-        "'; DELETE FROM",
-        "' OR '1'='1",
-        "' OR 1=1",
-        "'; --",
-        "' UNION SELECT",
-        "' UNION ALL SELECT",
-        "1=1",
-        "' AND '1'='1",
-        "admin'--",
-        "' OR ''='",
-        "/**/",
-        "EXEC xp_",
-        "EXECUTE xp_",
-        "CAST(",
-        "CONVERT(",
-        "DECLARE @",
-    ]
-    
-    def process_request(self, request):
-        """Check for SQL injection patterns in request data."""
-        # Check GET parameters
-        for key, value in request.GET.items():
-            if self._contains_sql_injection(value):
-                logger.warning(
-                    f"Potential SQL injection attempt detected in GET parameter '{key}' "
-                    f"from {get_client_ip(request)}"
-                )
-                return JsonResponse(
-                    {'error': 'Invalid request', 'detail': 'Request blocked for security reasons'},
-                    status=400
-                )
-        
-        # Check POST data
-        if request.method == 'POST' and hasattr(request, 'POST'):
-            for key, value in request.POST.items():
-                if isinstance(value, str) and self._contains_sql_injection(value):
-                    logger.warning(
-                        f"Potential SQL injection attempt detected in POST parameter '{key}' "
-                        f"from {get_client_ip(request)}"
-                    )
-                    return JsonResponse(
-                        {'error': 'Invalid request', 'detail': 'Request blocked for security reasons'},
-                        status=400
-                    )
-        
-        return None
-    
-    def _contains_sql_injection(self, value):
-        """Check if value contains SQL injection patterns."""
-        if not isinstance(value, str):
-            return False
-        
-        value_upper = value.upper()
-        for pattern in self.SQL_PATTERNS:
-            if pattern.upper() in value_upper:
-                return True
-        return False
-    
-
-
-
 class AuditLoggingMiddleware(MiddlewareMixin):
     """
-    Middleware to log all sensitive operations for security auditing.
+    Persistent audit trail for access to Protected Health Information (PHI).
+
+    Required for POPIA / Zimbabwe Data Protection Act / HIPAA §164.312(b): every
+    access to a patient/clinical/billing record — including *views* (GET) as well as
+    create/update/delete — is recorded to the ``AuditLog`` table (who, what, when, IP).
+
+    Note: persistence relies on ``request.user`` being set, which is the case for the
+    session-authenticated server-rendered frontend (the way clinic staff use the system)
+    and the Django admin. Stateless JWT-only API clients are not session-bound, so for
+    those the row is recorded as anonymous; tighten via a DRF-level hook if direct API
+    integrations are added later.
     """
-    
-    # Paths that should be logged
+
+    # PHI-bearing API path prefixes that must be audited.
     AUDIT_PATHS = [
-        '/api/auth/',
         '/api/patients/',
         '/api/emr/',
         '/api/billing/',
-        '/accounts/',
-        '/admin/',
+        '/api/appointments/',
+        '/api/services/',
     ]
-    
-    # HTTP methods to log
-    AUDIT_METHODS = ['POST', 'PUT', 'PATCH', 'DELETE']
-    
+
+    # HTTP method -> AuditLog action
+    METHOD_ACTION = {
+        'GET': 'view',
+        'HEAD': 'view',
+        'POST': 'create',
+        'PUT': 'update',
+        'PATCH': 'update',
+        'DELETE': 'delete',
+    }
+
     def process_response(self, request, response):
-        """Log sensitive operations."""
-        path = request.path
-        method = request.method
-        
-        # Only log if path matches and method is sensitive
-        should_log = (
-            method in self.AUDIT_METHODS and
-            any(path.startswith(p) for p in self.AUDIT_PATHS)
-        )
-        
-        if should_log:
+        """Write an AuditLog row for authenticated access to PHI endpoints."""
+        try:
+            path = request.path
+            method = request.method
+
+            if method not in self.METHOD_ACTION:
+                return response
+            if not any(path.startswith(p) for p in self.AUDIT_PATHS):
+                return response
+
             user = getattr(request, 'user', None)
-            username = user.username if user and user.is_authenticated else 'anonymous'
-            
+            is_auth = bool(user and user.is_authenticated)
+
+            # Always emit a log line (cheap, useful for SIEM / file-based review).
+            username = user.username if is_auth else 'anonymous'
             logger.info(
                 f"AUDIT: {method} {path} by {username} "
-                f"from {get_client_ip(request)} - "
-                f"Status: {response.status_code}"
+                f"from {get_client_ip(request)} - Status: {response.status_code}"
             )
-        
+
+            # Persist a durable audit row for authenticated PHI access.
+            if is_auth:
+                resource_type, resource_id = self._parse_resource(path)
+                from apps.accounts.models import AuditLog
+                AuditLog.objects.create(
+                    user=user,
+                    action=self.METHOD_ACTION[method],
+                    resource_type=resource_type,
+                    resource_id=resource_id,
+                    details={'path': path, 'method': method, 'status': response.status_code},
+                    ip_address=get_client_ip(request),
+                    user_agent=request.META.get('HTTP_USER_AGENT', ''),
+                )
+        except Exception:
+            # Auditing must never break a request; failures are logged, not raised.
+            logger.exception("Failed to write audit log entry")
+
         return response
+
+    @staticmethod
+    def _parse_resource(path):
+        """Derive (resource_type, resource_id) from an API path.
+
+        e.g. '/api/patients/patients/<uuid>/'  -> ('patients/patients', '<uuid>')
+             '/api/emr/visits/'                 -> ('emr/visits', '')
+        """
+        segments = [s for s in path.split('/') if s and s != 'api']
+        resource_type = '/'.join(segments[:2])
+        resource_id = ''
+        # The last meaningful segment is treated as an id if it isn't an action verb.
+        if len(segments) >= 3:
+            candidate = segments[2]
+            if candidate not in ('', 'stats', 'search', 'summary', 'pending', 'overdue'):
+                resource_id = candidate
+        return resource_type[:100], resource_id[:255]
     

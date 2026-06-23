@@ -1,6 +1,7 @@
 from django.db import models
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
+from encrypted_model_fields.fields import EncryptedTextField
 from apps.patients.models import Patient
 from apps.appointments.models import Appointment
 from apps.accounts.models import User
@@ -46,8 +47,8 @@ class Visit(models.Model):
     )
 
     # SOAP Notes
-    chief_complaint = models.TextField(help_text='Subjective: Why is the patient here?')
-    history_present_illness = models.TextField(blank=True)
+    chief_complaint = EncryptedTextField(help_text='Subjective: Why is the patient here?')
+    history_present_illness = EncryptedTextField(blank=True)
 
     # Vital Signs (stored as JSON for flexibility)
     vital_signs = models.JSONField(
@@ -57,18 +58,18 @@ class Visit(models.Model):
     )
 
     # Objective findings
-    physical_examination = models.TextField(blank=True)
+    physical_examination = EncryptedTextField(blank=True)
 
     # Assessment
-    diagnosis = models.TextField(help_text='Primary and secondary diagnoses')
+    diagnosis = EncryptedTextField(help_text='Primary and secondary diagnoses')
 
     # Plan
-    assessment_plan = models.TextField(blank=True, help_text='Treatment plan and recommendations')
+    assessment_plan = EncryptedTextField(blank=True, help_text='Treatment plan and recommendations')
     follow_up_date = models.DateField(null=True, blank=True)
     follow_up_instructions = models.TextField(blank=True)
 
     # General notes
-    visit_notes = models.TextField(blank=True)
+    visit_notes = EncryptedTextField(blank=True)
 
     # Status
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='in_progress')
@@ -308,7 +309,7 @@ class LabTest(models.Model):
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='ordered')
 
     # Results
-    results = models.TextField(blank=True)
+    results = EncryptedTextField(blank=True)
     results_file = models.FileField(upload_to='lab_results/', blank=True)
     abnormal_flags = models.TextField(blank=True, help_text='Any abnormal results')
     reviewed_by = models.ForeignKey(
@@ -360,8 +361,8 @@ class Referral(models.Model):
     specialist_type = models.CharField(max_length=100, help_text='e.g., Cardiologist, Orthopedic')
     facility_name = models.CharField(max_length=200, blank=True)
     reason_for_referral = models.TextField()
-    clinical_summary = models.TextField(help_text='Brief clinical history and findings')
-    investigation_results = models.TextField(blank=True)
+    clinical_summary = EncryptedTextField(help_text='Brief clinical history and findings')
+    investigation_results = EncryptedTextField(blank=True)
 
     # Status
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='pending')

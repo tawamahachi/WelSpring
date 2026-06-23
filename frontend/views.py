@@ -1,7 +1,10 @@
 from django.shortcuts import render, redirect
-from django.contrib.auth import authenticate, login, logout
+from django.contrib.auth import authenticate, login, logout, update_session_auth_hash
 from django.contrib.auth.decorators import login_required
+from django.contrib.auth.password_validation import validate_password
 from django.contrib import messages
+from django.core.exceptions import ValidationError
+from django.utils import timezone
 from django.views.decorators.http import require_http_methods
 from apps.accounts.models import User
 
@@ -21,6 +24,13 @@ def login_view(request):
         username = request.POST.get('username')
         password = request.POST.get('password')
 
+        user_obj = User.objects.filter(username=username).first()
+
+        # Check if the account is currently locked before attempting authentication
+        if user_obj and user_obj.is_account_locked():
+            messages.error(request, 'Account is temporarily locked due to too many failed attempts. Please try again later.')
+            return render(request, 'auth/login.html')
+
         user = authenticate(request, username=username, password=password)
 
         if user is not None:
@@ -31,6 +41,8 @@ def login_view(request):
             next_url = request.GET.get('next', 'dashboard')
             return redirect(next_url)
         else:
+            if user_obj:
+                user_obj.record_failed_login()
             messages.error(request, 'Invalid username or password')
 
     return render(request, 'auth/login.html')
@@ -42,6 +54,43 @@ def logout_view(request):
     logout(request)
     messages.success(request, 'You have been logged out successfully')
     return redirect('login')
+
+
+@login_required
+def change_password_view(request):
+    """
+    Let a logged-in user change their password.
+
+    This is also the remediation path for an expired password: it is listed in
+    PasswordExpiryMiddleware.EXEMPT_PATHS, so an expired user redirected here can
+    actually set a new password instead of being stuck at the login screen.
+    """
+    if request.method == 'POST':
+        old_password = request.POST.get('old_password', '')
+        new_password = request.POST.get('new_password', '')
+        confirm = request.POST.get('new_password_confirm', '')
+
+        if not request.user.check_password(old_password):
+            messages.error(request, 'Your current password is incorrect.')
+        elif new_password != confirm:
+            messages.error(request, 'New passwords do not match.')
+        elif old_password == new_password:
+            messages.error(request, 'Your new password must be different from your current password.')
+        else:
+            try:
+                validate_password(new_password, request.user)
+            except ValidationError as exc:
+                for msg in exc.messages:
+                    messages.error(request, msg)
+            else:
+                request.user.set_password(new_password)
+                request.user.password_changed_at = timezone.now()
+                request.user.save(update_fields=['password', 'password_changed_at'])
+                update_session_auth_hash(request, request.user)  # keep the user logged in
+                messages.success(request, 'Your password has been changed successfully.')
+                return redirect('dashboard')
+
+    return render(request, 'auth/change_password.html')
 
 
 @login_required

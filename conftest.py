@@ -4,7 +4,7 @@ Provides shared fixtures for all test modules.
 """
 import pytest
 from rest_framework.test import APIClient
-from rest_framework.authtoken.models import Token
+from rest_framework_simplejwt.tokens import RefreshToken
 
 from tests.factories import (
     UserFactory,
@@ -57,49 +57,42 @@ def api_client():
     return APIClient()
 
 
+def _jwt_client(user):
+    """Return an APIClient authenticated via a JWT Bearer access token."""
+    client = APIClient()
+    access = RefreshToken.for_user(user).access_token
+    client.credentials(HTTP_AUTHORIZATION=f"Bearer {access}")
+    return client
+
+
 @pytest.fixture
 def admin_client(admin_user):
     """Return an APIClient authenticated as admin."""
-    client = APIClient()
-    token, _ = Token.objects.get_or_create(user=admin_user)
-    client.credentials(HTTP_AUTHORIZATION=f"Token {token.key}")
-    return client
+    return _jwt_client(admin_user)
 
 
 @pytest.fixture
 def doctor_client(doctor_user):
     """Return an APIClient authenticated as doctor."""
-    client = APIClient()
-    token, _ = Token.objects.get_or_create(user=doctor_user)
-    client.credentials(HTTP_AUTHORIZATION=f"Token {token.key}")
-    return client
+    return _jwt_client(doctor_user)
 
 
 @pytest.fixture
 def nurse_client(nurse_user):
     """Return an APIClient authenticated as nurse."""
-    client = APIClient()
-    token, _ = Token.objects.get_or_create(user=nurse_user)
-    client.credentials(HTTP_AUTHORIZATION=f"Token {token.key}")
-    return client
+    return _jwt_client(nurse_user)
 
 
 @pytest.fixture
 def receptionist_client(receptionist_user):
     """Return an APIClient authenticated as receptionist."""
-    client = APIClient()
-    token, _ = Token.objects.get_or_create(user=receptionist_user)
-    client.credentials(HTTP_AUTHORIZATION=f"Token {token.key}")
-    return client
+    return _jwt_client(receptionist_user)
 
 
 @pytest.fixture
 def pharmacist_client(pharmacist_user):
     """Return an APIClient authenticated as pharmacist."""
-    client = APIClient()
-    token, _ = Token.objects.get_or_create(user=pharmacist_user)
-    client.credentials(HTTP_AUTHORIZATION=f"Token {token.key}")
-    return client
+    return _jwt_client(pharmacist_user)
 
 
 # ── Domain fixtures ──────────────────────────────────────────────────────

@@ -8,7 +8,7 @@ from django.db.models import Sum, Count, Q
 from django.db import transaction
 from decimal import Decimal
 
-from welspring.permissions import CanViewPatientRecords, CanEditPatientRecords
+from welspring.permissions import CanManageBilling
 from .models import Bill, BillItem, Payment, MedicalAidClaim, ServicePrice
 from .serializers import (
     BillSerializer, BillListSerializer, BillCreateSerializer,
@@ -35,7 +35,7 @@ class BillViewSet(viewsets.ModelViewSet):
     stats: Get billing statistics
     """
     queryset = Bill.objects.all()
-    permission_classes = [CanViewPatientRecords, CanEditPatientRecords]
+    permission_classes = [CanManageBilling]
     filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
     filterset_fields = ['patient', 'status', 'bill_date', 'created_by']
     search_fields = ['bill_number', 'patient__first_name', 'patient__last_name', 'patient__patient_number']
@@ -168,8 +168,10 @@ class BillViewSet(viewsets.ModelViewSet):
     def print(self, request, pk=None):
         """Get printable bill/invoice with all items"""
         from django.http import HttpResponse
+        from django.conf import settings
         bill = self.get_object()
-        
+        sym = settings.CLINIC_CURRENCY_SYMBOL  # currency shown on the invoice
+
         # Build line items table rows
         items_html = ""
         for item in bill.items.all():
@@ -178,8 +180,8 @@ class BillViewSet(viewsets.ModelViewSet):
                     <td>{html_escape(item.get_service_type_display())}</td>
                     <td>{html_escape(item.description)}</td>
                     <td class="text-center">{item.quantity}</td>
-                    <td class="text-right">R {item.unit_price:,.2f}</td>
-                    <td class="text-right">R {item.total_price:,.2f}</td>
+                    <td class="text-right">{sym} {item.unit_price:,.2f}</td>
+                    <td class="text-right">{sym} {item.total_price:,.2f}</td>
                 </tr>
             """
         
@@ -194,7 +196,7 @@ class BillViewSet(viewsets.ModelViewSet):
                         <td>{payment.payment_date.strftime('%d %B %Y')}</td>
                         <td>{html_escape(payment.get_payment_method_display())}</td>
                         <td>{html_escape(payment.reference_number or '-')}</td>
-                        <td class="text-right">R {payment.amount:,.2f}</td>
+                        <td class="text-right">{sym} {payment.amount:,.2f}</td>
                     </tr>
                 """
             payments_html = f"""
@@ -229,7 +231,7 @@ class BillViewSet(viewsets.ModelViewSet):
         <!DOCTYPE html>
         <html>
         <head>
-            <title>Invoice {bill.bill_number}</title>
+            <title>Invoice {html_escape(bill.bill_number)}</title>
             <style>
                 body {{
                     font-family: 'Segoe UI', Arial, sans-serif;
@@ -391,14 +393,14 @@ class BillViewSet(viewsets.ModelViewSet):
         <body>
             <div class="header">
                 <div class="logo-section">
-                    <h1>WelSpring Medical Centre</h1>
-                    <p>Quality Healthcare for Everyone</p>
-                    <p>Tel: +27 11 123 4567 | Email: billing@welspring.co.za</p>
-                    <p>VAT No: 123456789</p>
+                    <h1>{html_escape(settings.CLINIC_NAME)}</h1>
+                    <p>{html_escape(settings.CLINIC_TAGLINE)}</p>
+                    <p>Tel: {html_escape(settings.CLINIC_PHONE)} | Email: {html_escape(settings.CLINIC_EMAIL)}</p>
+                    {f'<p>VAT No: {html_escape(settings.CLINIC_VAT_NO)}</p>' if settings.CLINIC_VAT_NO else ''}
                 </div>
                 <div class="invoice-title">
                     <h2>TAX INVOICE</h2>
-                    <div class="invoice-number">{bill.bill_number}</div>
+                    <div class="invoice-number">{html_escape(bill.bill_number)}</div>
                     <div class="status-badge">{bill.get_status_display().upper()}</div>
                 </div>
             </div>
@@ -408,8 +410,7 @@ class BillViewSet(viewsets.ModelViewSet):
                     <h3>Bill To</h3>
                     <p class="patient-name">{html_escape(bill.patient.get_full_name())}</p>
                     <p>Patient ID: {html_escape(bill.patient.patient_number)}</p>
-                    {f'<p>ID Number: {html_escape(bill.patient.id_number)}</p>' if hasattr(bill.patient, 'id_number') and bill.patient.id_number else ''}
-                    {f'<p>Phone: {html_escape(bill.patient.phone_number)}</p>' if hasattr(bill.patient, 'phone_number') and bill.patient.phone_number else ''}
+                    {f'<p>Phone: {html_escape(bill.patient.phone_primary)}</p>' if bill.patient.phone_primary else ''}
                 </div>
                 <div class="bill-details">
                     <h3>Invoice Details</h3>
@@ -441,21 +442,21 @@ class BillViewSet(viewsets.ModelViewSet):
                 <table class="totals-table">
                     <tr>
                         <td class="label">Subtotal</td>
-                        <td class="value">R {bill.subtotal:,.2f}</td>
+                        <td class="value">{sym} {bill.subtotal:,.2f}</td>
                     </tr>
-                    {f'<tr><td class="label">Tax</td><td class="value">R {bill.tax_amount:,.2f}</td></tr>' if bill.tax_amount > 0 else ''}
-                    {f'<tr><td class="label">Discount</td><td class="value">-R {bill.discount_amount:,.2f}</td></tr>' if bill.discount_amount > 0 else ''}
+                    {f'<tr><td class="label">Tax</td><td class="value">{sym} {bill.tax_amount:,.2f}</td></tr>' if bill.tax_amount > 0 else ''}
+                    {f'<tr><td class="label">Discount</td><td class="value">-{sym} {bill.discount_amount:,.2f}</td></tr>' if bill.discount_amount > 0 else ''}
                     <tr class="total-row">
                         <td class="label">Total</td>
-                        <td class="value">R {bill.total_amount:,.2f}</td>
+                        <td class="value">{sym} {bill.total_amount:,.2f}</td>
                     </tr>
                     <tr>
                         <td class="label">Amount Paid</td>
-                        <td class="value">R {bill.amount_paid:,.2f}</td>
+                        <td class="value">{sym} {bill.amount_paid:,.2f}</td>
                     </tr>
                     <tr class="outstanding-row">
                         <td class="label">Amount Outstanding</td>
-                        <td class="value">R {bill.amount_outstanding:,.2f}</td>
+                        <td class="value">{sym} {bill.amount_outstanding:,.2f}</td>
                     </tr>
                 </table>
             </div>
@@ -468,9 +469,9 @@ class BillViewSet(viewsets.ModelViewSet):
             </div>''' if bill.notes else ''}
 
             <div class="footer">
-                <p>Thank you for choosing WelSpring Medical Centre</p>
+                <p>Thank you for choosing {html_escape(settings.CLINIC_NAME)}</p>
                 <p>Payment can be made via Cash, Card, or EFT</p>
-                <p>Bank Details: FNB | Acc: 62123456789 | Branch: 250655</p>
+                {f'<p>Bank Details: {html_escape(settings.CLINIC_BANK_DETAILS)}</p>' if settings.CLINIC_BANK_DETAILS else ''}
             </div>
 
             <script>
@@ -499,7 +500,7 @@ class PaymentViewSet(viewsets.ModelViewSet):
     by_patient: Get patient's payments
     """
     queryset = Payment.objects.all()
-    permission_classes = [CanViewPatientRecords, CanEditPatientRecords]
+    permission_classes = [CanManageBilling]
     filter_backends = [DjangoFilterBackend, filters.OrderingFilter]
     filterset_fields = ['bill', 'patient', 'payment_method', 'transaction_status', 'payment_date']
     ordering_fields = ['payment_date', 'payment_time', 'amount', 'created_at']
@@ -597,7 +598,7 @@ class MedicalAidClaimViewSet(viewsets.ModelViewSet):
     mark_paid: Mark claim as paid
     """
     queryset = MedicalAidClaim.objects.all()
-    permission_classes = [CanViewPatientRecords, CanEditPatientRecords]
+    permission_classes = [CanManageBilling]
     filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
     filterset_fields = ['patient', 'medical_aid_provider', 'status', 'claim_date']
     search_fields = ['reference_number', 'patient__first_name', 'patient__last_name']
@@ -734,7 +735,9 @@ class ServicePriceViewSet(viewsets.ModelViewSet):
     by_category: Get services by category
     """
     queryset = ServicePrice.objects.all()
-    permission_classes = [CanViewPatientRecords]
+    # Price catalog: viewable by all staff (incl. reception for billing); writes still
+    # require billing management (admin/receptionist) via CanManageBilling.
+    permission_classes = [CanManageBilling]
     filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
     filterset_fields = ['category', 'is_active']
     search_fields = ['service_name', 'description']
