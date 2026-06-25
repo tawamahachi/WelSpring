@@ -8,8 +8,7 @@ from pathlib import Path
 
 from django.core.management import call_command
 
-from apps.accounts.management.commands.backup_database import (BACKUP_PREFIX,
-                                                               Command)
+from apps.accounts.management.commands.backup_database import BACKUP_PREFIX, Command
 
 
 def test_backup_sqlite_creates_copy(tmp_path, settings):

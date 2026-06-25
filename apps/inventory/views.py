@@ -10,7 +10,14 @@ from rest_framework.decorators import action
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
-from .models import InventoryBatch, InventoryItem, InventoryMovement, PurchaseOrder, PurchaseOrderItem, Supplier
+from .models import (
+    InventoryBatch,
+    InventoryItem,
+    InventoryMovement,
+    PurchaseOrder,
+    PurchaseOrderItem,
+    Supplier,
+)
 from .serializers import (
     InventoryBatchSerializer,
     InventoryItemListSerializer,

@@ -13,7 +13,12 @@ from apps.billing.models import Bill, Payment
 from apps.emr.models import Visit
 from apps.inventory.models import InventoryItem
 from apps.patients.models import Patient
-from apps.services.models import FamilyPlanning, MedicalExamination, UltrasoundScan, WoundCare
+from apps.services.models import (
+    FamilyPlanning,
+    MedicalExamination,
+    UltrasoundScan,
+    WoundCare,
+)
 
 
 class ReportBaseView(APIView):

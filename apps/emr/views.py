@@ -17,7 +17,14 @@ from welspring.permissions import (
 )
 from welspring.utils import serve_protected_file
 
-from .models import ChronicMonitoring, LabTest, Prescription, PrescriptionItem, Referral, Visit
+from .models import (
+    ChronicMonitoring,
+    LabTest,
+    Prescription,
+    PrescriptionItem,
+    Referral,
+    Visit,
+)
 from .serializers import (
     ChronicMonitoringListSerializer,
     ChronicMonitoringSerializer,

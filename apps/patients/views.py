@@ -5,7 +5,11 @@ from rest_framework import filters, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
 
-from welspring.permissions import CanEditPatientRecords, CanRegisterPatient, CanViewPatientRecords
+from welspring.permissions import (
+    CanEditPatientRecords,
+    CanRegisterPatient,
+    CanViewPatientRecords,
+)
 from welspring.utils import serve_protected_file
 
 from .models import Patient, PatientDocument, PatientNote

@@ -15,9 +15,19 @@ from apps.accounts.models import User
 from apps.appointments.models import Appointment
 from apps.billing.models import Bill, BillItem, Payment
 from apps.emr.models import LabTest, Prescription, Visit
-from apps.inventory.models import InventoryItem, PurchaseOrder, PurchaseOrderItem, Supplier
+from apps.inventory.models import (
+    InventoryItem,
+    PurchaseOrder,
+    PurchaseOrderItem,
+    Supplier,
+)
 from apps.patients.models import Patient
-from apps.services.models import FamilyPlanning, MedicalExamination, UltrasoundScan, WoundCare
+from apps.services.models import (
+    FamilyPlanning,
+    MedicalExamination,
+    UltrasoundScan,
+    WoundCare,
+)
 
 
 class Command(BaseCommand):

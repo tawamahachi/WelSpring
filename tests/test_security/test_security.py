@@ -8,13 +8,19 @@ from django.http import HttpResponse
 from django.test import RequestFactory, override_settings
 from rest_framework import status
 
-from welspring.middleware import (RateLimitMiddleware,
-                                  RequestSizeLimitMiddleware,
-                                  SecurityHeadersMiddleware)
-from welspring.validators import (InputSanitizationMixin,
-                                  StrictValidationMixin, sanitize_filename,
-                                  validate_email_strict, validate_national_id,
-                                  validate_phone_number)
+from welspring.middleware import (
+    RateLimitMiddleware,
+    RequestSizeLimitMiddleware,
+    SecurityHeadersMiddleware,
+)
+from welspring.validators import (
+    InputSanitizationMixin,
+    StrictValidationMixin,
+    sanitize_filename,
+    validate_email_strict,
+    validate_national_id,
+    validate_phone_number,
+)
 
 
 class TestSecurityHeadersMiddleware:

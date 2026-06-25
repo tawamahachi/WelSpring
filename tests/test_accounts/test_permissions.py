@@ -7,12 +7,21 @@ from rest_framework.test import APIRequestFactory
 from rest_framework.views import APIView
 
 from tests.factories import UserFactory
-from welspring.permissions import (CanDispenseMedication,
-                                   CanEditPatientRecords, CanManageBilling,
-                                   CanManageInventory, CanPrescribe,
-                                   CanRegisterPatient, CanViewPatientRecords,
-                                   IsAdmin, IsDoctor, IsDoctorOrNurse,
-                                   IsPharmacist, IsReceptionist, ReadOnly)
+from welspring.permissions import (
+    CanDispenseMedication,
+    CanEditPatientRecords,
+    CanManageBilling,
+    CanManageInventory,
+    CanPrescribe,
+    CanRegisterPatient,
+    CanViewPatientRecords,
+    IsAdmin,
+    IsDoctor,
+    IsDoctorOrNurse,
+    IsPharmacist,
+    IsReceptionist,
+    ReadOnly,
+)
 
 
 @pytest.fixture

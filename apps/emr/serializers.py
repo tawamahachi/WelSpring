@@ -6,7 +6,14 @@ from apps.accounts.models import User
 from apps.patients.models import Patient
 from welspring.validators import InputSanitizationMixin, StrictValidationMixin
 
-from .models import ChronicMonitoring, LabTest, Prescription, PrescriptionItem, Referral, Visit
+from .models import (
+    ChronicMonitoring,
+    LabTest,
+    Prescription,
+    PrescriptionItem,
+    Referral,
+    Visit,
+)
 
 
 class VisitSerializer(serializers.ModelSerializer):

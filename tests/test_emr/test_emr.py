@@ -6,9 +6,14 @@ import pytest
 from django.utils import timezone
 from rest_framework import status
 
-from tests.factories import (ChronicMonitoringFactory, LabTestFactory,
-                             PatientFactory, PrescriptionFactory,
-                             PrescriptionItemFactory, VisitFactory)
+from tests.factories import (
+    ChronicMonitoringFactory,
+    LabTestFactory,
+    PatientFactory,
+    PrescriptionFactory,
+    PrescriptionItemFactory,
+    VisitFactory,
+)
 
 
 @pytest.mark.django_db

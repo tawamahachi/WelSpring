@@ -8,7 +8,11 @@ from rest_framework import filters, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
 
-from welspring.permissions import CanCreateServiceVisit, CanEditPatientRecords, CanViewPatientRecords
+from welspring.permissions import (
+    CanCreateServiceVisit,
+    CanEditPatientRecords,
+    CanViewPatientRecords,
+)
 
 from .models import FamilyPlanning, MedicalExamination, UltrasoundScan, WoundCare
 from .serializers import (

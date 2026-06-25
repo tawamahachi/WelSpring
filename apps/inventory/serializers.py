@@ -4,7 +4,14 @@ from rest_framework import serializers
 
 from welspring.validators import InputSanitizationMixin, StrictValidationMixin
 
-from .models import InventoryBatch, InventoryItem, InventoryMovement, PurchaseOrder, PurchaseOrderItem, Supplier
+from .models import (
+    InventoryBatch,
+    InventoryItem,
+    InventoryMovement,
+    PurchaseOrder,
+    PurchaseOrderItem,
+    Supplier,
+)
 
 
 class SupplierSerializer(

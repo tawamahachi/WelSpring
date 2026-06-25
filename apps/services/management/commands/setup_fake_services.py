@@ -10,7 +10,12 @@ from django.utils import timezone
 from apps.accounts.models import User
 from apps.emr.models import Visit
 from apps.patients.models import Patient
-from apps.services.models import FamilyPlanning, MedicalExamination, UltrasoundScan, WoundCare
+from apps.services.models import (
+    FamilyPlanning,
+    MedicalExamination,
+    UltrasoundScan,
+    WoundCare,
+)
 
 
 class Command(BaseCommand):

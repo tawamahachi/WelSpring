@@ -8,8 +8,7 @@ import pytest
 from django.utils import timezone
 from rest_framework import status
 
-from tests.factories import (InventoryBatchFactory, InventoryItemFactory,
-                             SupplierFactory)
+from tests.factories import InventoryBatchFactory, InventoryItemFactory, SupplierFactory
 
 
 @pytest.mark.django_db
