@@ -1,9 +1,11 @@
 """
 Tests for billing models and views — bills, payments, medical aid claims.
 """
+
+from decimal import Decimal
+
 import pytest
 from django.utils import timezone
-from decimal import Decimal
 from rest_framework import status
 
 from tests.factories import PatientFactory, UserFactory
@@ -127,7 +129,9 @@ class TestBillAPI:
         bill.refresh_from_db()
         assert bill.status == "cancelled"
 
-    def test_print_invoice_uses_configured_clinic_details(self, doctor_client, settings):
+    def test_print_invoice_uses_configured_clinic_details(
+        self, doctor_client, settings
+    ):
         """M6: invoice shows the configured currency/clinic details, not SA hardcoded values."""
         from apps.billing.models import Bill
 

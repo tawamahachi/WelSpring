@@ -1,26 +1,18 @@
 """
 Tests for DRF permission classes.
 """
+
 import pytest
 from rest_framework.test import APIRequestFactory
 from rest_framework.views import APIView
 
-from welspring.permissions import (
-    IsAdmin,
-    IsDoctor,
-    IsDoctorOrNurse,
-    IsReceptionist,
-    IsPharmacist,
-    CanViewPatientRecords,
-    CanEditPatientRecords,
-    CanRegisterPatient,
-    CanPrescribe,
-    CanDispenseMedication,
-    CanManageBilling,
-    CanManageInventory,
-    ReadOnly,
-)
 from tests.factories import UserFactory
+from welspring.permissions import (CanDispenseMedication,
+                                   CanEditPatientRecords, CanManageBilling,
+                                   CanManageInventory, CanPrescribe,
+                                   CanRegisterPatient, CanViewPatientRecords,
+                                   IsAdmin, IsDoctor, IsDoctorOrNurse,
+                                   IsPharmacist, IsReceptionist, ReadOnly)
 
 
 @pytest.fixture
@@ -101,7 +93,9 @@ class TestCanViewPatientRecords:
 class TestCanRegisterPatient:
     """Demographics/registration: front desk included, but it is NOT clinical access."""
 
-    @pytest.mark.parametrize("role", ["admin", "doctor", "nurse", "pharmacist", "receptionist"])
+    @pytest.mark.parametrize(
+        "role", ["admin", "doctor", "nurse", "pharmacist", "receptionist"]
+    )
     def test_demographics_view_allowed(self, factory, dummy_view, role):
         user = UserFactory(role=role)
         request = _make_request(factory, user, method="get")

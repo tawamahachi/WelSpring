@@ -1,8 +1,10 @@
 """
 Tests for accounts models — User, AuditLog, LoginHistory.
 """
+
 import pytest
 from django.utils import timezone
+
 from tests.factories import UserFactory
 
 
@@ -147,7 +149,7 @@ class TestUserModel:
             ("admin", True),
             ("doctor", True),
             ("nurse", True),
-            ("receptionist", True),   # front desk views demographics
+            ("receptionist", True),  # front desk views demographics
             ("pharmacist", True),
         ],
     )
@@ -161,7 +163,7 @@ class TestUserModel:
             ("admin", True),
             ("doctor", True),
             ("nurse", True),
-            ("receptionist", True),   # front desk registers patients
+            ("receptionist", True),  # front desk registers patients
             ("pharmacist", False),
         ],
     )

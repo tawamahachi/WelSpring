@@ -1,6 +1,7 @@
 """
 Tests for patient models, views, and serializers.
 """
+
 import pytest
 from django.utils import timezone
 from rest_framework import status
@@ -51,9 +52,7 @@ class TestPatientModel:
         assert patient.get_chronic_conditions_display() == "None"
 
     def test_chronic_conditions_display_with_items(self):
-        patient = PatientFactory(
-            chronic_conditions=["hypertension", "diabetes"]
-        )
+        patient = PatientFactory(chronic_conditions=["hypertension", "diabetes"])
         assert patient.get_chronic_conditions_display() == "hypertension, diabetes"
 
     def test_has_medical_aid_true(self):

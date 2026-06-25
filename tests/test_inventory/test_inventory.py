@@ -1,16 +1,15 @@
 """
 Tests for inventory models — stock movements, batch expiry, purchase orders.
 """
+
+from decimal import Decimal
+
 import pytest
 from django.utils import timezone
-from decimal import Decimal
 from rest_framework import status
 
-from tests.factories import (
-    InventoryItemFactory,
-    InventoryBatchFactory,
-    SupplierFactory,
-)
+from tests.factories import (InventoryBatchFactory, InventoryItemFactory,
+                             SupplierFactory)
 
 
 @pytest.mark.django_db

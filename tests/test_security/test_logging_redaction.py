@@ -1,9 +1,10 @@
 """
 Tests for the PHI/PII log redaction filter (M4 — defense in depth).
 """
+
 import logging
 
-from welspring.logging_filters import redact, RedactPHIFilter
+from welspring.logging_filters import RedactPHIFilter, redact
 
 
 def test_redact_email():
@@ -20,12 +21,16 @@ def test_redact_phone():
 
 
 def test_redact_leaves_plain_text_untouched():
-    assert redact("Stock check complete — all items above minimum levels") == \
-        "Stock check complete — all items above minimum levels"
+    assert (
+        redact("Stock check complete — all items above minimum levels")
+        == "Stock check complete — all items above minimum levels"
+    )
 
 
 def test_filter_scrubs_log_record():
     f = RedactPHIFilter()
-    rec = logging.LogRecord("t", logging.INFO, __file__, 1, "patient a@b.com called", None, None)
+    rec = logging.LogRecord(
+        "t", logging.INFO, __file__, 1, "patient a@b.com called", None, None
+    )
     assert f.filter(rec) is True
     assert "[redacted-email]" in rec.getMessage()

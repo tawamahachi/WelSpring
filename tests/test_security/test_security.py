@@ -1,25 +1,20 @@
 """
 Tests for security middleware, exception handlers, and validators.
 """
+
 import pytest
-from django.test import RequestFactory, override_settings
+from django.core.exceptions import ValidationError
 from django.http import HttpResponse
+from django.test import RequestFactory, override_settings
 from rest_framework import status
 
-from welspring.middleware import (
-    RateLimitMiddleware,
-    SecurityHeadersMiddleware,
-    RequestSizeLimitMiddleware,
-)
-from welspring.validators import (
-    validate_phone_number,
-    validate_email_strict,
-    validate_national_id,
-    sanitize_filename,
-    InputSanitizationMixin,
-    StrictValidationMixin,
-)
-from django.core.exceptions import ValidationError
+from welspring.middleware import (RateLimitMiddleware,
+                                  RequestSizeLimitMiddleware,
+                                  SecurityHeadersMiddleware)
+from welspring.validators import (InputSanitizationMixin,
+                                  StrictValidationMixin, sanitize_filename,
+                                  validate_email_strict, validate_national_id,
+                                  validate_phone_number)
 
 
 class TestSecurityHeadersMiddleware:

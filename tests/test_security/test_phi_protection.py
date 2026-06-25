@@ -3,10 +3,11 @@ Tests for the critical-fix PHI protections:
   - C2: persistent DB audit trail for patient/EMR access (including views)
   - C3: authenticated-only download of PHI files (documents, lab results)
 """
+
 import pytest
 from django.core.files.uploadedfile import SimpleUploadedFile
-from rest_framework.test import APIClient
 from rest_framework import status
+from rest_framework.test import APIClient
 
 from tests.factories import LabTestFactory
 
@@ -39,9 +40,13 @@ class TestPHIAuditTrail:
         client = APIClient()
         client.login(username=doctor_user.username, password="TestPass123!")
         payload = {
-            "first_name": "Jane", "last_name": "Doe", "date_of_birth": "1990-01-01",
-            "gender": "F", "phone_primary": "+263771234567",
-            "physical_address": "1 Main St", "emergency_contact_name": "John Doe",
+            "first_name": "Jane",
+            "last_name": "Doe",
+            "date_of_birth": "1990-01-01",
+            "gender": "F",
+            "phone_primary": "+263771234567",
+            "physical_address": "1 Main St",
+            "emergency_contact_name": "John Doe",
             "emergency_contact_phone": "+263771234568",
         }
         resp = client.post("/api/patients/patients/", payload, format="json")
@@ -55,20 +60,30 @@ class TestProtectedFileDownload:
 
     def _make_document(self, patient):
         from apps.patients.models import PatientDocument
+
         return PatientDocument.objects.create(
             patient=patient,
             document_type="other",
             title="Confidential Scan",
-            file=SimpleUploadedFile("scan.txt", b"secret-phi-content", content_type="text/plain"),
+            file=SimpleUploadedFile(
+                "scan.txt", b"secret-phi-content", content_type="text/plain"
+            ),
         )
 
-    def test_document_download_denied_when_unauthenticated(self, patient, settings, tmp_path):
+    def test_document_download_denied_when_unauthenticated(
+        self, patient, settings, tmp_path
+    ):
         settings.MEDIA_ROOT = str(tmp_path)
         doc = self._make_document(patient)
         resp = APIClient().get(f"/api/patients/documents/{doc.document_id}/download/")
-        assert resp.status_code in (status.HTTP_401_UNAUTHORIZED, status.HTTP_403_FORBIDDEN)
+        assert resp.status_code in (
+            status.HTTP_401_UNAUTHORIZED,
+            status.HTTP_403_FORBIDDEN,
+        )
 
-    def test_document_download_allowed_for_clinical_role(self, doctor_client, patient, settings, tmp_path):
+    def test_document_download_allowed_for_clinical_role(
+        self, doctor_client, patient, settings, tmp_path
+    ):
         settings.MEDIA_ROOT = str(tmp_path)
         doc = self._make_document(patient)
         resp = doctor_client.get(f"/api/patients/documents/{doc.document_id}/download/")
@@ -76,7 +91,9 @@ class TestProtectedFileDownload:
         body = b"".join(resp.streaming_content)
         assert b"secret-phi-content" in body
 
-    def test_document_serializer_hides_raw_media_path(self, doctor_client, patient, settings, tmp_path):
+    def test_document_serializer_hides_raw_media_path(
+        self, doctor_client, patient, settings, tmp_path
+    ):
         settings.MEDIA_ROOT = str(tmp_path)
         doc = self._make_document(patient)
         resp = doctor_client.get(f"/api/patients/documents/{doc.document_id}/")
@@ -86,10 +103,14 @@ class TestProtectedFileDownload:
         assert "download_url" in resp.data
         assert str(doc.document_id) in resp.data["download_url"]
 
-    def test_lab_result_download_allowed_for_clinical_role(self, doctor_client, settings, tmp_path):
+    def test_lab_result_download_allowed_for_clinical_role(
+        self, doctor_client, settings, tmp_path
+    ):
         settings.MEDIA_ROOT = str(tmp_path)
         lab = LabTestFactory(
-            results_file=SimpleUploadedFile("result.txt", b"lab-phi", content_type="text/plain")
+            results_file=SimpleUploadedFile(
+                "result.txt", b"lab-phi", content_type="text/plain"
+            )
         )
         resp = doctor_client.get(f"/api/emr/lab-tests/{lab.test_id}/download_results/")
         assert resp.status_code == status.HTTP_200_OK
@@ -101,18 +122,26 @@ class TestReceptionistScope:
     """H1 + RBAC split: receptionists are front-desk (demographics + billing),
     but must NOT reach clinical EMR; clinical staff must NOT manage billing."""
 
-    def test_receptionist_can_view_patient_demographics(self, receptionist_client, patient):
+    def test_receptionist_can_view_patient_demographics(
+        self, receptionist_client, patient
+    ):
         resp = receptionist_client.get("/api/patients/patients/")
         assert resp.status_code == status.HTTP_200_OK
 
     def test_receptionist_can_register_patient(self, receptionist_client):
         payload = {
-            "first_name": "Reg", "last_name": "Desk", "date_of_birth": "1985-05-05",
-            "gender": "M", "phone_primary": "+263771234567",
-            "physical_address": "2 Desk Rd", "emergency_contact_name": "Kin",
+            "first_name": "Reg",
+            "last_name": "Desk",
+            "date_of_birth": "1985-05-05",
+            "gender": "M",
+            "phone_primary": "+263771234567",
+            "physical_address": "2 Desk Rd",
+            "emergency_contact_name": "Kin",
             "emergency_contact_phone": "+263771234568",
         }
-        resp = receptionist_client.post("/api/patients/patients/", payload, format="json")
+        resp = receptionist_client.post(
+            "/api/patients/patients/", payload, format="json"
+        )
         assert resp.status_code == status.HTTP_201_CREATED
 
     def test_receptionist_denied_clinical_emr(self, receptionist_client):

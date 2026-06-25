@@ -1,9 +1,10 @@
 """
 Tests for authentication flow — login, logout, token, lockout.
 """
+
 import pytest
-from rest_framework.test import APIClient
 from rest_framework import status
+from rest_framework.test import APIClient
 
 from tests.factories import UserFactory
 
@@ -16,7 +17,9 @@ class TestLogin:
 
     def test_login_success(self, api_client):
         user = UserFactory(username="loginuser")
-        resp = api_client.post(self.URL, {"username": "loginuser", "password": "TestPass123!"})
+        resp = api_client.post(
+            self.URL, {"username": "loginuser", "password": "TestPass123!"}
+        )
         assert resp.status_code == status.HTTP_200_OK
         assert "access" in resp.data
         assert "refresh" in resp.data
@@ -25,16 +28,22 @@ class TestLogin:
 
     def test_login_wrong_password(self, api_client):
         UserFactory(username="loginuser2")
-        resp = api_client.post(self.URL, {"username": "loginuser2", "password": "WrongPass!"})
+        resp = api_client.post(
+            self.URL, {"username": "loginuser2", "password": "WrongPass!"}
+        )
         assert resp.status_code == status.HTTP_400_BAD_REQUEST
 
     def test_login_nonexistent_user(self, api_client):
-        resp = api_client.post(self.URL, {"username": "nobody", "password": "TestPass123!"})
+        resp = api_client.post(
+            self.URL, {"username": "nobody", "password": "TestPass123!"}
+        )
         assert resp.status_code == status.HTTP_400_BAD_REQUEST
 
     def test_login_inactive_user(self, api_client):
         UserFactory(username="inactive", is_active=False)
-        resp = api_client.post(self.URL, {"username": "inactive", "password": "TestPass123!"})
+        resp = api_client.post(
+            self.URL, {"username": "inactive", "password": "TestPass123!"}
+        )
         assert resp.status_code == status.HTTP_400_BAD_REQUEST
 
     def test_login_creates_audit_log(self, api_client):
@@ -49,7 +58,9 @@ class TestLogin:
 
         UserFactory(username="histuser")
         api_client.post(self.URL, {"username": "histuser", "password": "TestPass123!"})
-        assert LoginHistory.objects.filter(user__username="histuser", success=True).exists()
+        assert LoginHistory.objects.filter(
+            user__username="histuser", success=True
+        ).exists()
 
     def test_login_missing_fields(self, api_client):
         resp = api_client.post(self.URL, {"username": "onlyuser"})
@@ -72,7 +83,10 @@ class TestLogout:
 
     def test_logout_unauthenticated(self, api_client):
         resp = api_client.post(self.URL)
-        assert resp.status_code in (status.HTTP_401_UNAUTHORIZED, status.HTTP_403_FORBIDDEN)
+        assert resp.status_code in (
+            status.HTTP_401_UNAUTHORIZED,
+            status.HTTP_403_FORBIDDEN,
+        )
 
     def test_logout_creates_audit_log(self, doctor_client, doctor_user):
         from apps.accounts.models import AuditLog
@@ -137,4 +151,7 @@ class TestCurrentUser:
 
     def test_get_current_user_unauthenticated(self, api_client):
         resp = api_client.get(self.URL)
-        assert resp.status_code in (status.HTTP_401_UNAUTHORIZED, status.HTTP_403_FORBIDDEN)
+        assert resp.status_code in (
+            status.HTTP_401_UNAUTHORIZED,
+            status.HTTP_403_FORBIDDEN,
+        )

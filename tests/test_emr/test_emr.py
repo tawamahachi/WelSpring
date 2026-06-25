@@ -1,18 +1,14 @@
 """
 Tests for EMR models and views — visits, prescriptions, lab tests.
 """
+
 import pytest
 from django.utils import timezone
 from rest_framework import status
 
-from tests.factories import (
-    VisitFactory,
-    PrescriptionFactory,
-    PrescriptionItemFactory,
-    LabTestFactory,
-    ChronicMonitoringFactory,
-    PatientFactory,
-)
+from tests.factories import (ChronicMonitoringFactory, LabTestFactory,
+                             PatientFactory, PrescriptionFactory,
+                             PrescriptionItemFactory, VisitFactory)
 
 
 @pytest.mark.django_db
@@ -25,12 +21,10 @@ class TestVisitModel:
         assert visit.status == "in_progress"
 
     def test_bmi_auto_calculation(self):
-        visit = VisitFactory(
-            vital_signs={"weight": 70, "height": 175}
-        )
+        visit = VisitFactory(vital_signs={"weight": 70, "height": 175})
         visit.save()
         assert visit.vital_signs.get("bmi") is not None
-        expected_bmi = round(70 / (1.75 ** 2), 1)
+        expected_bmi = round(70 / (1.75**2), 1)
         assert visit.vital_signs["bmi"] == expected_bmi
 
     def test_bmi_not_calculated_without_data(self):
@@ -196,7 +190,9 @@ class TestChronicMonitoringAPI:
     def test_trends(self, doctor_client):
         patient = PatientFactory(is_chronic_patient=True)
         visit = VisitFactory(patient=patient)
-        ChronicMonitoringFactory(patient=patient, visit=visit, bp_systolic=140, bp_diastolic=90)
+        ChronicMonitoringFactory(
+            patient=patient, visit=visit, bp_systolic=140, bp_diastolic=90
+        )
         resp = doctor_client.get(
             f"{self.LIST_URL}trends/?patient_id={patient.patient_id}"
         )

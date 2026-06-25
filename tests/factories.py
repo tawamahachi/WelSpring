@@ -2,11 +2,13 @@
 Factory Boy factories for WelSpring test suite.
 Provides reusable test data generators for all major models.
 """
-import factory
-from factory.django import DjangoModelFactory
-from django.utils import timezone
-from decimal import Decimal
+
 import uuid
+from decimal import Decimal
+
+import factory
+from django.utils import timezone
+from factory.django import DjangoModelFactory
 
 
 class UserFactory(DjangoModelFactory):
