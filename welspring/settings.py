@@ -23,7 +23,7 @@ FIELD_ENCRYPTION_KEY = config('FIELD_ENCRYPTION_KEY')  # MUST be set in .env
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = config('DEBUG', default=False, cast=bool)  # Default to False for safety
 
-ALLOWED_HOSTS = config('ALLOWED_HOSTS', default='localhost,127.0.0.1', cast=Csv())
+ALLOWED_HOSTS = config('ALLOWED_HOSTS', default='localhost,127.0.0.1,welspring.centralindia.cloudapp.azure.com', cast=Csv())
 
 # Application definition
 
