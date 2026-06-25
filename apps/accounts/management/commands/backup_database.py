@@ -7,6 +7,7 @@ BACKUP_RETENTION_DAYS. Supports PostgreSQL (pg_dump, gzip) and SQLite (file copy
 Run manually:   python manage.py backup_database
 Scheduled:      via Celery Beat (see CELERY_BEAT_SCHEDULE) -> apps.accounts.tasks.backup_database_task
 """
+
 import gzip
 import os
 import shutil
@@ -43,7 +44,9 @@ class Command(BaseCommand):
 
         pruned = self._prune_old_backups(backup_dir, settings.BACKUP_RETENTION_DAYS)
         self.stdout.write(
-            self.style.SUCCESS(f"Backup written to {target}; pruned {pruned} expired backup(s).")
+            self.style.SUCCESS(
+                f"Backup written to {target}; pruned {pruned} expired backup(s)."
+            )
         )
 
     @staticmethod
@@ -60,17 +63,26 @@ class Command(BaseCommand):
             env["PGPASSWORD"] = db["PASSWORD"]
         cmd = [
             "pg_dump",
-            "-h", db.get("HOST") or "localhost",
-            "-p", str(db.get("PORT") or 5432),
-            "-U", db.get("USER") or "",
+            "-h",
+            db.get("HOST") or "localhost",
+            "-p",
+            str(db.get("PORT") or 5432),
+            "-U",
+            db.get("USER") or "",
             db.get("NAME"),
         ]
         try:
-            proc = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env, check=True)
+            proc = subprocess.run(
+                cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env, check=True
+            )
         except FileNotFoundError:
-            raise CommandError("pg_dump not found — install postgresql-client in the runtime image.")
+            raise CommandError(
+                "pg_dump not found — install postgresql-client in the runtime image."
+            )
         except subprocess.CalledProcessError as exc:
-            raise CommandError(f"pg_dump failed: {exc.stderr.decode(errors='replace')[:500]}")
+            raise CommandError(
+                f"pg_dump failed: {exc.stderr.decode(errors='replace')[:500]}"
+            )
         with gzip.open(target, "wb") as fh:
             fh.write(proc.stdout)
 

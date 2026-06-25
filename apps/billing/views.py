@@ -1,21 +1,30 @@
-from rest_framework import viewsets, filters, status
-from rest_framework.decorators import action
-from rest_framework.response import Response
-from django_filters.rest_framework import DjangoFilterBackend
-from django.utils import timezone
-from django.utils.html import escape as html_escape
-from django.db.models import Sum, Count, Q
-from django.db import transaction
 from decimal import Decimal
 
+from django.db import transaction
+from django.db.models import Count, Q, Sum
+from django.utils import timezone
+from django.utils.html import escape as html_escape
+
+from django_filters.rest_framework import DjangoFilterBackend
+from rest_framework import filters, status, viewsets
+from rest_framework.decorators import action
+from rest_framework.response import Response
+
 from welspring.permissions import CanManageBilling
-from .models import Bill, BillItem, Payment, MedicalAidClaim, ServicePrice
+
+from .models import Bill, BillItem, MedicalAidClaim, Payment, ServicePrice
 from .serializers import (
-    BillSerializer, BillListSerializer, BillCreateSerializer,
+    BillCreateSerializer,
     BillItemSerializer,
-    PaymentSerializer, PaymentListSerializer, PaymentCreateSerializer,
-    MedicalAidClaimSerializer, MedicalAidClaimListSerializer,
-    ServicePriceSerializer, ServicePriceListSerializer
+    BillListSerializer,
+    BillSerializer,
+    MedicalAidClaimListSerializer,
+    MedicalAidClaimSerializer,
+    PaymentCreateSerializer,
+    PaymentListSerializer,
+    PaymentSerializer,
+    ServicePriceListSerializer,
+    ServicePriceSerializer,
 )
 
 
@@ -34,25 +43,35 @@ class BillViewSet(viewsets.ModelViewSet):
     by_patient: Get patient's bills
     stats: Get billing statistics
     """
+
     queryset = Bill.objects.all()
     permission_classes = [CanManageBilling]
-    filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
-    filterset_fields = ['patient', 'status', 'bill_date', 'created_by']
-    search_fields = ['bill_number', 'patient__first_name', 'patient__last_name', 'patient__patient_number']
-    ordering_fields = ['bill_date', 'total_amount', 'amount_outstanding', 'created_at']
-    ordering = ['-bill_date']
+    filter_backends = [
+        DjangoFilterBackend,
+        filters.SearchFilter,
+        filters.OrderingFilter,
+    ]
+    filterset_fields = ["patient", "status", "bill_date", "created_by"]
+    search_fields = [
+        "bill_number",
+        "patient__first_name",
+        "patient__last_name",
+        "patient__patient_number",
+    ]
+    ordering_fields = ["bill_date", "total_amount", "amount_outstanding", "created_at"]
+    ordering = ["-bill_date"]
 
     def get_serializer_class(self):
-        if self.action == 'list':
+        if self.action == "list":
             return BillListSerializer
-        elif self.action == 'create':
+        elif self.action == "create":
             return BillCreateSerializer
         return BillSerializer
 
-    @action(detail=False, methods=['get'])
+    @action(detail=False, methods=["get"])
     def pending(self, request):
         """Get unpaid or partially paid bills"""
-        queryset = self.queryset.filter(status__in=['pending', 'partial'])
+        queryset = self.queryset.filter(status__in=["pending", "partial"])
 
         page = self.paginate_queryset(queryset)
         if page is not None:
@@ -62,13 +81,12 @@ class BillViewSet(viewsets.ModelViewSet):
         serializer = BillListSerializer(queryset, many=True)
         return Response(serializer.data)
 
-    @action(detail=False, methods=['get'])
+    @action(detail=False, methods=["get"])
     def overdue(self, request):
         """Get overdue bills (past due date and not fully paid)"""
         today = timezone.now().date()
         queryset = self.queryset.filter(
-            payment_due_date__lt=today,
-            status__in=['pending', 'partial']
+            payment_due_date__lt=today, status__in=["pending", "partial"]
         )
 
         page = self.paginate_queryset(queryset)
@@ -79,14 +97,14 @@ class BillViewSet(viewsets.ModelViewSet):
         serializer = BillListSerializer(queryset, many=True)
         return Response(serializer.data)
 
-    @action(detail=False, methods=['get'])
+    @action(detail=False, methods=["get"])
     def by_patient(self, request):
         """Get bills for specific patient"""
-        patient_id = request.query_params.get('patient_id')
+        patient_id = request.query_params.get("patient_id")
         if not patient_id:
             return Response(
                 {"error": "patient_id parameter is required"},
-                status=status.HTTP_400_BAD_REQUEST
+                status=status.HTTP_400_BAD_REQUEST,
             )
 
         queryset = self.queryset.filter(patient_id=patient_id)
@@ -98,77 +116,90 @@ class BillViewSet(viewsets.ModelViewSet):
         serializer = BillSerializer(queryset, many=True)
         return Response(serializer.data)
 
-    @action(detail=False, methods=['get'])
+    @action(detail=False, methods=["get"])
     def stats(self, request):
         """Get billing statistics for display cards"""
         today = timezone.now().date()
 
         # Get all non-cancelled bills
-        all_bills = self.queryset.exclude(status='cancelled')
-        
+        all_bills = self.queryset.exclude(status="cancelled")
+
         # Total count of bills
         total_count = all_bills.count()
-        
+
         # Total amount paid across all bills
-        total_paid = all_bills.aggregate(Sum('amount_paid'))['amount_paid__sum'] or Decimal('0.00')
-        
+        total_paid = all_bills.aggregate(Sum("amount_paid"))[
+            "amount_paid__sum"
+        ] or Decimal("0.00")
+
         # Total outstanding across all bills
-        total_outstanding = all_bills.aggregate(Sum('amount_outstanding'))['amount_outstanding__sum'] or Decimal('0.00')
-        
+        total_outstanding = all_bills.aggregate(Sum("amount_outstanding"))[
+            "amount_outstanding__sum"
+        ] or Decimal("0.00")
+
         # Overdue amount (bills past due date that aren't fully paid)
         overdue_bills = all_bills.filter(
-            payment_due_date__lt=today,
-            status__in=['pending', 'partial']
+            payment_due_date__lt=today, status__in=["pending", "partial"]
         )
-        overdue_amount = overdue_bills.aggregate(Sum('amount_outstanding'))['amount_outstanding__sum'] or Decimal('0.00')
+        overdue_amount = overdue_bills.aggregate(Sum("amount_outstanding"))[
+            "amount_outstanding__sum"
+        ] or Decimal("0.00")
 
         # Get today's payments
         from .models import Payment
-        today_payments = Payment.objects.filter(payment_date=today, transaction_status='successful')
-        today_paid = today_payments.aggregate(Sum('amount'))['amount__sum'] or Decimal('0.00')
+
+        today_payments = Payment.objects.filter(
+            payment_date=today, transaction_status="successful"
+        )
+        today_paid = today_payments.aggregate(Sum("amount"))["amount__sum"] or Decimal(
+            "0.00"
+        )
 
         # Return flat structure that template expects
         stats = {
-            'total': total_count,
-            'total_paid': f"{total_paid:.2f}",
-            'today_paid': f"{today_paid:.2f}",
-            'outstanding': f"{total_outstanding:.2f}",
-            'overdue': f"{overdue_amount:.2f}",
+            "total": total_count,
+            "total_paid": f"{total_paid:.2f}",
+            "today_paid": f"{today_paid:.2f}",
+            "outstanding": f"{total_outstanding:.2f}",
+            "overdue": f"{overdue_amount:.2f}",
             # Also include detailed stats for other use cases
-            'details': {
-                'pending_count': all_bills.filter(status='pending').count(),
-                'partial_count': all_bills.filter(status='partial').count(),
-                'paid_count': all_bills.filter(status='paid').count(),
-                'overdue_count': overdue_bills.count(),
-            }
+            "details": {
+                "pending_count": all_bills.filter(status="pending").count(),
+                "partial_count": all_bills.filter(status="partial").count(),
+                "paid_count": all_bills.filter(status="paid").count(),
+                "overdue_count": overdue_bills.count(),
+            },
         }
 
         return Response(stats)
 
-    @action(detail=True, methods=['post'])
+    @action(detail=True, methods=["post"])
     def cancel(self, request, pk=None):
         """Cancel a bill"""
         bill = self.get_object()
 
-        if bill.status == 'paid':
+        if bill.status == "paid":
             return Response(
                 {"error": "Cannot cancel a fully paid bill"},
-                status=status.HTTP_400_BAD_REQUEST
+                status=status.HTTP_400_BAD_REQUEST,
             )
 
-        bill.status = 'cancelled'
+        bill.status = "cancelled"
         bill.save()
 
-        return Response({
-            "message": "Bill cancelled successfully",
-            "bill": BillSerializer(bill).data
-        })
+        return Response(
+            {
+                "message": "Bill cancelled successfully",
+                "bill": BillSerializer(bill).data,
+            }
+        )
 
-    @action(detail=True, methods=['get'])
+    @action(detail=True, methods=["get"])
     def print(self, request, pk=None):
         """Get printable bill/invoice with all items"""
-        from django.http import HttpResponse
         from django.conf import settings
+        from django.http import HttpResponse
+
         bill = self.get_object()
         sym = settings.CLINIC_CURRENCY_SYMBOL  # currency shown on the invoice
 
@@ -184,10 +215,10 @@ class BillViewSet(viewsets.ModelViewSet):
                     <td class="text-right">{sym} {item.total_price:,.2f}</td>
                 </tr>
             """
-        
+
         # Get payments for this bill
         payments_html = ""
-        payments = bill.payments.filter(transaction_status='successful')
+        payments = bill.payments.filter(transaction_status="successful")
         if payments.exists():
             payment_rows = ""
             for payment in payments:
@@ -217,16 +248,16 @@ class BillViewSet(viewsets.ModelViewSet):
                 </table>
             </div>
             """
-        
+
         # Status badge color
         status_colors = {
-            'pending': '#f59e0b',
-            'partial': '#3b82f6',
-            'paid': '#10b981',
-            'cancelled': '#ef4444'
+            "pending": "#f59e0b",
+            "partial": "#3b82f6",
+            "paid": "#10b981",
+            "cancelled": "#ef4444",
         }
-        status_color = status_colors.get(bill.status, '#666')
-        
+        status_color = status_colors.get(bill.status, "#666")
+
         html_content = f"""
         <!DOCTYPE html>
         <html>
@@ -482,7 +513,7 @@ class BillViewSet(viewsets.ModelViewSet):
         </body>
         </html>
         """
-        return HttpResponse(html_content, content_type='text/html')
+        return HttpResponse(html_content, content_type="text/html")
 
 
 class PaymentViewSet(viewsets.ModelViewSet):
@@ -499,77 +530,86 @@ class PaymentViewSet(viewsets.ModelViewSet):
     by_method: Get payments by payment method
     by_patient: Get patient's payments
     """
+
     queryset = Payment.objects.all()
     permission_classes = [CanManageBilling]
     filter_backends = [DjangoFilterBackend, filters.OrderingFilter]
-    filterset_fields = ['bill', 'patient', 'payment_method', 'transaction_status', 'payment_date']
-    ordering_fields = ['payment_date', 'payment_time', 'amount', 'created_at']
-    ordering = ['-payment_date', '-payment_time']
+    filterset_fields = [
+        "bill",
+        "patient",
+        "payment_method",
+        "transaction_status",
+        "payment_date",
+    ]
+    ordering_fields = ["payment_date", "payment_time", "amount", "created_at"]
+    ordering = ["-payment_date", "-payment_time"]
 
     def get_serializer_class(self):
-        if self.action == 'list':
+        if self.action == "list":
             return PaymentListSerializer
-        elif self.action == 'create':
+        elif self.action == "create":
             return PaymentCreateSerializer
         return PaymentSerializer
 
-    @action(detail=False, methods=['get'])
+    @action(detail=False, methods=["get"])
     def today(self, request):
         """Get today's payments"""
         today = timezone.now().date()
-        queryset = self.queryset.filter(payment_date=today, transaction_status='successful')
+        queryset = self.queryset.filter(
+            payment_date=today, transaction_status="successful"
+        )
 
         # Calculate total
-        total_amount = queryset.aggregate(Sum('amount'))['amount__sum'] or Decimal('0.00')
+        total_amount = queryset.aggregate(Sum("amount"))["amount__sum"] or Decimal(
+            "0.00"
+        )
 
         page = self.paginate_queryset(queryset)
         if page is not None:
             serializer = PaymentListSerializer(page, many=True)
             response = self.get_paginated_response(serializer.data)
-            response.data['total_amount'] = str(total_amount)
+            response.data["total_amount"] = str(total_amount)
             return response
 
         serializer = PaymentListSerializer(queryset, many=True)
-        return Response({
-            'results': serializer.data,
-            'total_amount': str(total_amount)
-        })
+        return Response({"results": serializer.data, "total_amount": str(total_amount)})
 
-    @action(detail=False, methods=['get'])
+    @action(detail=False, methods=["get"])
     def by_method(self, request):
         """Get payments grouped by payment method"""
         today = timezone.now().date()
 
         # Get date range from query params
-        start_date = request.query_params.get('start_date', today)
-        end_date = request.query_params.get('end_date', today)
+        start_date = request.query_params.get("start_date", today)
+        end_date = request.query_params.get("end_date", today)
 
         queryset = self.queryset.filter(
-            payment_date__range=[start_date, end_date],
-            transaction_status='successful'
+            payment_date__range=[start_date, end_date], transaction_status="successful"
         )
 
         # Group by payment method
         by_method = {}
         for method_code, method_name in Payment.PAYMENT_METHOD_CHOICES:
             method_payments = queryset.filter(payment_method=method_code)
-            total = method_payments.aggregate(Sum('amount'))['amount__sum'] or Decimal('0.00')
+            total = method_payments.aggregate(Sum("amount"))["amount__sum"] or Decimal(
+                "0.00"
+            )
             by_method[method_code] = {
-                'method_name': method_name,
-                'count': method_payments.count(),
-                'total_amount': str(total)
+                "method_name": method_name,
+                "count": method_payments.count(),
+                "total_amount": str(total),
             }
 
         return Response(by_method)
 
-    @action(detail=False, methods=['get'])
+    @action(detail=False, methods=["get"])
     def by_patient(self, request):
         """Get payments for specific patient"""
-        patient_id = request.query_params.get('patient_id')
+        patient_id = request.query_params.get("patient_id")
         if not patient_id:
             return Response(
                 {"error": "patient_id parameter is required"},
-                status=status.HTTP_400_BAD_REQUEST
+                status=status.HTTP_400_BAD_REQUEST,
             )
 
         queryset = self.queryset.filter(patient_id=patient_id)
@@ -597,23 +637,28 @@ class MedicalAidClaimViewSet(viewsets.ModelViewSet):
     reject: Reject claim
     mark_paid: Mark claim as paid
     """
+
     queryset = MedicalAidClaim.objects.all()
     permission_classes = [CanManageBilling]
-    filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
-    filterset_fields = ['patient', 'medical_aid_provider', 'status', 'claim_date']
-    search_fields = ['reference_number', 'patient__first_name', 'patient__last_name']
-    ordering_fields = ['claim_date', 'claim_amount', 'created_at']
-    ordering = ['-claim_date']
+    filter_backends = [
+        DjangoFilterBackend,
+        filters.SearchFilter,
+        filters.OrderingFilter,
+    ]
+    filterset_fields = ["patient", "medical_aid_provider", "status", "claim_date"]
+    search_fields = ["reference_number", "patient__first_name", "patient__last_name"]
+    ordering_fields = ["claim_date", "claim_amount", "created_at"]
+    ordering = ["-claim_date"]
 
     def get_serializer_class(self):
-        if self.action == 'list':
+        if self.action == "list":
             return MedicalAidClaimListSerializer
         return MedicalAidClaimSerializer
 
-    @action(detail=False, methods=['get'])
+    @action(detail=False, methods=["get"])
     def pending(self, request):
         """Get pending/submitted claims"""
-        queryset = self.queryset.filter(status='submitted')
+        queryset = self.queryset.filter(status="submitted")
 
         page = self.paginate_queryset(queryset)
         if page is not None:
@@ -623,7 +668,7 @@ class MedicalAidClaimViewSet(viewsets.ModelViewSet):
         serializer = MedicalAidClaimListSerializer(queryset, many=True)
         return Response(serializer.data)
 
-    @action(detail=True, methods=['post'])
+    @action(detail=True, methods=["post"])
     def approve(self, request, pk=None):
         """
         Approve medical aid claim
@@ -631,29 +676,31 @@ class MedicalAidClaimViewSet(viewsets.ModelViewSet):
         """
         claim = self.get_object()
 
-        if claim.status != 'submitted':
+        if claim.status != "submitted":
             return Response(
                 {"error": "Only submitted claims can be approved"},
-                status=status.HTTP_400_BAD_REQUEST
+                status=status.HTTP_400_BAD_REQUEST,
             )
 
-        approval_amount = request.data.get('approval_amount')
+        approval_amount = request.data.get("approval_amount")
         if not approval_amount:
             return Response(
                 {"error": "approval_amount is required"},
-                status=status.HTTP_400_BAD_REQUEST
+                status=status.HTTP_400_BAD_REQUEST,
             )
 
-        claim.status = 'approved'
+        claim.status = "approved"
         claim.approval_amount = Decimal(str(approval_amount))
         claim.save()
 
-        return Response({
-            "message": "Claim approved successfully",
-            "claim": MedicalAidClaimSerializer(claim).data
-        })
+        return Response(
+            {
+                "message": "Claim approved successfully",
+                "claim": MedicalAidClaimSerializer(claim).data,
+            }
+        )
 
-    @action(detail=True, methods=['post'])
+    @action(detail=True, methods=["post"])
     def reject(self, request, pk=None):
         """
         Reject medical aid claim
@@ -661,24 +708,26 @@ class MedicalAidClaimViewSet(viewsets.ModelViewSet):
         """
         claim = self.get_object()
 
-        if claim.status != 'submitted':
+        if claim.status != "submitted":
             return Response(
                 {"error": "Only submitted claims can be rejected"},
-                status=status.HTTP_400_BAD_REQUEST
+                status=status.HTTP_400_BAD_REQUEST,
             )
 
-        rejection_reason = request.data.get('rejection_reason', '')
+        rejection_reason = request.data.get("rejection_reason", "")
 
-        claim.status = 'rejected'
+        claim.status = "rejected"
         claim.rejection_reason = rejection_reason
         claim.save()
 
-        return Response({
-            "message": "Claim rejected",
-            "claim": MedicalAidClaimSerializer(claim).data
-        })
+        return Response(
+            {
+                "message": "Claim rejected",
+                "claim": MedicalAidClaimSerializer(claim).data,
+            }
+        )
 
-    @action(detail=True, methods=['post'])
+    @action(detail=True, methods=["post"])
     def mark_paid(self, request, pk=None):
         """
         Mark claim as paid
@@ -686,21 +735,24 @@ class MedicalAidClaimViewSet(viewsets.ModelViewSet):
         """
         claim = self.get_object()
 
-        if claim.status not in ['approved', 'partially_paid']:
+        if claim.status not in ["approved", "partially_paid"]:
             return Response(
                 {"error": "Only approved claims can be marked as paid"},
-                status=status.HTTP_400_BAD_REQUEST
+                status=status.HTTP_400_BAD_REQUEST,
             )
 
         with transaction.atomic():
-            payment_date = request.data.get('payment_received_date')
+            payment_date = request.data.get("payment_received_date")
             if payment_date:
                 from datetime import datetime
-                claim.payment_received_date = datetime.strptime(payment_date, '%Y-%m-%d').date()
+
+                claim.payment_received_date = datetime.strptime(
+                    payment_date, "%Y-%m-%d"
+                ).date()
             else:
                 claim.payment_received_date = timezone.now().date()
 
-            claim.status = 'paid'
+            claim.status = "paid"
             claim.save()
 
             # Record payment on the bill if approved amount exists
@@ -709,16 +761,18 @@ class MedicalAidClaimViewSet(viewsets.ModelViewSet):
                     bill=claim.bill,
                     patient=claim.patient,
                     amount=claim.approval_amount,
-                    payment_method='medical_aid',
+                    payment_method="medical_aid",
                     reference_number=claim.reference_number,
-                    transaction_status='successful',
-                    notes=f"Medical aid payment - {claim.medical_aid_provider}"
+                    transaction_status="successful",
+                    notes=f"Medical aid payment - {claim.medical_aid_provider}",
                 )
 
-        return Response({
-            "message": "Claim marked as paid",
-            "claim": MedicalAidClaimSerializer(claim).data
-        })
+        return Response(
+            {
+                "message": "Claim marked as paid",
+                "claim": MedicalAidClaimSerializer(claim).data,
+            }
+        )
 
 
 class ServicePriceViewSet(viewsets.ModelViewSet):
@@ -734,22 +788,27 @@ class ServicePriceViewSet(viewsets.ModelViewSet):
     active: Get active services only
     by_category: Get services by category
     """
+
     queryset = ServicePrice.objects.all()
     # Price catalog: viewable by all staff (incl. reception for billing); writes still
     # require billing management (admin/receptionist) via CanManageBilling.
     permission_classes = [CanManageBilling]
-    filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
-    filterset_fields = ['category', 'is_active']
-    search_fields = ['service_name', 'description']
-    ordering_fields = ['service_name', 'price', 'created_at']
-    ordering = ['category', 'service_name']
+    filter_backends = [
+        DjangoFilterBackend,
+        filters.SearchFilter,
+        filters.OrderingFilter,
+    ]
+    filterset_fields = ["category", "is_active"]
+    search_fields = ["service_name", "description"]
+    ordering_fields = ["service_name", "price", "created_at"]
+    ordering = ["category", "service_name"]
 
     def get_serializer_class(self):
-        if self.action == 'list':
+        if self.action == "list":
             return ServicePriceListSerializer
         return ServicePriceSerializer
 
-    @action(detail=False, methods=['get'])
+    @action(detail=False, methods=["get"])
     def active(self, request):
         """Get active services only"""
         queryset = self.queryset.filter(is_active=True)
@@ -762,14 +821,14 @@ class ServicePriceViewSet(viewsets.ModelViewSet):
         serializer = ServicePriceListSerializer(queryset, many=True)
         return Response(serializer.data)
 
-    @action(detail=False, methods=['get'])
+    @action(detail=False, methods=["get"])
     def by_category(self, request):
         """Get services grouped by category"""
-        category = request.query_params.get('category')
+        category = request.query_params.get("category")
         if not category:
             return Response(
                 {"error": "category parameter is required"},
-                status=status.HTTP_400_BAD_REQUEST
+                status=status.HTTP_400_BAD_REQUEST,
             )
 
         queryset = self.queryset.filter(category=category, is_active=True)

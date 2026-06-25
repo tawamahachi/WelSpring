@@ -1,15 +1,20 @@
-from rest_framework import viewsets, filters, status
-from rest_framework.decorators import action
-from rest_framework.response import Response
-from django_filters.rest_framework import DjangoFilterBackend
 from django.utils import timezone
 
-from welspring.permissions import CanViewPatientRecords, CanEditPatientRecords, CanRegisterPatient
+from django_filters.rest_framework import DjangoFilterBackend
+from rest_framework import filters, status, viewsets
+from rest_framework.decorators import action
+from rest_framework.response import Response
+
+from welspring.permissions import CanEditPatientRecords, CanRegisterPatient, CanViewPatientRecords
 from welspring.utils import serve_protected_file
+
 from .models import Patient, PatientDocument, PatientNote
 from .serializers import (
-    PatientSerializer, PatientListSerializer, PatientCreateSerializer,
-    PatientDocumentSerializer, PatientNoteSerializer
+    PatientCreateSerializer,
+    PatientDocumentSerializer,
+    PatientListSerializer,
+    PatientNoteSerializer,
+    PatientSerializer,
 )
 
 
@@ -27,45 +32,55 @@ class PatientViewSet(viewsets.ModelViewSet):
     chronic_patients: Get all chronic patients
     overdue_chronic: Get chronic patients overdue for review
     """
+
     queryset = Patient.objects.all()
     # Demographics/registration: front-desk receptionists included; clinical EMR is gated
     # separately (CanViewPatientRecords) on the EMR endpoints.
     permission_classes = [CanRegisterPatient]
-    filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
+    filter_backends = [
+        DjangoFilterBackend,
+        filters.SearchFilter,
+        filters.OrderingFilter,
+    ]
     filterset_fields = [
-        'status', 'is_chronic_patient', 'gender',
-        'city', 'medical_aid_provider'
+        "status",
+        "is_chronic_patient",
+        "gender",
+        "city",
+        "medical_aid_provider",
     ]
     # NOTE: `national_id` is intentionally excluded — it is encrypted at rest, so a
     # SearchFilter `icontains` against the ciphertext always returns nothing.
     search_fields = [
-        'first_name', 'last_name', 'patient_number',
-        'phone_primary', 'email'
+        "first_name",
+        "last_name",
+        "patient_number",
+        "phone_primary",
+        "email",
     ]
-    ordering_fields = ['created_at', 'last_name', 'patient_number', 'date_of_birth']
-    ordering = ['-created_at']
+    ordering_fields = ["created_at", "last_name", "patient_number", "date_of_birth"]
+    ordering = ["-created_at"]
 
     def get_serializer_class(self):
-        if self.action == 'list':
+        if self.action == "list":
             return PatientListSerializer
-        elif self.action == 'create':
+        elif self.action == "create":
             return PatientCreateSerializer
         return PatientSerializer
 
     def destroy(self, request, *args, **kwargs):
         """Deactivate patient instead of deleting"""
         patient = self.get_object()
-        patient.status = 'inactive'
+        patient.status = "inactive"
         patient.save()
         return Response(
-            {"message": "Patient deactivated successfully"},
-            status=status.HTTP_200_OK
+            {"message": "Patient deactivated successfully"}, status=status.HTTP_200_OK
         )
 
-    @action(detail=False, methods=['get'])
+    @action(detail=False, methods=["get"])
     def chronic_patients(self, request):
         """Get all chronic patients"""
-        queryset = self.queryset.filter(is_chronic_patient=True, status='active')
+        queryset = self.queryset.filter(is_chronic_patient=True, status="active")
         page = self.paginate_queryset(queryset)
         if page is not None:
             serializer = PatientListSerializer(page, many=True)
@@ -74,39 +89,39 @@ class PatientViewSet(viewsets.ModelViewSet):
         serializer = PatientListSerializer(queryset, many=True)
         return Response(serializer.data)
 
-    @action(detail=False, methods=['get'])
+    @action(detail=False, methods=["get"])
     def stats(self, request):
         """Get patient statistics"""
         today_start = timezone.now().replace(hour=0, minute=0, second=0, microsecond=0)
-        
+
         # Calculate stats
         total = self.queryset.count()
-        active = self.queryset.filter(status='active').count()
-        chronic = self.queryset.filter(status='active', is_chronic_patient=True).count()
+        active = self.queryset.filter(status="active").count()
+        chronic = self.queryset.filter(status="active", is_chronic_patient=True).count()
         today = self.queryset.filter(created_at__gte=today_start).count()
 
         stats = {
-            'total': total,
-            'active': active,
-            'chronic': chronic,
-            'today': today,
+            "total": total,
+            "active": active,
+            "chronic": chronic,
+            "today": today,
         }
         return Response(stats)
 
-    @action(detail=True, methods=['get'])
+    @action(detail=True, methods=["get"])
     def summary(self, request, pk=None):
         """Get patient summary with related data counts"""
         patient = self.get_object()
         from apps.appointments.models import Appointment
-        from apps.emr.models import Visit, Prescription
+        from apps.emr.models import Prescription, Visit
 
         summary = {
-            'patient': PatientSerializer(patient).data,
-            'total_appointments': Appointment.objects.filter(patient=patient).count(),
-            'total_visits': Visit.objects.filter(patient=patient).count(),
-            'total_prescriptions': Prescription.objects.filter(patient=patient).count(),
-            'total_documents': PatientDocument.objects.filter(patient=patient).count(),
-            'total_notes': PatientNote.objects.filter(patient=patient).count(),
+            "patient": PatientSerializer(patient).data,
+            "total_appointments": Appointment.objects.filter(patient=patient).count(),
+            "total_visits": Visit.objects.filter(patient=patient).count(),
+            "total_prescriptions": Prescription.objects.filter(patient=patient).count(),
+            "total_documents": PatientDocument.objects.filter(patient=patient).count(),
+            "total_notes": PatientNote.objects.filter(patient=patient).count(),
         }
         return Response(summary)
 
@@ -122,18 +137,19 @@ class PatientDocumentViewSet(viewsets.ModelViewSet):
     partial_update: Partially update document
     destroy: Delete document
     """
+
     queryset = PatientDocument.objects.all()
     serializer_class = PatientDocumentSerializer
     permission_classes = [CanViewPatientRecords, CanEditPatientRecords]
     filter_backends = [DjangoFilterBackend, filters.OrderingFilter]
-    filterset_fields = ['patient', 'document_type']
-    ordering_fields = ['uploaded_at']
-    ordering = ['-uploaded_at']
+    filterset_fields = ["patient", "document_type"]
+    ordering_fields = ["uploaded_at"]
+    ordering = ["-uploaded_at"]
 
     def perform_create(self, serializer):
         serializer.save(uploaded_by=self.request.user)
 
-    @action(detail=True, methods=['get'])
+    @action(detail=True, methods=["get"])
     def download(self, request, pk=None):
         """Stream the document file behind authentication (never via a public /media/ URL)."""
         document = self.get_object()
@@ -152,18 +168,19 @@ class PatientNoteViewSet(viewsets.ModelViewSet):
     destroy: Delete note
     alerts: Get all alert notes
     """
+
     queryset = PatientNote.objects.all()
     serializer_class = PatientNoteSerializer
     permission_classes = [CanViewPatientRecords, CanEditPatientRecords]
     filter_backends = [DjangoFilterBackend, filters.OrderingFilter]
-    filterset_fields = ['patient', 'is_alert']
-    ordering_fields = ['created_at']
-    ordering = ['-created_at']
+    filterset_fields = ["patient", "is_alert"]
+    ordering_fields = ["created_at"]
+    ordering = ["-created_at"]
 
     def perform_create(self, serializer):
         serializer.save(created_by=self.request.user)
 
-    @action(detail=False, methods=['get'])
+    @action(detail=False, methods=["get"])
     def alerts(self, request):
         """Get all alert notes"""
         queryset = self.queryset.filter(is_alert=True)

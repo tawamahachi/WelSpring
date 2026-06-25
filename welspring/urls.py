@@ -1,13 +1,17 @@
 """
 URL configuration for Wellspring Clinic Management System
 """
-from django.contrib import admin
-from django.urls import path, include
+
+from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
+
 from django.conf import settings
 from django.conf.urls.static import static
+from django.contrib import admin
+from django.urls import include, path
+
 from drf_spectacular.views import SpectacularAPIView, SpectacularRedocView, SpectacularSwaggerView
 from rest_framework.permissions import IsAdminUser
-from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
+
 import frontend.urls
 
 
@@ -26,36 +30,33 @@ class ProtectedRedocView(SpectacularRedocView):
 
 urlpatterns = [
     # Django Admin
-    path('admin/', admin.site.urls),
-
+    path("admin/", admin.site.urls),
     # Health Check - unauthenticated, for load balancer probes
-    path('api/health/', include('health_check.urls')),
-
+    path("api/health/", include("health_check.urls")),
     # API Documentation - Protected (admin only in production)
-    path('api/schema/', ProtectedSchemaView.as_view(), name='schema'),
-    path('api/docs/', ProtectedSwaggerView.as_view(url_name='schema'), name='swagger-ui'),
-    path('api/redoc/', ProtectedRedocView.as_view(url_name='schema'), name='redoc'),
-
+    path("api/schema/", ProtectedSchemaView.as_view(), name="schema"),
+    path(
+        "api/docs/", ProtectedSwaggerView.as_view(url_name="schema"), name="swagger-ui"
+    ),
+    path("api/redoc/", ProtectedRedocView.as_view(url_name="schema"), name="redoc"),
     # API Authentication Endpoints
-    path('api/token/', TokenObtainPairView.as_view(), name='token_obtain_pair'),
-    path('api/token/refresh/', TokenRefreshView.as_view(), name='token_refresh'),
-
+    path("api/token/", TokenObtainPairView.as_view(), name="token_obtain_pair"),
+    path("api/token/refresh/", TokenRefreshView.as_view(), name="token_refresh"),
     # API Endpoints
-    path('api/accounts/', include('apps.accounts.urls')),
-    path('api/patients/', include('apps.patients.urls')),
-    path('api/appointments/', include('apps.appointments.urls')),
-    path('api/emr/', include('apps.emr.urls')),
-    path('api/billing/', include('apps.billing.urls')),
-    path('api/inventory/', include('apps.inventory.urls')),
-    path('api/services/', include('apps.services.urls')),
-    path('api/reports/', include('apps.reports.urls')),
-
+    path("api/accounts/", include("apps.accounts.urls")),
+    path("api/patients/", include("apps.patients.urls")),
+    path("api/appointments/", include("apps.appointments.urls")),
+    path("api/emr/", include("apps.emr.urls")),
+    path("api/billing/", include("apps.billing.urls")),
+    path("api/inventory/", include("apps.inventory.urls")),
+    path("api/services/", include("apps.services.urls")),
+    path("api/reports/", include("apps.reports.urls")),
     # DRF Auth (for browsable API) - only in DEBUG mode
 ]
 
 # Only include browsable API auth in debug mode
 if settings.DEBUG:
-    urlpatterns.append(path('api-auth/', include('rest_framework.urls')))
+    urlpatterns.append(path("api-auth/", include("rest_framework.urls")))
 
 # Add frontend URLs directly to avoid include() issues
 urlpatterns += frontend.urls.urlpatterns

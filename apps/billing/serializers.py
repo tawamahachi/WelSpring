@@ -1,7 +1,10 @@
-from rest_framework import serializers
-from welspring.validators import InputSanitizationMixin, StrictValidationMixin
 from decimal import Decimal
-from .models import Bill, BillItem, Payment, MedicalAidClaim, ServicePrice
+
+from rest_framework import serializers
+
+from welspring.validators import InputSanitizationMixin, StrictValidationMixin
+
+from .models import Bill, BillItem, MedicalAidClaim, Payment, ServicePrice
 
 
 class BillItemSerializer(serializers.ModelSerializer):
@@ -9,8 +12,8 @@ class BillItemSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = BillItem
-        fields = '__all__'
-        read_only_fields = ['item_id', 'total_price', 'created_at']
+        fields = "__all__"
+        read_only_fields = ["item_id", "total_price", "created_at"]
 
 
 class BillItemCreateSerializer(serializers.ModelSerializer):
@@ -18,14 +21,19 @@ class BillItemCreateSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = BillItem
-        fields = ['service_type', 'description', 'quantity', 'unit_price']
+        fields = ["service_type", "description", "quantity", "unit_price"]
 
 
 class BillSerializer(serializers.ModelSerializer):
     """Detailed serializer for Bill with items"""
-    patient_name = serializers.CharField(source='patient.get_full_name', read_only=True)
-    patient_number = serializers.CharField(source='patient.patient_number', read_only=True)
-    created_by_name = serializers.CharField(source='created_by.full_name', read_only=True)
+
+    patient_name = serializers.CharField(source="patient.get_full_name", read_only=True)
+    patient_number = serializers.CharField(
+        source="patient.patient_number", read_only=True
+    )
+    created_by_name = serializers.CharField(
+        source="created_by.full_name", read_only=True
+    )
     items = BillItemSerializer(many=True, read_only=True)
     item_count = serializers.SerializerMethodField()
     is_overdue = serializers.SerializerMethodField()
@@ -33,10 +41,16 @@ class BillSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Bill
-        fields = '__all__'
+        fields = "__all__"
         read_only_fields = [
-            'bill_id', 'bill_number', 'bill_date', 'total_amount',
-            'amount_outstanding', 'status', 'created_at', 'updated_at'
+            "bill_id",
+            "bill_number",
+            "bill_date",
+            "total_amount",
+            "amount_outstanding",
+            "status",
+            "created_at",
+            "updated_at",
         ]
 
     def get_item_count(self, obj):
@@ -44,47 +58,68 @@ class BillSerializer(serializers.ModelSerializer):
 
     def get_is_overdue(self, obj):
         from django.utils import timezone
-        if obj.payment_due_date and obj.status not in ['paid', 'cancelled']:
+
+        if obj.payment_due_date and obj.status not in ["paid", "cancelled"]:
             return timezone.now().date() > obj.payment_due_date
         return False
 
     def get_payment_count(self, obj):
-        return obj.payments.filter(transaction_status='successful').count()
+        return obj.payments.filter(transaction_status="successful").count()
 
 
 class BillListSerializer(serializers.ModelSerializer):
     """Lightweight serializer for listing bills"""
-    patient_name = serializers.CharField(source='patient.get_full_name', read_only=True)
-    patient_number = serializers.CharField(source='patient.patient_number', read_only=True)
+
+    patient_name = serializers.CharField(source="patient.get_full_name", read_only=True)
+    patient_number = serializers.CharField(
+        source="patient.patient_number", read_only=True
+    )
 
     class Meta:
         model = Bill
         fields = [
-            'bill_id', 'bill_number', 'patient', 'patient_name',
-            'patient_number', 'bill_date', 'total_amount', 'amount_paid',
-            'amount_outstanding', 'status', 'payment_due_date'
+            "bill_id",
+            "bill_number",
+            "patient",
+            "patient_name",
+            "patient_number",
+            "bill_date",
+            "total_amount",
+            "amount_paid",
+            "amount_outstanding",
+            "status",
+            "payment_due_date",
         ]
 
 
-class BillCreateSerializer(InputSanitizationMixin, StrictValidationMixin, serializers.ModelSerializer):
+class BillCreateSerializer(
+    InputSanitizationMixin, StrictValidationMixin, serializers.ModelSerializer
+):
     """Serializer for creating bills with items"""
+
     items = BillItemCreateSerializer(many=True, write_only=True)
 
     class Meta:
         model = Bill
         fields = [
-            'patient', 'visit', 'items', 'tax_amount',
-            'discount_amount', 'payment_due_date', 'notes', 'created_by'
+            "patient",
+            "visit",
+            "items",
+            "tax_amount",
+            "discount_amount",
+            "payment_due_date",
+            "notes",
+            "created_by",
         ]
 
     def create(self, validated_data):
-        items_data = validated_data.pop('items')
+        items_data = validated_data.pop("items")
 
         # Calculate subtotal from items
-        subtotal = Decimal('0.00')
+        subtotal = Decimal("0.00")
         for item_data in items_data:
-            quantity = Decimal(str(item_data['quantity']))
-            unit_price = item_data['unit_price']
+            quantity = Decimal(str(item_data["quantity"]))
+            unit_price = item_data["unit_price"]
             subtotal += quantity * unit_price
 
         # Create bill
@@ -99,45 +134,63 @@ class BillCreateSerializer(InputSanitizationMixin, StrictValidationMixin, serial
 
 class PaymentSerializer(serializers.ModelSerializer):
     """Serializer for payments"""
-    patient_name = serializers.CharField(source='patient.get_full_name', read_only=True)
-    bill_number = serializers.CharField(source='bill.bill_number', read_only=True)
-    received_by_name = serializers.CharField(source='received_by.full_name', read_only=True)
+
+    patient_name = serializers.CharField(source="patient.get_full_name", read_only=True)
+    bill_number = serializers.CharField(source="bill.bill_number", read_only=True)
+    received_by_name = serializers.CharField(
+        source="received_by.full_name", read_only=True
+    )
 
     class Meta:
         model = Payment
-        fields = '__all__'
-        read_only_fields = ['payment_id', 'payment_date', 'payment_time', 'created_at']
+        fields = "__all__"
+        read_only_fields = ["payment_id", "payment_date", "payment_time", "created_at"]
 
 
 class PaymentListSerializer(serializers.ModelSerializer):
     """Lightweight serializer for listing payments"""
-    patient_name = serializers.CharField(source='patient.get_full_name', read_only=True)
-    bill_number = serializers.CharField(source='bill.bill_number', read_only=True)
+
+    patient_name = serializers.CharField(source="patient.get_full_name", read_only=True)
+    bill_number = serializers.CharField(source="bill.bill_number", read_only=True)
 
     class Meta:
         model = Payment
         fields = [
-            'payment_id', 'bill', 'bill_number', 'patient',
-            'patient_name', 'payment_date', 'amount', 'payment_method',
-            'transaction_status'
+            "payment_id",
+            "bill",
+            "bill_number",
+            "patient",
+            "patient_name",
+            "payment_date",
+            "amount",
+            "payment_method",
+            "transaction_status",
         ]
 
 
-class PaymentCreateSerializer(InputSanitizationMixin, StrictValidationMixin, serializers.ModelSerializer):
+class PaymentCreateSerializer(
+    InputSanitizationMixin, StrictValidationMixin, serializers.ModelSerializer
+):
     """Serializer for creating payments"""
 
     class Meta:
         model = Payment
         fields = [
-            'bill', 'patient', 'amount', 'payment_method',
-            'mobile_money_provider', 'reference_number',
-            'transaction_status', 'received_by', 'notes'
+            "bill",
+            "patient",
+            "amount",
+            "payment_method",
+            "mobile_money_provider",
+            "reference_number",
+            "transaction_status",
+            "received_by",
+            "notes",
         ]
 
     def validate(self, data):
         """Validate payment amount doesn't exceed outstanding amount"""
-        bill = data.get('bill')
-        amount = data.get('amount')
+        bill = data.get("bill")
+        amount = data.get("amount")
 
         if amount > bill.amount_outstanding:
             raise serializers.ValidationError(
@@ -149,27 +202,38 @@ class PaymentCreateSerializer(InputSanitizationMixin, StrictValidationMixin, ser
 
 class MedicalAidClaimSerializer(serializers.ModelSerializer):
     """Serializer for medical aid claims"""
-    patient_name = serializers.CharField(source='patient.get_full_name', read_only=True)
-    patient_number = serializers.CharField(source='patient.patient_number', read_only=True)
-    bill_number = serializers.CharField(source='bill.bill_number', read_only=True)
+
+    patient_name = serializers.CharField(source="patient.get_full_name", read_only=True)
+    patient_number = serializers.CharField(
+        source="patient.patient_number", read_only=True
+    )
+    bill_number = serializers.CharField(source="bill.bill_number", read_only=True)
 
     class Meta:
         model = MedicalAidClaim
-        fields = '__all__'
-        read_only_fields = ['claim_id', 'claim_date', 'created_at', 'updated_at']
+        fields = "__all__"
+        read_only_fields = ["claim_id", "claim_date", "created_at", "updated_at"]
 
 
 class MedicalAidClaimListSerializer(serializers.ModelSerializer):
     """Lightweight serializer for listing claims"""
-    patient_name = serializers.CharField(source='patient.get_full_name', read_only=True)
-    bill_number = serializers.CharField(source='bill.bill_number', read_only=True)
+
+    patient_name = serializers.CharField(source="patient.get_full_name", read_only=True)
+    bill_number = serializers.CharField(source="bill.bill_number", read_only=True)
 
     class Meta:
         model = MedicalAidClaim
         fields = [
-            'claim_id', 'bill', 'bill_number', 'patient', 'patient_name',
-            'medical_aid_provider', 'claim_amount', 'claim_date',
-            'status', 'reference_number'
+            "claim_id",
+            "bill",
+            "bill_number",
+            "patient",
+            "patient_name",
+            "medical_aid_provider",
+            "claim_amount",
+            "claim_date",
+            "status",
+            "reference_number",
         ]
 
 
@@ -178,8 +242,8 @@ class ServicePriceSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = ServicePrice
-        fields = '__all__'
-        read_only_fields = ['price_id', 'created_at', 'updated_at']
+        fields = "__all__"
+        read_only_fields = ["price_id", "created_at", "updated_at"]
 
 
 class ServicePriceListSerializer(serializers.ModelSerializer):
@@ -187,4 +251,4 @@ class ServicePriceListSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = ServicePrice
-        fields = ['price_id', 'category', 'service_name', 'price', 'is_active']
+        fields = ["price_id", "category", "service_name", "price", "is_active"]

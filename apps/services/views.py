@@ -1,19 +1,25 @@
-from rest_framework import viewsets, filters, status
-from rest_framework.decorators import action
-from rest_framework.response import Response
-from django_filters.rest_framework import DjangoFilterBackend
-from django.utils import timezone
 from django.db.models import Count
 from django.http import HttpResponse
 from django.template.loader import render_to_string
+from django.utils import timezone
 
-from welspring.permissions import CanViewPatientRecords, CanEditPatientRecords, CanCreateServiceVisit
-from .models import MedicalExamination, UltrasoundScan, WoundCare, FamilyPlanning
+from django_filters.rest_framework import DjangoFilterBackend
+from rest_framework import filters, status, viewsets
+from rest_framework.decorators import action
+from rest_framework.response import Response
+
+from welspring.permissions import CanCreateServiceVisit, CanEditPatientRecords, CanViewPatientRecords
+
+from .models import FamilyPlanning, MedicalExamination, UltrasoundScan, WoundCare
 from .serializers import (
-    MedicalExaminationSerializer, MedicalExaminationListSerializer,
-    UltrasoundScanSerializer, UltrasoundScanListSerializer,
-    WoundCareSerializer, WoundCareListSerializer,
-    FamilyPlanningSerializer, FamilyPlanningListSerializer
+    FamilyPlanningListSerializer,
+    FamilyPlanningSerializer,
+    MedicalExaminationListSerializer,
+    MedicalExaminationSerializer,
+    UltrasoundScanListSerializer,
+    UltrasoundScanSerializer,
+    WoundCareListSerializer,
+    WoundCareSerializer,
 )
 
 
@@ -31,47 +37,67 @@ class MedicalExaminationViewSet(viewsets.ModelViewSet):
     generate_certificate: Generate certificate for examination
     pending_certificates: Get examinations without certificates
     """
+
     queryset = MedicalExamination.objects.all()
     permission_classes = [CanViewPatientRecords, CanCreateServiceVisit]
-    filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
-    filterset_fields = ['patient', 'exam_type', 'examiner', 'exam_date', 'fit_for_purpose']
-    search_fields = ['patient__first_name', 'patient__last_name', 'certificate_number', 'requesting_organization']
-    ordering_fields = ['exam_date', 'created_at']
-    ordering = ['-exam_date']
+    filter_backends = [
+        DjangoFilterBackend,
+        filters.SearchFilter,
+        filters.OrderingFilter,
+    ]
+    filterset_fields = [
+        "patient",
+        "exam_type",
+        "examiner",
+        "exam_date",
+        "fit_for_purpose",
+    ]
+    search_fields = [
+        "patient__first_name",
+        "patient__last_name",
+        "certificate_number",
+        "requesting_organization",
+    ]
+    ordering_fields = ["exam_date", "created_at"]
+    ordering = ["-exam_date"]
 
     def get_serializer_class(self):
-        if self.action == 'list':
+        if self.action == "list":
             return MedicalExaminationListSerializer
         return MedicalExaminationSerializer
 
-    @action(detail=False, methods=['get'])
+    @action(detail=False, methods=["get"])
     def stats(self, request):
         """Get medical examination statistics"""
         today = timezone.now().date()
         start_of_month = today.replace(day=1)
 
         total = self.queryset.count()
-        fit = self.queryset.filter(fit_for_purpose=True, restrictions='').count()
-        conditional = self.queryset.filter(fit_for_purpose=True).exclude(restrictions='').count()
+        fit = self.queryset.filter(fit_for_purpose=True, restrictions="").count()
+        conditional = (
+            self.queryset.filter(fit_for_purpose=True).exclude(restrictions="").count()
+        )
         unfit = self.queryset.filter(fit_for_purpose=False).count()
         month = self.queryset.filter(exam_date__gte=start_of_month).count()
 
-        return Response({
-            'total': total,
-            'fit': fit,
-            'conditional': conditional,
-            'unfit': unfit,
-            'month': month
-        })
+        return Response(
+            {
+                "total": total,
+                "fit": fit,
+                "conditional": conditional,
+                "unfit": unfit,
+                "month": month,
+            }
+        )
 
-    @action(detail=False, methods=['get'])
+    @action(detail=False, methods=["get"])
     def by_patient(self, request):
         """Get medical examinations for specific patient"""
-        patient_id = request.query_params.get('patient_id')
+        patient_id = request.query_params.get("patient_id")
         if not patient_id:
             return Response(
                 {"error": "patient_id parameter is required"},
-                status=status.HTTP_400_BAD_REQUEST
+                status=status.HTTP_400_BAD_REQUEST,
             )
 
         queryset = self.queryset.filter(patient_id=patient_id)
@@ -83,32 +109,36 @@ class MedicalExaminationViewSet(viewsets.ModelViewSet):
         serializer = MedicalExaminationSerializer(queryset, many=True)
         return Response(serializer.data)
 
-    @action(detail=True, methods=['post'])
+    @action(detail=True, methods=["post"])
     def generate_certificate(self, request, pk=None):
         """Generate certificate for medical examination"""
         exam = self.get_object()
 
         if exam.certificate_generated:
             return Response(
-                {"error": "Certificate already generated", "certificate_number": exam.certificate_number},
-                status=status.HTTP_400_BAD_REQUEST
+                {
+                    "error": "Certificate already generated",
+                    "certificate_number": exam.certificate_number,
+                },
+                status=status.HTTP_400_BAD_REQUEST,
             )
 
         exam.certificate_generated = True
         exam.save()
 
-        return Response({
-            "message": "Certificate generated successfully",
-            "certificate_number": exam.certificate_number,
-            "examination": MedicalExaminationSerializer(exam).data
-        })
+        return Response(
+            {
+                "message": "Certificate generated successfully",
+                "certificate_number": exam.certificate_number,
+                "examination": MedicalExaminationSerializer(exam).data,
+            }
+        )
 
-    @action(detail=False, methods=['get'])
+    @action(detail=False, methods=["get"])
     def pending_certificates(self, request):
         """Get examinations that need certificates"""
         queryset = self.queryset.filter(
-            certificate_generated=False,
-            fit_for_purpose=True
+            certificate_generated=False, fit_for_purpose=True
         )
 
         page = self.paginate_queryset(queryset)
@@ -119,12 +149,12 @@ class MedicalExaminationViewSet(viewsets.ModelViewSet):
         serializer = MedicalExaminationListSerializer(queryset, many=True)
         return Response(serializer.data)
 
-    @action(detail=True, methods=['get'])
+    @action(detail=True, methods=["get"])
     def print_certificate(self, request, pk=None):
         """Generate printable certificate HTML"""
         exam = self.get_object()
         serializer = MedicalExaminationSerializer(exam)
-        
+
         html_content = f"""
         <!DOCTYPE html>
         <html>
@@ -192,13 +222,13 @@ class MedicalExaminationViewSet(viewsets.ModelViewSet):
         </body>
         </html>
         """
-        return HttpResponse(html_content, content_type='text/html')
+        return HttpResponse(html_content, content_type="text/html")
 
-    @action(detail=True, methods=['get'])
+    @action(detail=True, methods=["get"])
     def print(self, request, pk=None):
         """Generate printable medical examination record HTML"""
         exam = self.get_object()
-        
+
         html_content = f"""
         <!DOCTYPE html>
         <html>
@@ -295,7 +325,7 @@ class MedicalExaminationViewSet(viewsets.ModelViewSet):
         </body>
         </html>
         """
-        return HttpResponse(html_content, content_type='text/html')
+        return HttpResponse(html_content, content_type="text/html")
 
 
 class UltrasoundScanViewSet(viewsets.ModelViewSet):
@@ -312,42 +342,50 @@ class UltrasoundScanViewSet(viewsets.ModelViewSet):
     obstetric_scans: Get all obstetric scans
     pending_reports: Get scans without reports
     """
+
     queryset = UltrasoundScan.objects.all()
     permission_classes = [CanViewPatientRecords, CanCreateServiceVisit]
-    filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
-    filterset_fields = ['patient', 'scan_type', 'performed_by', 'scan_date']
-    search_fields = ['patient__first_name', 'patient__last_name', 'indication']
-    ordering_fields = ['scan_date', 'created_at']
-    ordering = ['-scan_date']
+    filter_backends = [
+        DjangoFilterBackend,
+        filters.SearchFilter,
+        filters.OrderingFilter,
+    ]
+    filterset_fields = ["patient", "scan_type", "performed_by", "scan_date"]
+    search_fields = ["patient__first_name", "patient__last_name", "indication"]
+    ordering_fields = ["scan_date", "created_at"]
+    ordering = ["-scan_date"]
 
     def get_serializer_class(self):
-        if self.action == 'list':
+        if self.action == "list":
             return UltrasoundScanListSerializer
         return UltrasoundScanSerializer
 
-    @action(detail=False, methods=['get'])
+    @action(detail=False, methods=["get"])
     def stats(self, request):
         """Get ultrasound scan statistics"""
         from datetime import timedelta
+
         today = timezone.now().date()
         start_of_week = today - timedelta(days=today.weekday())
         start_of_month = today.replace(day=1)
 
-        return Response({
-            'total': self.queryset.count(),
-            'obstetric': self.queryset.filter(scan_type='obstetric').count(),
-            'week': self.queryset.filter(scan_date__gte=start_of_week).count(),
-            'month': self.queryset.filter(scan_date__gte=start_of_month).count(),
-        })
+        return Response(
+            {
+                "total": self.queryset.count(),
+                "obstetric": self.queryset.filter(scan_type="obstetric").count(),
+                "week": self.queryset.filter(scan_date__gte=start_of_week).count(),
+                "month": self.queryset.filter(scan_date__gte=start_of_month).count(),
+            }
+        )
 
-    @action(detail=False, methods=['get'])
+    @action(detail=False, methods=["get"])
     def by_patient(self, request):
         """Get ultrasound scans for specific patient"""
-        patient_id = request.query_params.get('patient_id')
+        patient_id = request.query_params.get("patient_id")
         if not patient_id:
             return Response(
                 {"error": "patient_id parameter is required"},
-                status=status.HTTP_400_BAD_REQUEST
+                status=status.HTTP_400_BAD_REQUEST,
             )
 
         queryset = self.queryset.filter(patient_id=patient_id)
@@ -359,10 +397,10 @@ class UltrasoundScanViewSet(viewsets.ModelViewSet):
         serializer = UltrasoundScanSerializer(queryset, many=True)
         return Response(serializer.data)
 
-    @action(detail=False, methods=['get'])
+    @action(detail=False, methods=["get"])
     def obstetric_scans(self, request):
         """Get all obstetric (pregnancy) scans"""
-        queryset = self.queryset.filter(scan_type='obstetric')
+        queryset = self.queryset.filter(scan_type="obstetric")
 
         page = self.paginate_queryset(queryset)
         if page is not None:
@@ -372,7 +410,7 @@ class UltrasoundScanViewSet(viewsets.ModelViewSet):
         serializer = UltrasoundScanListSerializer(queryset, many=True)
         return Response(serializer.data)
 
-    @action(detail=False, methods=['get'])
+    @action(detail=False, methods=["get"])
     def pending_reports(self, request):
         """Get scans without reports"""
         queryset = self.queryset.filter(report_generated=False)
@@ -385,13 +423,13 @@ class UltrasoundScanViewSet(viewsets.ModelViewSet):
         serializer = UltrasoundScanListSerializer(queryset, many=True)
         return Response(serializer.data)
 
-    @action(detail=True, methods=['get'])
+    @action(detail=True, methods=["get"])
     def print(self, request, pk=None):
         """Generate printable ultrasound report HTML"""
         scan = self.get_object()
-        
+
         gestational_info = ""
-        if scan.scan_type == 'obstetric' and scan.gestational_age_weeks:
+        if scan.scan_type == "obstetric" and scan.gestational_age_weeks:
             gestational_info = f"""
             <div class="highlight-box" style="background: #fce4ec; border-left: 4px solid #e91e63; padding: 15px; margin: 20px 0;">
                 <h4 style="color: #c2185b; margin: 0 0 10px 0;">Gestational Age</h4>
@@ -400,7 +438,7 @@ class UltrasoundScanViewSet(viewsets.ModelViewSet):
                 </p>
             </div>
             """
-        
+
         html_content = f"""
         <!DOCTYPE html>
         <html>
@@ -471,7 +509,7 @@ class UltrasoundScanViewSet(viewsets.ModelViewSet):
         </body>
         </html>
         """
-        return HttpResponse(html_content, content_type='text/html')
+        return HttpResponse(html_content, content_type="text/html")
 
 
 class WoundCareViewSet(viewsets.ModelViewSet):
@@ -488,40 +526,57 @@ class WoundCareViewSet(viewsets.ModelViewSet):
     active_wounds: Get wounds that are not healed
     due_for_dressing: Get wounds due for next dressing
     """
+
     queryset = WoundCare.objects.all()
     permission_classes = [CanViewPatientRecords, CanCreateServiceVisit]
-    filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
-    filterset_fields = ['patient', 'wound_type', 'healing_status', 'performed_by', 'assessment_date']
-    search_fields = ['patient__first_name', 'patient__last_name', 'wound_location']
-    ordering_fields = ['assessment_date', 'next_dressing_date', 'created_at']
-    ordering = ['-assessment_date']
+    filter_backends = [
+        DjangoFilterBackend,
+        filters.SearchFilter,
+        filters.OrderingFilter,
+    ]
+    filterset_fields = [
+        "patient",
+        "wound_type",
+        "healing_status",
+        "performed_by",
+        "assessment_date",
+    ]
+    search_fields = ["patient__first_name", "patient__last_name", "wound_location"]
+    ordering_fields = ["assessment_date", "next_dressing_date", "created_at"]
+    ordering = ["-assessment_date"]
 
     def get_serializer_class(self):
-        if self.action == 'list':
+        if self.action == "list":
             return WoundCareListSerializer
         return WoundCareSerializer
 
-    @action(detail=False, methods=['get'])
+    @action(detail=False, methods=["get"])
     def stats(self, request):
         """Get wound care statistics"""
         today = timezone.now().date()
         start_of_month = today.replace(day=1)
-        return Response({
-            'total': self.queryset.count(),
-            'improving': self.queryset.filter(healing_status='improving').count(),
-            'healed': self.queryset.filter(healing_status='healed').count(),
-            'needs_followup': self.queryset.filter(healing_status__in=['deteriorating', 'no_change']).count(),
-            'month': self.queryset.filter(assessment_date__gte=start_of_month).count(),
-        })
+        return Response(
+            {
+                "total": self.queryset.count(),
+                "improving": self.queryset.filter(healing_status="improving").count(),
+                "healed": self.queryset.filter(healing_status="healed").count(),
+                "needs_followup": self.queryset.filter(
+                    healing_status__in=["deteriorating", "no_change"]
+                ).count(),
+                "month": self.queryset.filter(
+                    assessment_date__gte=start_of_month
+                ).count(),
+            }
+        )
 
-    @action(detail=False, methods=['get'])
+    @action(detail=False, methods=["get"])
     def by_patient(self, request):
         """Get wound care history for specific patient"""
-        patient_id = request.query_params.get('patient_id')
+        patient_id = request.query_params.get("patient_id")
         if not patient_id:
             return Response(
                 {"error": "patient_id parameter is required"},
-                status=status.HTTP_400_BAD_REQUEST
+                status=status.HTTP_400_BAD_REQUEST,
             )
 
         queryset = self.queryset.filter(patient_id=patient_id)
@@ -533,10 +588,10 @@ class WoundCareViewSet(viewsets.ModelViewSet):
         serializer = WoundCareSerializer(queryset, many=True)
         return Response(serializer.data)
 
-    @action(detail=False, methods=['get'])
+    @action(detail=False, methods=["get"])
     def active_wounds(self, request):
         """Get wounds that are not healed"""
-        queryset = self.queryset.exclude(healing_status='healed')
+        queryset = self.queryset.exclude(healing_status="healed")
 
         page = self.paginate_queryset(queryset)
         if page is not None:
@@ -546,13 +601,13 @@ class WoundCareViewSet(viewsets.ModelViewSet):
         serializer = WoundCareListSerializer(queryset, many=True)
         return Response(serializer.data)
 
-    @action(detail=False, methods=['get'])
+    @action(detail=False, methods=["get"])
     def due_for_dressing(self, request):
         """Get wounds due for next dressing"""
         today = timezone.now().date()
         queryset = self.queryset.filter(
             next_dressing_date__lte=today,
-            healing_status__in=['deteriorating', 'no_change', 'improving']
+            healing_status__in=["deteriorating", "no_change", "improving"],
         )
 
         page = self.paginate_queryset(queryset)
@@ -563,19 +618,21 @@ class WoundCareViewSet(viewsets.ModelViewSet):
         serializer = WoundCareListSerializer(queryset, many=True)
         return Response(serializer.data)
 
-    @action(detail=True, methods=['get'])
+    @action(detail=True, methods=["get"])
     def print(self, request, pk=None):
         """Generate printable wound care record HTML"""
         wound = self.get_object()
-        
+
         status_colors = {
-            'deteriorating': ('#f8d7da', '#721c24'),
-            'no_change': ('#e2e3e5', '#383d41'),
-            'improving': ('#d4edda', '#155724'),
-            'healed': ('#cce5ff', '#004085'),
+            "deteriorating": ("#f8d7da", "#721c24"),
+            "no_change": ("#e2e3e5", "#383d41"),
+            "improving": ("#d4edda", "#155724"),
+            "healed": ("#cce5ff", "#004085"),
         }
-        bg_color, text_color = status_colors.get(wound.healing_status, ('#e2e3e5', '#383d41'))
-        
+        bg_color, text_color = status_colors.get(
+            wound.healing_status, ("#e2e3e5", "#383d41")
+        )
+
         html_content = f"""
         <!DOCTYPE html>
         <html>
@@ -659,7 +716,7 @@ class WoundCareViewSet(viewsets.ModelViewSet):
         </body>
         </html>
         """
-        return HttpResponse(html_content, content_type='text/html')
+        return HttpResponse(html_content, content_type="text/html")
 
 
 class FamilyPlanningViewSet(viewsets.ModelViewSet):
@@ -676,40 +733,49 @@ class FamilyPlanningViewSet(viewsets.ModelViewSet):
     by_method: Get records by method type
     due_for_review: Get patients due for follow-up
     """
+
     queryset = FamilyPlanning.objects.all()
     permission_classes = [CanViewPatientRecords, CanCreateServiceVisit]
-    filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
-    filterset_fields = ['patient', 'method', 'performed_by', 'visit_date']
-    search_fields = ['patient__first_name', 'patient__last_name']
-    ordering_fields = ['visit_date', 'next_appointment_date', 'created_at']
-    ordering = ['-visit_date']
+    filter_backends = [
+        DjangoFilterBackend,
+        filters.SearchFilter,
+        filters.OrderingFilter,
+    ]
+    filterset_fields = ["patient", "method", "performed_by", "visit_date"]
+    search_fields = ["patient__first_name", "patient__last_name"]
+    ordering_fields = ["visit_date", "next_appointment_date", "created_at"]
+    ordering = ["-visit_date"]
 
     def get_serializer_class(self):
-        if self.action == 'list':
+        if self.action == "list":
             return FamilyPlanningListSerializer
         return FamilyPlanningSerializer
 
-    @action(detail=False, methods=['get'])
+    @action(detail=False, methods=["get"])
     def stats(self, request):
         """Get family planning statistics"""
         today = timezone.now().date()
         start_of_month = today.replace(day=1)
-        return Response({
-            'total': self.queryset.values('patient').distinct().count(),
-            'iud': self.queryset.filter(method='iud').count(),
-            'injection': self.queryset.filter(method='injection').count(),
-            'followups_due': self.queryset.filter(next_appointment_date__lte=today).count(),
-            'month': self.queryset.filter(visit_date__gte=start_of_month).count(),
-        })
+        return Response(
+            {
+                "total": self.queryset.values("patient").distinct().count(),
+                "iud": self.queryset.filter(method="iud").count(),
+                "injection": self.queryset.filter(method="injection").count(),
+                "followups_due": self.queryset.filter(
+                    next_appointment_date__lte=today
+                ).count(),
+                "month": self.queryset.filter(visit_date__gte=start_of_month).count(),
+            }
+        )
 
-    @action(detail=False, methods=['get'])
+    @action(detail=False, methods=["get"])
     def by_patient(self, request):
         """Get family planning history for specific patient"""
-        patient_id = request.query_params.get('patient_id')
+        patient_id = request.query_params.get("patient_id")
         if not patient_id:
             return Response(
                 {"error": "patient_id parameter is required"},
-                status=status.HTTP_400_BAD_REQUEST
+                status=status.HTTP_400_BAD_REQUEST,
             )
 
         queryset = self.queryset.filter(patient_id=patient_id)
@@ -721,21 +787,18 @@ class FamilyPlanningViewSet(viewsets.ModelViewSet):
         serializer = FamilyPlanningSerializer(queryset, many=True)
         return Response(serializer.data)
 
-    @action(detail=False, methods=['get'])
+    @action(detail=False, methods=["get"])
     def by_method(self, request):
         """Get statistics by method type"""
         method_stats = {}
 
         for method_code, method_name in FamilyPlanning.METHOD_CHOICES:
             count = self.queryset.filter(method=method_code).count()
-            method_stats[method_code] = {
-                'method_name': method_name,
-                'count': count
-            }
+            method_stats[method_code] = {"method_name": method_name, "count": count}
 
         return Response(method_stats)
 
-    @action(detail=False, methods=['get'])
+    @action(detail=False, methods=["get"])
     def due_for_review(self, request):
         """Get patients due for follow-up appointment"""
         today = timezone.now().date()
@@ -749,11 +812,11 @@ class FamilyPlanningViewSet(viewsets.ModelViewSet):
         serializer = FamilyPlanningListSerializer(queryset, many=True)
         return Response(serializer.data)
 
-    @action(detail=True, methods=['get'])
+    @action(detail=True, methods=["get"])
     def print(self, request, pk=None):
         """Generate printable family planning record HTML"""
         fp = self.get_object()
-        
+
         html_content = f"""
         <!DOCTYPE html>
         <html>
@@ -845,4 +908,4 @@ class FamilyPlanningViewSet(viewsets.ModelViewSet):
         </body>
         </html>
         """
-        return HttpResponse(html_content, content_type='text/html')
+        return HttpResponse(html_content, content_type="text/html")

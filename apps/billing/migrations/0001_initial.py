@@ -13,161 +13,431 @@ class Migration(migrations.Migration):
     initial = True
 
     dependencies = [
-        ('emr', '0001_initial'),
-        ('patients', '0001_initial'),
+        ("emr", "0001_initial"),
+        ("patients", "0001_initial"),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
 
     operations = [
         migrations.CreateModel(
-            name='Bill',
+            name="Bill",
             fields=[
-                ('bill_id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('bill_number', models.CharField(editable=False, max_length=50, unique=True)),
-                ('bill_date', models.DateField(auto_now_add=True)),
-                ('subtotal', models.DecimalField(decimal_places=2, max_digits=10, validators=[django.core.validators.MinValueValidator(Decimal('0.01'))])),
-                ('tax_amount', models.DecimalField(decimal_places=2, default=Decimal('0.00'), max_digits=10)),
-                ('discount_amount', models.DecimalField(decimal_places=2, default=Decimal('0.00'), max_digits=10)),
-                ('total_amount', models.DecimalField(decimal_places=2, max_digits=10)),
-                ('amount_paid', models.DecimalField(decimal_places=2, default=Decimal('0.00'), max_digits=10)),
-                ('amount_outstanding', models.DecimalField(decimal_places=2, max_digits=10)),
-                ('status', models.CharField(choices=[('pending', 'Pending'), ('partial', 'Partially Paid'), ('paid', 'Fully Paid'), ('cancelled', 'Cancelled')], db_index=True, default='pending', max_length=20)),
-                ('payment_due_date', models.DateField(blank=True, null=True)),
-                ('notes', models.TextField(blank=True)),
-                ('created_at', models.DateTimeField(auto_now_add=True)),
-                ('updated_at', models.DateTimeField(auto_now=True)),
-                ('created_by', models.ForeignKey(null=True, on_delete=django.db.models.deletion.SET_NULL, to=settings.AUTH_USER_MODEL)),
-                ('patient', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='bills', to='patients.patient')),
-                ('visit', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='bills', to='emr.visit')),
+                (
+                    "bill_id",
+                    models.UUIDField(
+                        default=uuid.uuid4,
+                        editable=False,
+                        primary_key=True,
+                        serialize=False,
+                    ),
+                ),
+                (
+                    "bill_number",
+                    models.CharField(editable=False, max_length=50, unique=True),
+                ),
+                ("bill_date", models.DateField(auto_now_add=True)),
+                (
+                    "subtotal",
+                    models.DecimalField(
+                        decimal_places=2,
+                        max_digits=10,
+                        validators=[
+                            django.core.validators.MinValueValidator(Decimal("0.01"))
+                        ],
+                    ),
+                ),
+                (
+                    "tax_amount",
+                    models.DecimalField(
+                        decimal_places=2, default=Decimal("0.00"), max_digits=10
+                    ),
+                ),
+                (
+                    "discount_amount",
+                    models.DecimalField(
+                        decimal_places=2, default=Decimal("0.00"), max_digits=10
+                    ),
+                ),
+                ("total_amount", models.DecimalField(decimal_places=2, max_digits=10)),
+                (
+                    "amount_paid",
+                    models.DecimalField(
+                        decimal_places=2, default=Decimal("0.00"), max_digits=10
+                    ),
+                ),
+                (
+                    "amount_outstanding",
+                    models.DecimalField(decimal_places=2, max_digits=10),
+                ),
+                (
+                    "status",
+                    models.CharField(
+                        choices=[
+                            ("pending", "Pending"),
+                            ("partial", "Partially Paid"),
+                            ("paid", "Fully Paid"),
+                            ("cancelled", "Cancelled"),
+                        ],
+                        db_index=True,
+                        default="pending",
+                        max_length=20,
+                    ),
+                ),
+                ("payment_due_date", models.DateField(blank=True, null=True)),
+                ("notes", models.TextField(blank=True)),
+                ("created_at", models.DateTimeField(auto_now_add=True)),
+                ("updated_at", models.DateTimeField(auto_now=True)),
+                (
+                    "created_by",
+                    models.ForeignKey(
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    "patient",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="bills",
+                        to="patients.patient",
+                    ),
+                ),
+                (
+                    "visit",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name="bills",
+                        to="emr.visit",
+                    ),
+                ),
             ],
             options={
-                'verbose_name': 'bill',
-                'verbose_name_plural': 'bills',
-                'db_table': 'bills',
-                'ordering': ['-bill_date'],
+                "verbose_name": "bill",
+                "verbose_name_plural": "bills",
+                "db_table": "bills",
+                "ordering": ["-bill_date"],
             },
         ),
         migrations.CreateModel(
-            name='BillItem',
+            name="BillItem",
             fields=[
-                ('item_id', models.BigAutoField(primary_key=True, serialize=False)),
-                ('service_type', models.CharField(choices=[('consultation', 'Consultation'), ('procedure', 'Procedure'), ('medication', 'Medication'), ('lab_test', 'Laboratory Test'), ('imaging', 'Imaging/Scan'), ('dressing', 'Wound Dressing'), ('other', 'Other')], max_length=20)),
-                ('description', models.CharField(max_length=255)),
-                ('quantity', models.IntegerField(default=1, validators=[django.core.validators.MinValueValidator(1)])),
-                ('unit_price', models.DecimalField(decimal_places=2, max_digits=10, validators=[django.core.validators.MinValueValidator(Decimal('0.01'))])),
-                ('total_price', models.DecimalField(decimal_places=2, max_digits=10)),
-                ('created_at', models.DateTimeField(auto_now_add=True)),
-                ('bill', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='items', to='billing.bill')),
+                ("item_id", models.BigAutoField(primary_key=True, serialize=False)),
+                (
+                    "service_type",
+                    models.CharField(
+                        choices=[
+                            ("consultation", "Consultation"),
+                            ("procedure", "Procedure"),
+                            ("medication", "Medication"),
+                            ("lab_test", "Laboratory Test"),
+                            ("imaging", "Imaging/Scan"),
+                            ("dressing", "Wound Dressing"),
+                            ("other", "Other"),
+                        ],
+                        max_length=20,
+                    ),
+                ),
+                ("description", models.CharField(max_length=255)),
+                (
+                    "quantity",
+                    models.IntegerField(
+                        default=1,
+                        validators=[django.core.validators.MinValueValidator(1)],
+                    ),
+                ),
+                (
+                    "unit_price",
+                    models.DecimalField(
+                        decimal_places=2,
+                        max_digits=10,
+                        validators=[
+                            django.core.validators.MinValueValidator(Decimal("0.01"))
+                        ],
+                    ),
+                ),
+                ("total_price", models.DecimalField(decimal_places=2, max_digits=10)),
+                ("created_at", models.DateTimeField(auto_now_add=True)),
+                (
+                    "bill",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="items",
+                        to="billing.bill",
+                    ),
+                ),
             ],
             options={
-                'verbose_name': 'bill item',
-                'verbose_name_plural': 'bill items',
-                'db_table': 'bill_items',
+                "verbose_name": "bill item",
+                "verbose_name_plural": "bill items",
+                "db_table": "bill_items",
             },
         ),
         migrations.CreateModel(
-            name='MedicalAidClaim',
+            name="MedicalAidClaim",
             fields=[
-                ('claim_id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('medical_aid_provider', models.CharField(max_length=100)),
-                ('member_number', models.CharField(max_length=50)),
-                ('claim_amount', models.DecimalField(decimal_places=2, max_digits=10)),
-                ('claim_date', models.DateField(auto_now_add=True)),
-                ('status', models.CharField(choices=[('submitted', 'Submitted'), ('approved', 'Approved'), ('rejected', 'Rejected'), ('paid', 'Paid'), ('partially_paid', 'Partially Paid')], default='submitted', max_length=20)),
-                ('approval_amount', models.DecimalField(blank=True, decimal_places=2, max_digits=10, null=True)),
-                ('rejection_reason', models.TextField(blank=True)),
-                ('payment_received_date', models.DateField(blank=True, null=True)),
-                ('reference_number', models.CharField(blank=True, max_length=100)),
-                ('created_at', models.DateTimeField(auto_now_add=True)),
-                ('updated_at', models.DateTimeField(auto_now=True)),
-                ('bill', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='medical_aid_claims', to='billing.bill')),
-                ('patient', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='medical_aid_claims', to='patients.patient')),
+                (
+                    "claim_id",
+                    models.UUIDField(
+                        default=uuid.uuid4,
+                        editable=False,
+                        primary_key=True,
+                        serialize=False,
+                    ),
+                ),
+                ("medical_aid_provider", models.CharField(max_length=100)),
+                ("member_number", models.CharField(max_length=50)),
+                ("claim_amount", models.DecimalField(decimal_places=2, max_digits=10)),
+                ("claim_date", models.DateField(auto_now_add=True)),
+                (
+                    "status",
+                    models.CharField(
+                        choices=[
+                            ("submitted", "Submitted"),
+                            ("approved", "Approved"),
+                            ("rejected", "Rejected"),
+                            ("paid", "Paid"),
+                            ("partially_paid", "Partially Paid"),
+                        ],
+                        default="submitted",
+                        max_length=20,
+                    ),
+                ),
+                (
+                    "approval_amount",
+                    models.DecimalField(
+                        blank=True, decimal_places=2, max_digits=10, null=True
+                    ),
+                ),
+                ("rejection_reason", models.TextField(blank=True)),
+                ("payment_received_date", models.DateField(blank=True, null=True)),
+                ("reference_number", models.CharField(blank=True, max_length=100)),
+                ("created_at", models.DateTimeField(auto_now_add=True)),
+                ("updated_at", models.DateTimeField(auto_now=True)),
+                (
+                    "bill",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="medical_aid_claims",
+                        to="billing.bill",
+                    ),
+                ),
+                (
+                    "patient",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="medical_aid_claims",
+                        to="patients.patient",
+                    ),
+                ),
             ],
             options={
-                'verbose_name': 'medical aid claim',
-                'verbose_name_plural': 'medical aid claims',
-                'db_table': 'medical_aid_claims',
-                'ordering': ['-claim_date'],
+                "verbose_name": "medical aid claim",
+                "verbose_name_plural": "medical aid claims",
+                "db_table": "medical_aid_claims",
+                "ordering": ["-claim_date"],
             },
         ),
         migrations.CreateModel(
-            name='Payment',
+            name="Payment",
             fields=[
-                ('payment_id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('payment_date', models.DateField(auto_now_add=True)),
-                ('payment_time', models.TimeField(auto_now_add=True)),
-                ('amount', models.DecimalField(decimal_places=2, max_digits=10, validators=[django.core.validators.MinValueValidator(Decimal('0.01'))])),
-                ('payment_method', models.CharField(choices=[('cash', 'Cash'), ('mobile_money', 'Mobile Money'), ('card', 'Debit/Credit Card'), ('bank_transfer', 'Bank Transfer'), ('medical_aid', 'Medical Aid')], max_length=20)),
-                ('mobile_money_provider', models.CharField(blank=True, choices=[('ecocash', 'EcoCash'), ('onemoney', 'OneMoney'), ('innbucks', 'Innbucks')], max_length=20)),
-                ('reference_number', models.CharField(blank=True, help_text='Paynow ref, transaction ID, etc.', max_length=255)),
-                ('transaction_status', models.CharField(choices=[('pending', 'Pending'), ('successful', 'Successful'), ('failed', 'Failed')], default='successful', max_length=20)),
-                ('notes', models.TextField(blank=True)),
-                ('created_at', models.DateTimeField(auto_now_add=True)),
-                ('bill', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='payments', to='billing.bill')),
-                ('patient', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='payments', to='patients.patient')),
-                ('received_by', models.ForeignKey(null=True, on_delete=django.db.models.deletion.SET_NULL, to=settings.AUTH_USER_MODEL)),
+                (
+                    "payment_id",
+                    models.UUIDField(
+                        default=uuid.uuid4,
+                        editable=False,
+                        primary_key=True,
+                        serialize=False,
+                    ),
+                ),
+                ("payment_date", models.DateField(auto_now_add=True)),
+                ("payment_time", models.TimeField(auto_now_add=True)),
+                (
+                    "amount",
+                    models.DecimalField(
+                        decimal_places=2,
+                        max_digits=10,
+                        validators=[
+                            django.core.validators.MinValueValidator(Decimal("0.01"))
+                        ],
+                    ),
+                ),
+                (
+                    "payment_method",
+                    models.CharField(
+                        choices=[
+                            ("cash", "Cash"),
+                            ("mobile_money", "Mobile Money"),
+                            ("card", "Debit/Credit Card"),
+                            ("bank_transfer", "Bank Transfer"),
+                            ("medical_aid", "Medical Aid"),
+                        ],
+                        max_length=20,
+                    ),
+                ),
+                (
+                    "mobile_money_provider",
+                    models.CharField(
+                        blank=True,
+                        choices=[
+                            ("ecocash", "EcoCash"),
+                            ("onemoney", "OneMoney"),
+                            ("innbucks", "Innbucks"),
+                        ],
+                        max_length=20,
+                    ),
+                ),
+                (
+                    "reference_number",
+                    models.CharField(
+                        blank=True,
+                        help_text="Paynow ref, transaction ID, etc.",
+                        max_length=255,
+                    ),
+                ),
+                (
+                    "transaction_status",
+                    models.CharField(
+                        choices=[
+                            ("pending", "Pending"),
+                            ("successful", "Successful"),
+                            ("failed", "Failed"),
+                        ],
+                        default="successful",
+                        max_length=20,
+                    ),
+                ),
+                ("notes", models.TextField(blank=True)),
+                ("created_at", models.DateTimeField(auto_now_add=True)),
+                (
+                    "bill",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="payments",
+                        to="billing.bill",
+                    ),
+                ),
+                (
+                    "patient",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="payments",
+                        to="patients.patient",
+                    ),
+                ),
+                (
+                    "received_by",
+                    models.ForeignKey(
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
             ],
             options={
-                'verbose_name': 'payment',
-                'verbose_name_plural': 'payments',
-                'db_table': 'payments',
-                'ordering': ['-payment_date', '-payment_time'],
+                "verbose_name": "payment",
+                "verbose_name_plural": "payments",
+                "db_table": "payments",
+                "ordering": ["-payment_date", "-payment_time"],
             },
         ),
         migrations.CreateModel(
-            name='ServicePrice',
+            name="ServicePrice",
             fields=[
-                ('price_id', models.BigAutoField(primary_key=True, serialize=False)),
-                ('category', models.CharField(choices=[('consultation', 'Consultations'), ('procedure', 'Procedures'), ('examination', 'Medical Examinations'), ('imaging', 'Imaging/Scans'), ('other', 'Other Services')], max_length=20)),
-                ('service_name', models.CharField(max_length=200)),
-                ('description', models.TextField(blank=True)),
-                ('price', models.DecimalField(decimal_places=2, max_digits=10, validators=[django.core.validators.MinValueValidator(Decimal('0.01'))])),
-                ('is_active', models.BooleanField(default=True)),
-                ('created_at', models.DateTimeField(auto_now_add=True)),
-                ('updated_at', models.DateTimeField(auto_now=True)),
+                ("price_id", models.BigAutoField(primary_key=True, serialize=False)),
+                (
+                    "category",
+                    models.CharField(
+                        choices=[
+                            ("consultation", "Consultations"),
+                            ("procedure", "Procedures"),
+                            ("examination", "Medical Examinations"),
+                            ("imaging", "Imaging/Scans"),
+                            ("other", "Other Services"),
+                        ],
+                        max_length=20,
+                    ),
+                ),
+                ("service_name", models.CharField(max_length=200)),
+                ("description", models.TextField(blank=True)),
+                (
+                    "price",
+                    models.DecimalField(
+                        decimal_places=2,
+                        max_digits=10,
+                        validators=[
+                            django.core.validators.MinValueValidator(Decimal("0.01"))
+                        ],
+                    ),
+                ),
+                ("is_active", models.BooleanField(default=True)),
+                ("created_at", models.DateTimeField(auto_now_add=True)),
+                ("updated_at", models.DateTimeField(auto_now=True)),
             ],
             options={
-                'verbose_name': 'service price',
-                'verbose_name_plural': 'service prices',
-                'db_table': 'service_prices',
-                'ordering': ['category', 'service_name'],
-                'indexes': [models.Index(fields=['category', 'is_active'], name='service_pri_categor_fb1925_idx')],
+                "verbose_name": "service price",
+                "verbose_name_plural": "service prices",
+                "db_table": "service_prices",
+                "ordering": ["category", "service_name"],
+                "indexes": [
+                    models.Index(
+                        fields=["category", "is_active"],
+                        name="service_pri_categor_fb1925_idx",
+                    )
+                ],
             },
         ),
         migrations.AddIndex(
-            model_name='bill',
-            index=models.Index(fields=['bill_number'], name='bills_bill_nu_ba9272_idx'),
+            model_name="bill",
+            index=models.Index(fields=["bill_number"], name="bills_bill_nu_ba9272_idx"),
         ),
         migrations.AddIndex(
-            model_name='bill',
-            index=models.Index(fields=['patient', 'bill_date'], name='bills_patient_e2ee8d_idx'),
+            model_name="bill",
+            index=models.Index(
+                fields=["patient", "bill_date"], name="bills_patient_e2ee8d_idx"
+            ),
         ),
         migrations.AddIndex(
-            model_name='bill',
-            index=models.Index(fields=['status', 'bill_date'], name='bills_status_237697_idx'),
+            model_name="bill",
+            index=models.Index(
+                fields=["status", "bill_date"], name="bills_status_237697_idx"
+            ),
         ),
         migrations.AddIndex(
-            model_name='medicalaidclaim',
-            index=models.Index(fields=['patient', 'claim_date'], name='medical_aid_patient_f5090d_idx'),
+            model_name="medicalaidclaim",
+            index=models.Index(
+                fields=["patient", "claim_date"], name="medical_aid_patient_f5090d_idx"
+            ),
         ),
         migrations.AddIndex(
-            model_name='medicalaidclaim',
-            index=models.Index(fields=['status'], name='medical_aid_status_7dae7b_idx'),
+            model_name="medicalaidclaim",
+            index=models.Index(fields=["status"], name="medical_aid_status_7dae7b_idx"),
         ),
         migrations.AddIndex(
-            model_name='payment',
-            index=models.Index(fields=['bill', 'payment_date'], name='payments_bill_id_9f9248_idx'),
+            model_name="payment",
+            index=models.Index(
+                fields=["bill", "payment_date"], name="payments_bill_id_9f9248_idx"
+            ),
         ),
         migrations.AddIndex(
-            model_name='payment',
-            index=models.Index(fields=['patient', 'payment_date'], name='payments_patient_3ac440_idx'),
+            model_name="payment",
+            index=models.Index(
+                fields=["patient", "payment_date"], name="payments_patient_3ac440_idx"
+            ),
         ),
         migrations.AddIndex(
-            model_name='payment',
-            index=models.Index(fields=['payment_method', 'payment_date'], name='payments_payment_22da61_idx'),
+            model_name="payment",
+            index=models.Index(
+                fields=["payment_method", "payment_date"],
+                name="payments_payment_22da61_idx",
+            ),
         ),
         migrations.AddIndex(
-            model_name='payment',
-            index=models.Index(fields=['reference_number'], name='payments_referen_a186d6_idx'),
+            model_name="payment",
+            index=models.Index(
+                fields=["reference_number"], name="payments_referen_a186d6_idx"
+            ),
         ),
     ]

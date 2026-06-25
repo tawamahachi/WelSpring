@@ -1,6 +1,7 @@
 """
 Shared utility functions for Wellspring Clinic Management System.
 """
+
 from typing import Optional
 
 
@@ -18,10 +19,10 @@ def serve_protected_file(file_field, download_name: Optional[str] = None):
     if not file_field:
         raise Http404("No file attached to this record.")
     try:
-        handle = file_field.open('rb')
+        handle = file_field.open("rb")
     except (FileNotFoundError, ValueError):
         raise Http404("File not found in storage.")
-    name = download_name or file_field.name.rsplit('/', 1)[-1]
+    name = download_name or file_field.name.rsplit("/", 1)[-1]
     return FileResponse(handle, as_attachment=True, filename=name)
 
 
@@ -38,8 +39,8 @@ def get_client_ip(request) -> str:
     """
     from django.conf import settings
 
-    if getattr(settings, 'USE_X_FORWARDED_FOR', False):
-        x_forwarded_for = request.META.get('HTTP_X_FORWARDED_FOR')
+    if getattr(settings, "USE_X_FORWARDED_FOR", False):
+        x_forwarded_for = request.META.get("HTTP_X_FORWARDED_FOR")
         if x_forwarded_for:
-            return x_forwarded_for.split(',')[0].strip()
-    return request.META.get('REMOTE_ADDR', '127.0.0.1')
+            return x_forwarded_for.split(",")[0].strip()
+    return request.META.get("REMOTE_ADDR", "127.0.0.1")

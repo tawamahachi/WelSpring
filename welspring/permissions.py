@@ -1,6 +1,7 @@
 """
 Common permission classes for API endpoints
 """
+
 from rest_framework import permissions
 
 
@@ -8,14 +9,22 @@ class IsAdmin(permissions.BasePermission):
     """Allow access only to admin users"""
 
     def has_permission(self, request, view):
-        return request.user and request.user.is_authenticated and request.user.role == 'admin'
+        return (
+            request.user
+            and request.user.is_authenticated
+            and request.user.role == "admin"
+        )
 
 
 class IsDoctor(permissions.BasePermission):
     """Allow access only to doctors"""
 
     def has_permission(self, request, view):
-        return request.user and request.user.is_authenticated and request.user.role == 'doctor'
+        return (
+            request.user
+            and request.user.is_authenticated
+            and request.user.role == "doctor"
+        )
 
 
 class IsDoctorOrNurse(permissions.BasePermission):
@@ -23,9 +32,9 @@ class IsDoctorOrNurse(permissions.BasePermission):
 
     def has_permission(self, request, view):
         return (
-            request.user and
-            request.user.is_authenticated and
-            request.user.role in ['doctor', 'nurse']
+            request.user
+            and request.user.is_authenticated
+            and request.user.role in ["doctor", "nurse"]
         )
 
 
@@ -33,14 +42,22 @@ class IsReceptionist(permissions.BasePermission):
     """Allow access only to receptionists"""
 
     def has_permission(self, request, view):
-        return request.user and request.user.is_authenticated and request.user.role == 'receptionist'
+        return (
+            request.user
+            and request.user.is_authenticated
+            and request.user.role == "receptionist"
+        )
 
 
 class IsPharmacist(permissions.BasePermission):
     """Allow access only to pharmacists"""
 
     def has_permission(self, request, view):
-        return request.user and request.user.is_authenticated and request.user.role == 'pharmacist'
+        return (
+            request.user
+            and request.user.is_authenticated
+            and request.user.role == "pharmacist"
+        )
 
 
 class CanViewPatientRecords(permissions.BasePermission):
@@ -147,7 +164,7 @@ class CanCreateServiceVisit(permissions.BasePermission):
             return request.user.can_view_patient_records()
 
         # Creating visits for services is allowed for clinical staff and receptionists
-        return request.user.role in ['admin', 'doctor', 'nurse', 'receptionist']
+        return request.user.role in ["admin", "doctor", "nurse", "receptionist"]
 
 
 class CanManageInventory(permissions.BasePermission):
@@ -173,7 +190,7 @@ class ReadOnly(permissions.BasePermission):
 
     def has_permission(self, request, view):
         return (
-            request.user and
-            request.user.is_authenticated and
-            request.method in permissions.SAFE_METHODS
+            request.user
+            and request.user.is_authenticated
+            and request.method in permissions.SAFE_METHODS
         )
