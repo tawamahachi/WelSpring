@@ -5,109 +5,90 @@
 {% block page_subtitle %}Specialized medical services{% endblock %}
 
 {% block content %}
-<div class="max-w-7xl mx-auto">
-    <!-- Services Overview -->
+<div class="max-w-7xl mx-auto" x-data="serviceStats()" x-init="loadStats()">
+    <!-- Services Overview — each panel doubles as a "this month" stat + nav button -->
     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
         <!-- Medical Examinations -->
         <a href="{% url 'medical_examination_list' %}"
-           class="bg-gradient-to-br from-blue-500 to-blue-600 rounded-lg shadow-lg p-6 text-white hover:shadow-xl transition-all transform hover:-translate-y-1">
-            <div class="flex items-center justify-between mb-4">
+           class="group bg-gradient-to-br from-blue-500 to-blue-600 rounded-lg shadow-lg p-6 text-white hover:shadow-xl transition-all transform hover:-translate-y-1">
+            <div class="flex items-start justify-between mb-4">
                 <div class="w-14 h-14 bg-white bg-opacity-20 rounded-lg flex items-center justify-center">
                     <i class="fas fa-stethoscope text-3xl"></i>
                 </div>
-                <i class="fas fa-arrow-right text-2xl opacity-50"></i>
+                <div class="text-right leading-none">
+                    <p class="text-4xl font-bold" x-text="stats.medical_exams ?? '0'">0</p>
+                    <p class="text-[10px] uppercase tracking-widest text-white/70 mt-1.5">This Month</p>
+                </div>
             </div>
             <h3 class="text-xl font-bold mb-2">Medical Examinations</h3>
-            <p class="text-sm text-blue-100">Driver's license, employment, and fitness certificates</p>
+            <p class="text-sm text-white/80 mb-4">Driver's license, employment, and fitness certificates</p>
+            <div class="flex items-center gap-2 text-sm font-medium text-white/90 pt-3 border-t border-white/15">
+                <span>View records</span>
+                <i class="fas fa-arrow-right transition-transform group-hover:translate-x-1"></i>
+            </div>
         </a>
 
         <!-- Ultrasound Services -->
         <a href="/services/ultrasound/"
-           class="bg-gradient-to-br from-purple-500 to-purple-600 rounded-lg shadow-lg p-6 text-white hover:shadow-xl transition-all transform hover:-translate-y-1">
-            <div class="flex items-center justify-between mb-4">
+           class="group bg-gradient-to-br from-purple-500 to-purple-600 rounded-lg shadow-lg p-6 text-white hover:shadow-xl transition-all transform hover:-translate-y-1">
+            <div class="flex items-start justify-between mb-4">
                 <div class="w-14 h-14 bg-white bg-opacity-20 rounded-lg flex items-center justify-center">
                     <i class="fas fa-baby text-3xl"></i>
                 </div>
-                <i class="fas fa-arrow-right text-2xl opacity-50"></i>
+                <div class="text-right leading-none">
+                    <p class="text-4xl font-bold" x-text="stats.ultrasounds ?? '0'">0</p>
+                    <p class="text-[10px] uppercase tracking-widest text-white/70 mt-1.5">This Month</p>
+                </div>
             </div>
             <h3 class="text-xl font-bold mb-2">Ultrasound Scans</h3>
-            <p class="text-sm text-purple-100">Obstetric, abdominal, and specialized imaging</p>
+            <p class="text-sm text-white/80 mb-4">Obstetric, abdominal, and specialized imaging</p>
+            <div class="flex items-center gap-2 text-sm font-medium text-white/90 pt-3 border-t border-white/15">
+                <span>View records</span>
+                <i class="fas fa-arrow-right transition-transform group-hover:translate-x-1"></i>
+            </div>
         </a>
 
         <!-- Wound Care -->
         <a href="/services/wound-care/"
-           class="bg-gradient-to-br from-orange-500 to-orange-600 rounded-lg shadow-lg p-6 text-white hover:shadow-xl transition-all transform hover:-translate-y-1">
-            <div class="flex items-center justify-between mb-4">
+           class="group bg-gradient-to-br from-orange-500 to-orange-600 rounded-lg shadow-lg p-6 text-white hover:shadow-xl transition-all transform hover:-translate-y-1">
+            <div class="flex items-start justify-between mb-4">
                 <div class="w-14 h-14 bg-white bg-opacity-20 rounded-lg flex items-center justify-center">
                     <i class="fas fa-band-aid text-3xl"></i>
                 </div>
-                <i class="fas fa-arrow-right text-2xl opacity-50"></i>
+                <div class="text-right leading-none">
+                    <p class="text-4xl font-bold" x-text="stats.wound_care ?? '0'">0</p>
+                    <p class="text-[10px] uppercase tracking-widest text-white/70 mt-1.5">This Month</p>
+                </div>
             </div>
             <h3 class="text-xl font-bold mb-2">Wound Care</h3>
-            <p class="text-sm text-orange-100">Comprehensive wound assessment and treatment</p>
+            <p class="text-sm text-white/80 mb-4">Comprehensive wound assessment and treatment</p>
+            <div class="flex items-center gap-2 text-sm font-medium text-white/90 pt-3 border-t border-white/15">
+                <span>View records</span>
+                <i class="fas fa-arrow-right transition-transform group-hover:translate-x-1"></i>
+            </div>
         </a>
 
         <!-- Family Planning -->
         <a href="/services/family-planning/"
-           class="bg-gradient-to-br from-green-500 to-green-600 rounded-lg shadow-lg p-6 text-white hover:shadow-xl transition-all transform hover:-translate-y-1">
-            <div class="flex items-center justify-between mb-4">
+           class="group bg-gradient-to-br from-green-500 to-green-600 rounded-lg shadow-lg p-6 text-white hover:shadow-xl transition-all transform hover:-translate-y-1">
+            <div class="flex items-start justify-between mb-4">
                 <div class="w-14 h-14 bg-white bg-opacity-20 rounded-lg flex items-center justify-center">
                     <i class="fas fa-heart text-3xl"></i>
                 </div>
-                <i class="fas fa-arrow-right text-2xl opacity-50"></i>
+                <div class="text-right leading-none">
+                    <p class="text-4xl font-bold" x-text="stats.family_planning ?? '0'">0</p>
+                    <p class="text-[10px] uppercase tracking-widest text-white/70 mt-1.5">This Month</p>
+                </div>
             </div>
             <h3 class="text-xl font-bold mb-2">Family Planning</h3>
-            <p class="text-sm text-green-100">Contraception and reproductive health services</p>
+            <p class="text-sm text-white/80 mb-4">Contraception and reproductive health services</p>
+            <div class="flex items-center gap-2 text-sm font-medium text-white/90 pt-3 border-t border-white/15">
+                <span>View records</span>
+                <i class="fas fa-arrow-right transition-transform group-hover:translate-x-1"></i>
+            </div>
         </a>
     </div>
-
-    <!-- Service Statistics -->
-    <div class="bg-white rounded-lg shadow-sm p-6 mb-8">
-        <h3 class="text-lg font-semibold text-gray-800 mb-4">Service Statistics (This Month)</h3>
-        <div x-data="serviceStats()" x-init="loadStats()">
-            <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
-                <div class="p-4 bg-blue-50 rounded-lg">
-                    <div class="flex items-center justify-between">
-                        <div>
-                            <p class="text-sm text-gray-600">Medical Exams</p>
-                            <p class="text-2xl font-bold text-blue-600" x-text="stats.medical_exams || '0'">0</p>
-                        </div>
-                        <i class="fas fa-stethoscope text-2xl text-blue-400"></i>
-                    </div>
-                </div>
-
-                <div class="p-4 bg-purple-50 rounded-lg">
-                    <div class="flex items-center justify-between">
-                        <div>
-                            <p class="text-sm text-gray-600">Ultrasounds</p>
-                            <p class="text-2xl font-bold text-purple-600" x-text="stats.ultrasounds || '0'">0</p>
-                        </div>
-                        <i class="fas fa-baby text-2xl text-purple-400"></i>
-                    </div>
-                </div>
-
-                <div class="p-4 bg-orange-50 rounded-lg">
-                    <div class="flex items-center justify-between">
-                        <div>
-                            <p class="text-sm text-gray-600">Wound Care</p>
-                            <p class="text-2xl font-bold text-orange-600" x-text="stats.wound_care || '0'">0</p>
-                        </div>
-                        <i class="fas fa-band-aid text-2xl text-orange-400"></i>
-                    </div>
-                </div>
-
-                <div class="p-4 bg-green-50 rounded-lg">
-                    <div class="flex items-center justify-between">
-                        <div>
-                            <p class="text-sm text-gray-600">Family Planning</p>
-                            <p class="text-2xl font-bold text-green-600" x-text="stats.family_planning || '0'">0</p>
-                        </div>
-                        <i class="fas fa-heart text-2xl text-green-400"></i>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
+</div>
 
 
 <script>

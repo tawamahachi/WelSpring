@@ -49,22 +49,22 @@
     </div>
 
     <!-- Stats -->
-    <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
-        <div class="bg-white rounded-lg shadow-sm p-4 border-l-4 border-blue-500">
-            <p class="text-sm text-gray-600 mb-1">Total Attempts</p>
-            <p class="text-2xl font-bold text-gray-900" x-text="stats.total">0</p>
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4 mb-6">
+        <div class="bg-white rounded-lg shadow-sm p-3 sm:p-4 border-l-4 border-blue-500">
+            <p class="text-xs sm:text-sm text-gray-600 mb-1">Total Attempts</p>
+            <p class="text-xl sm:text-2xl font-bold text-gray-900" x-text="stats.total">0</p>
         </div>
-        <div class="bg-white rounded-lg shadow-sm p-4 border-l-4 border-green-500">
-            <p class="text-sm text-gray-600 mb-1">Successful</p>
-            <p class="text-2xl font-bold text-gray-900" x-text="stats.successful">0</p>
+        <div class="bg-white rounded-lg shadow-sm p-3 sm:p-4 border-l-4 border-green-500">
+            <p class="text-xs sm:text-sm text-gray-600 mb-1">Successful</p>
+            <p class="text-xl sm:text-2xl font-bold text-gray-900" x-text="stats.successful">0</p>
         </div>
-        <div class="bg-white rounded-lg shadow-sm p-4 border-l-4 border-red-500">
-            <p class="text-sm text-gray-600 mb-1">Failed</p>
-            <p class="text-2xl font-bold text-gray-900" x-text="stats.failed">0</p>
+        <div class="bg-white rounded-lg shadow-sm p-3 sm:p-4 border-l-4 border-red-500">
+            <p class="text-xs sm:text-sm text-gray-600 mb-1">Failed</p>
+            <p class="text-xl sm:text-2xl font-bold text-gray-900" x-text="stats.failed">0</p>
         </div>
-        <div class="bg-white rounded-lg shadow-sm p-4 border-l-4 border-purple-500">
-            <p class="text-sm text-gray-600 mb-1">Unique IPs</p>
-            <p class="text-2xl font-bold text-gray-900" x-text="stats.unique_ips">0</p>
+        <div class="bg-white rounded-lg shadow-sm p-3 sm:p-4 border-l-4 border-purple-500">
+            <p class="text-xs sm:text-sm text-gray-600 mb-1">Unique IPs</p>
+            <p class="text-xl sm:text-2xl font-bold text-gray-900" x-text="stats.unique_ips">0</p>
         </div>
     </div>
 
@@ -76,7 +76,8 @@
 
     <!-- Login History Table -->
     <div x-show="!loading" class="bg-white rounded-lg shadow-sm overflow-hidden">
-        <div class="overflow-x-auto">
+        <!-- Desktop Table -->
+        <div class="hidden md:block overflow-x-auto">
             <table class="min-w-full divide-y divide-gray-200">
                 <thead class="bg-gray-50">
                     <tr>
@@ -147,6 +148,36 @@
                     </template>
                 </tbody>
             </table>
+        </div>
+
+        <!-- Mobile Cards -->
+        <div class="md:hidden divide-y divide-gray-200">
+            <template x-if="filteredHistory.length === 0">
+                <div class="px-4 py-8 text-center text-gray-500">
+                    No login history found
+                </div>
+            </template>
+
+            <template x-for="record in filteredHistory" :key="record.login_id">
+                <div class="p-4 hover:bg-gray-50">
+                    <div class="flex items-start justify-between gap-2 mb-2">
+                        <div class="min-w-0">
+                            <p class="text-sm font-medium text-gray-900 truncate" x-text="record.user_name"></p>
+                            <p class="text-xs text-gray-500"><span x-text="formatDate(record.login_time)"></span> <span x-text="formatTime(record.login_time)"></span></p>
+                        </div>
+                        <span class="flex-shrink-0 px-2 py-1 text-xs font-semibold rounded-full"
+                              :class="record.success ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'">
+                            <i :class="record.success ? 'fas fa-check-circle' : 'fas fa-times-circle'"></i>
+                            <span x-text="record.success ? 'Success' : 'Failed'"></span>
+                        </span>
+                    </div>
+                    <div class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-600">
+                        <span><i class="fas fa-network-wired mr-1 text-gray-400"></i><span class="font-mono" x-text="record.ip_address"></span></span>
+                        <span x-show="calculateDuration(record)"><i class="fas fa-clock mr-1 text-gray-400"></i><span x-text="calculateDuration(record)"></span></span>
+                    </div>
+                    <p x-show="!record.success && record.failure_reason" class="text-xs text-red-600 mt-1"><i class="fas fa-info-circle mr-1"></i><span x-text="record.failure_reason"></span></p>
+                </div>
+            </template>
         </div>
 
         <!-- Pagination -->

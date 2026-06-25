@@ -6,69 +6,69 @@
 
 {% block content %}
 <div x-data="dashboardData()" x-init="loadData()">
-    <!-- Stats Grid -->
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+    <!-- Stats Grid: 2×2 on mobile, 4 across on desktop -->
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 lg:gap-6 mb-6 lg:mb-8">
         <!-- Today's Appointments -->
-        <div class="bg-white rounded-lg shadow-sm p-6 border-l-4 border-blue-500">
-            <div class="flex items-center justify-between mb-4">
-                <div class="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center">
-                    <i class="fas fa-calendar-check text-blue-600 text-xl"></i>
+        <div class="bg-white rounded-lg shadow-sm p-4 sm:p-6 border-l-4 border-blue-500">
+            <div class="flex items-center justify-between mb-2 sm:mb-4">
+                <div class="w-9 h-9 sm:w-12 sm:h-12 bg-blue-100 rounded-lg flex items-center justify-center">
+                    <i class="fas fa-calendar-check text-blue-600 text-base sm:text-xl"></i>
                 </div>
-                <span class="text-sm font-medium text-gray-500">Today</span>
+                <span class="text-xs sm:text-sm font-medium text-gray-500">Today</span>
             </div>
-            <h3 class="text-3xl font-bold text-gray-800 mb-1" x-text="stats.appointments_today || '0'">0</h3>
-            <p class="text-sm text-gray-600">Appointments</p>
-            <div class="mt-3 flex items-center text-sm">
+            <h3 class="text-2xl sm:text-3xl font-bold text-gray-800 mb-0.5 sm:mb-1" x-text="stats.appointments_today || '0'">0</h3>
+            <p class="text-xs sm:text-sm text-gray-600">Appointments</p>
+            <div class="mt-2 sm:mt-3 flex items-center text-xs sm:text-sm">
                 <span class="text-green-600" x-text="stats.appointments_completed || '0'">0</span>
                 <span class="text-gray-500 ml-1">completed</span>
             </div>
         </div>
 
         <!-- Queue Length -->
-        <div class="bg-white rounded-lg shadow-sm p-6 border-l-4 border-yellow-500">
-            <div class="flex items-center justify-between mb-4">
-                <div class="w-12 h-12 bg-yellow-100 rounded-lg flex items-center justify-center">
-                    <i class="fas fa-users text-yellow-600 text-xl"></i>
+        <div class="bg-white rounded-lg shadow-sm p-4 sm:p-6 border-l-4 border-yellow-500">
+            <div class="flex items-center justify-between mb-2 sm:mb-4">
+                <div class="w-9 h-9 sm:w-12 sm:h-12 bg-yellow-100 rounded-lg flex items-center justify-center">
+                    <i class="fas fa-users text-yellow-600 text-base sm:text-xl"></i>
                 </div>
-                <span class="text-sm font-medium text-gray-500">Now</span>
+                <span class="text-xs sm:text-sm font-medium text-gray-500">Now</span>
             </div>
-            <h3 class="text-3xl font-bold text-gray-800 mb-1" x-text="stats.queue_waiting || '0'">0</h3>
-            <p class="text-sm text-gray-600">In Queue</p>
-            <div class="mt-3 flex items-center text-sm">
+            <h3 class="text-2xl sm:text-3xl font-bold text-gray-800 mb-0.5 sm:mb-1" x-text="stats.queue_waiting || '0'">0</h3>
+            <p class="text-xs sm:text-sm text-gray-600">In Queue</p>
+            <div class="mt-2 sm:mt-3 flex items-center text-xs sm:text-sm">
                 <span class="text-orange-600" x-text="stats.queue_urgent || '0'">0</span>
                 <span class="text-gray-500 ml-1">urgent</span>
             </div>
         </div>
 
         <!-- Total Patients -->
-        <div class="bg-white rounded-lg shadow-sm p-6 border-l-4 border-green-500">
-            <div class="flex items-center justify-between mb-4">
-                <div class="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center">
-                    <i class="fas fa-user-friends text-green-600 text-xl"></i>
+        <div class="bg-white rounded-lg shadow-sm p-4 sm:p-6 border-l-4 border-green-500">
+            <div class="flex items-center justify-between mb-2 sm:mb-4">
+                <div class="w-9 h-9 sm:w-12 sm:h-12 bg-green-100 rounded-lg flex items-center justify-center">
+                    <i class="fas fa-user-friends text-green-600 text-base sm:text-xl"></i>
                 </div>
-                <span class="text-sm font-medium text-gray-500">Total</span>
+                <span class="text-xs sm:text-sm font-medium text-gray-500">Total</span>
             </div>
-            <h3 class="text-3xl font-bold text-gray-800 mb-1" x-text="stats.total_patients || '0'">0</h3>
-            <p class="text-sm text-gray-600">Registered Patients</p>
-            <div class="mt-3 flex items-center text-sm">
+            <h3 class="text-2xl sm:text-3xl font-bold text-gray-800 mb-0.5 sm:mb-1" x-text="stats.total_patients || '0'">0</h3>
+            <p class="text-xs sm:text-sm text-gray-600">Patients</p>
+            <div class="mt-2 sm:mt-3 flex items-center text-xs sm:text-sm">
                 <span class="text-green-600" x-text="stats.chronic_patients || '0'">0</span>
                 <span class="text-gray-500 ml-1">chronic</span>
             </div>
         </div>
 
         <!-- Revenue Today -->
-        <div class="bg-white rounded-lg shadow-sm p-6 border-l-4 border-purple-500">
-            <div class="flex items-center justify-between mb-4">
-                <div class="w-12 h-12 bg-purple-100 rounded-lg flex items-center justify-center">
-                    <i class="fas fa-dollar-sign text-purple-600 text-xl"></i>
+        <div class="bg-white rounded-lg shadow-sm p-4 sm:p-6 border-l-4 border-purple-500">
+            <div class="flex items-center justify-between mb-2 sm:mb-4">
+                <div class="w-9 h-9 sm:w-12 sm:h-12 bg-purple-100 rounded-lg flex items-center justify-center">
+                    <i class="fas fa-dollar-sign text-purple-600 text-base sm:text-xl"></i>
                 </div>
-                <span class="text-sm font-medium text-gray-500">Today</span>
+                <span class="text-xs sm:text-sm font-medium text-gray-500">Today</span>
             </div>
-            <h3 class="text-3xl font-bold text-gray-800 mb-1">
+            <h3 class="text-xl sm:text-3xl font-bold text-gray-800 mb-0.5 sm:mb-1">
                 $<span x-text="stats.revenue_today || '0.00'">0.00</span>
             </h3>
-            <p class="text-sm text-gray-600">Revenue Collected</p>
-            <div class="mt-3 flex items-center text-sm">
+            <p class="text-xs sm:text-sm text-gray-600">Revenue</p>
+            <div class="mt-2 sm:mt-3 flex items-center text-xs sm:text-sm">
                 <span class="text-gray-600">$<span x-text="stats.outstanding || '0.00'">0.00</span></span>
                 <span class="text-gray-500 ml-1">outstanding</span>
             </div>

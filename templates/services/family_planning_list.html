@@ -7,20 +7,21 @@
 {% block content %}
 <div x-data="familyPlanningList()" x-init="loadRecords()">
     <!-- Header Actions -->
-    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
-        <div class="flex items-center gap-4">
+    <div class="flex flex-col gap-4 mb-6">
+        <!-- Search and Filters Row -->
+        <div class="flex flex-col sm:flex-row gap-3 sm:items-center">
             <!-- Search -->
-            <div class="relative">
+            <div class="relative flex-1 sm:flex-none sm:w-64">
                 <input type="text" x-model="searchQuery" @input.debounce.500ms="searchRecords()"
                        placeholder="Search records..."
-                       class="pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 w-64">
+                       class="pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 w-full text-sm">
                 <i class="fas fa-search absolute left-3 top-3 text-gray-400"></i>
             </div>
 
             <!-- Filters -->
-            <div class="flex gap-2">
+            <div class="flex flex-wrap gap-2">
                 <select x-model="filters.method" @change="loadRecords()"
-                        class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500">
+                        class="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 text-sm">
                     <option value="">All Methods</option>
                     <option value="pills">Oral Contraceptive Pills</option>
                     <option value="injection">Contraceptive Injection (Depo)</option>
@@ -34,67 +35,71 @@
 
                 <input type="date" x-model="filters.date_from" @change="loadRecords()"
                        placeholder="From"
-                       class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500">
+                       class="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 text-sm">
 
                 <input type="date" x-model="filters.date_to" @change="loadRecords()"
                        placeholder="To"
-                       class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500">
+                       class="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 text-sm">
             </div>
         </div>
 
-        <button @click="newRecord()"
-                class="bg-green-600 text-white px-6 py-2 rounded-lg hover:bg-green-700 transition-colors flex items-center gap-2">
-            <i class="fas fa-plus"></i>
-            <span>New Family Planning Record</span>
-        </button>
+        <!-- Action Button -->
+        <div class="flex justify-end">
+            <button @click="newRecord()"
+                    class="bg-green-600 text-white px-4 sm:px-6 py-2 rounded-lg hover:bg-green-700 transition-colors flex items-center gap-2 text-sm sm:text-base">
+                <i class="fas fa-plus"></i>
+                <span>New Family Planning Record</span>
+            </button>
+        </div>
     </div>
 
     <!-- Stats -->
-    <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
-        <div class="bg-white rounded-lg shadow-sm p-4 border-l-4 border-green-500">
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4 mb-6">
+        <div class="bg-white rounded-lg shadow-sm p-3 sm:p-4 border-l-4 border-green-500">
             <div class="flex items-center justify-between">
                 <div>
-                    <p class="text-sm text-gray-600">Active Patients</p>
-                    <p class="text-2xl font-bold text-gray-800" x-text="stats.total || '0'">0</p>
+                    <p class="text-xs sm:text-sm text-gray-600">Active Patients</p>
+                    <p class="text-xl sm:text-2xl font-bold text-gray-800" x-text="stats.total || '0'">0</p>
                 </div>
-                <i class="fas fa-heart text-3xl text-green-500"></i>
+                <i class="fas fa-heart text-2xl sm:text-3xl text-green-500 hidden sm:block"></i>
             </div>
         </div>
 
-        <div class="bg-white rounded-lg shadow-sm p-4 border-l-4 border-blue-500">
+        <div class="bg-white rounded-lg shadow-sm p-3 sm:p-4 border-l-4 border-blue-500">
             <div class="flex items-center justify-between">
                 <div>
-                    <p class="text-sm text-gray-600">IUD</p>
-                    <p class="text-2xl font-bold text-gray-800" x-text="stats.iud || '0'">0</p>
+                    <p class="text-xs sm:text-sm text-gray-600">IUD</p>
+                    <p class="text-xl sm:text-2xl font-bold text-gray-800" x-text="stats.iud || '0'">0</p>
                 </div>
-                <i class="fas fa-circle text-3xl text-blue-500"></i>
+                <i class="fas fa-circle text-2xl sm:text-3xl text-blue-500 hidden sm:block"></i>
             </div>
         </div>
 
-        <div class="bg-white rounded-lg shadow-sm p-4 border-l-4 border-purple-500">
+        <div class="bg-white rounded-lg shadow-sm p-3 sm:p-4 border-l-4 border-purple-500">
             <div class="flex items-center justify-between">
                 <div>
-                    <p class="text-sm text-gray-600">Injections</p>
-                    <p class="text-2xl font-bold text-gray-800" x-text="stats.injection || '0'">0</p>
+                    <p class="text-xs sm:text-sm text-gray-600">Injections</p>
+                    <p class="text-xl sm:text-2xl font-bold text-gray-800" x-text="stats.injection || '0'">0</p>
                 </div>
-                <i class="fas fa-syringe text-3xl text-purple-500"></i>
+                <i class="fas fa-syringe text-2xl sm:text-3xl text-purple-500 hidden sm:block"></i>
             </div>
         </div>
 
-        <div class="bg-white rounded-lg shadow-sm p-4 border-l-4 border-pink-500">
+        <div class="bg-white rounded-lg shadow-sm p-3 sm:p-4 border-l-4 border-pink-500">
             <div class="flex items-center justify-between">
                 <div>
-                    <p class="text-sm text-gray-600">Follow-ups Due</p>
-                    <p class="text-2xl font-bold text-gray-800" x-text="stats.followups_due || '0'">0</p>
+                    <p class="text-xs sm:text-sm text-gray-600">Follow-ups Due</p>
+                    <p class="text-xl sm:text-2xl font-bold text-gray-800" x-text="stats.followups_due || '0'">0</p>
                 </div>
-                <i class="fas fa-calendar-check text-3xl text-pink-500"></i>
+                <i class="fas fa-calendar-check text-2xl sm:text-3xl text-pink-500 hidden sm:block"></i>
             </div>
         </div>
     </div>
 
     <!-- Family Planning Table -->
     <div class="bg-white rounded-lg shadow-sm overflow-hidden">
-        <div class="overflow-x-auto">
+        <!-- Desktop Table -->
+        <div class="hidden md:block overflow-x-auto">
             <table class="min-w-full divide-y divide-gray-200">
                 <thead class="bg-gray-50">
                     <tr>
@@ -168,6 +173,49 @@
                     </template>
                 </tbody>
             </table>
+        </div>
+
+        <!-- Mobile Cards -->
+        <div class="md:hidden divide-y divide-gray-200">
+            <template x-if="loading">
+                <div class="px-4 py-8 text-center">
+                    <i class="fas fa-spinner fa-spin text-3xl text-gray-400 mb-2"></i>
+                    <p class="text-gray-500">Loading records...</p>
+                </div>
+            </template>
+
+            <template x-if="!loading && records.length === 0">
+                <div class="px-4 py-8 text-center">
+                    <i class="fas fa-heart text-4xl text-gray-300 mb-2"></i>
+                    <p class="text-gray-500">No family planning records found</p>
+                </div>
+            </template>
+
+            <template x-for="record in records" :key="record.fp_id">
+                <div class="p-4 hover:bg-gray-50">
+                    <div class="flex items-start justify-between gap-2 mb-2">
+                        <div class="min-w-0">
+                            <p class="text-sm font-medium text-gray-900 truncate" x-text="record.patient_name"></p>
+                            <p class="text-xs text-gray-500" x-text="record.patient_number"></p>
+                        </div>
+                        <span class="flex-shrink-0 px-2 py-1 text-xs font-semibold rounded-full bg-green-100 text-green-800"
+                              x-text="record.method_display"></span>
+                    </div>
+                    <div class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-600 mb-3">
+                        <span><i class="fas fa-calendar mr-1 text-gray-400"></i><span x-text="record.visit_date"></span></span>
+                        <span x-show="record.blood_pressure"><i class="fas fa-heartbeat mr-1 text-gray-400"></i><span x-text="record.blood_pressure"></span></span>
+                        <span x-show="record.performed_by_name"><i class="fas fa-user-md mr-1 text-gray-400"></i><span x-text="record.performed_by_name"></span></span>
+                        <span :class="record.is_overdue ? 'text-red-600 font-semibold' : ''">
+                            <i class="fas fa-calendar-check mr-1 text-gray-400"></i>Next: <span x-text="record.next_appointment_date || 'N/A'"></span>
+                        </span>
+                    </div>
+                    <div class="flex flex-wrap gap-4 text-xs">
+                        <button @click="viewRecord(record.fp_id)" class="text-green-600"><i class="fas fa-eye mr-1"></i>View</button>
+                        <button @click="scheduleFollowup(record.fp_id)" class="text-blue-600"><i class="fas fa-calendar-plus mr-1"></i>Follow-up</button>
+                        <button @click="printRecord(record.fp_id)" class="text-purple-600"><i class="fas fa-print mr-1"></i>Print</button>
+                    </div>
+                </div>
+            </template>
         </div>
 
         <!-- Pagination -->

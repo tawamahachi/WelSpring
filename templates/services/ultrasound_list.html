@@ -7,20 +7,21 @@
 {% block content %}
 <div x-data="ultrasoundList()" x-init="loadScans()">
     <!-- Header Actions -->
-    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
-        <div class="flex items-center gap-4">
+    <div class="flex flex-col gap-4 mb-6">
+        <!-- Search and Filters Row -->
+        <div class="flex flex-col sm:flex-row gap-3 sm:items-center">
             <!-- Search -->
-            <div class="relative">
+            <div class="relative flex-1 sm:flex-none sm:w-64">
                 <input type="text" x-model="searchQuery" @input.debounce.500ms="searchScans()"
                        placeholder="Search scans..."
-                       class="pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 w-64">
+                       class="pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 w-full text-sm">
                 <i class="fas fa-search absolute left-3 top-3 text-gray-400"></i>
             </div>
 
             <!-- Filters -->
-            <div class="flex gap-2">
+            <div class="flex flex-wrap gap-2">
                 <select x-model="filters.scan_type" @change="loadScans()"
-                        class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500">
+                        class="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 text-sm">
                     <option value="">All Types</option>
                     <option value="obstetric">Obstetric (Pregnancy)</option>
                     <option value="abdominal">Abdominal</option>
@@ -32,67 +33,71 @@
 
                 <input type="date" x-model="filters.date_from" @change="loadScans()"
                        placeholder="From"
-                       class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500">
+                       class="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 text-sm">
 
                 <input type="date" x-model="filters.date_to" @change="loadScans()"
                        placeholder="To"
-                       class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500">
+                       class="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 text-sm">
             </div>
         </div>
 
-        <button @click="newScan()"
-                class="bg-purple-600 text-white px-6 py-2 rounded-lg hover:bg-purple-700 transition-colors flex items-center gap-2">
-            <i class="fas fa-plus"></i>
-            <span>New Scan</span>
-        </button>
+        <!-- Action Button -->
+        <div class="flex justify-end">
+            <button @click="newScan()"
+                    class="bg-purple-600 text-white px-4 sm:px-6 py-2 rounded-lg hover:bg-purple-700 transition-colors flex items-center gap-2 text-sm sm:text-base">
+                <i class="fas fa-plus"></i>
+                <span>New Scan</span>
+            </button>
+        </div>
     </div>
 
     <!-- Stats -->
-    <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
-        <div class="bg-white rounded-lg shadow-sm p-4 border-l-4 border-purple-500">
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4 mb-6">
+        <div class="bg-white rounded-lg shadow-sm p-3 sm:p-4 border-l-4 border-purple-500">
             <div class="flex items-center justify-between">
                 <div>
-                    <p class="text-sm text-gray-600">Total Scans</p>
-                    <p class="text-2xl font-bold text-gray-800" x-text="stats.total || '0'">0</p>
+                    <p class="text-xs sm:text-sm text-gray-600">Total Scans</p>
+                    <p class="text-xl sm:text-2xl font-bold text-gray-800" x-text="stats.total || '0'">0</p>
                 </div>
-                <i class="fas fa-baby text-3xl text-purple-500"></i>
+                <i class="fas fa-baby text-2xl sm:text-3xl text-purple-500 hidden sm:block"></i>
             </div>
         </div>
 
-        <div class="bg-white rounded-lg shadow-sm p-4 border-l-4 border-pink-500">
+        <div class="bg-white rounded-lg shadow-sm p-3 sm:p-4 border-l-4 border-pink-500">
             <div class="flex items-center justify-between">
                 <div>
-                    <p class="text-sm text-gray-600">Obstetric</p>
-                    <p class="text-2xl font-bold text-gray-800" x-text="stats.obstetric || '0'">0</p>
+                    <p class="text-xs sm:text-sm text-gray-600">Obstetric</p>
+                    <p class="text-xl sm:text-2xl font-bold text-gray-800" x-text="stats.obstetric || '0'">0</p>
                 </div>
-                <i class="fas fa-heart text-3xl text-pink-500"></i>
+                <i class="fas fa-heart text-2xl sm:text-3xl text-pink-500 hidden sm:block"></i>
             </div>
         </div>
 
-        <div class="bg-white rounded-lg shadow-sm p-4 border-l-4 border-blue-500">
+        <div class="bg-white rounded-lg shadow-sm p-3 sm:p-4 border-l-4 border-blue-500">
             <div class="flex items-center justify-between">
                 <div>
-                    <p class="text-sm text-gray-600">This Week</p>
-                    <p class="text-2xl font-bold text-gray-800" x-text="stats.week || '0'">0</p>
+                    <p class="text-xs sm:text-sm text-gray-600">This Week</p>
+                    <p class="text-xl sm:text-2xl font-bold text-gray-800" x-text="stats.week || '0'">0</p>
                 </div>
-                <i class="fas fa-calendar-week text-3xl text-blue-500"></i>
+                <i class="fas fa-calendar-week text-2xl sm:text-3xl text-blue-500 hidden sm:block"></i>
             </div>
         </div>
 
-        <div class="bg-white rounded-lg shadow-sm p-4 border-l-4 border-green-500">
+        <div class="bg-white rounded-lg shadow-sm p-3 sm:p-4 border-l-4 border-green-500">
             <div class="flex items-center justify-between">
                 <div>
-                    <p class="text-sm text-gray-600">This Month</p>
-                    <p class="text-2xl font-bold text-gray-800" x-text="stats.month || '0'">0</p>
+                    <p class="text-xs sm:text-sm text-gray-600">This Month</p>
+                    <p class="text-xl sm:text-2xl font-bold text-gray-800" x-text="stats.month || '0'">0</p>
                 </div>
-                <i class="fas fa-calendar-alt text-3xl text-green-500"></i>
+                <i class="fas fa-calendar-alt text-2xl sm:text-3xl text-green-500 hidden sm:block"></i>
             </div>
         </div>
     </div>
 
     <!-- Scans Table -->
     <div class="bg-white rounded-lg shadow-sm overflow-hidden">
-        <div class="overflow-x-auto">
+        <!-- Desktop Table -->
+        <div class="hidden md:block overflow-x-auto">
             <table class="min-w-full divide-y divide-gray-200">
                 <thead class="bg-gray-50">
                     <tr>
@@ -159,6 +164,48 @@
                     </template>
                 </tbody>
             </table>
+        </div>
+
+        <!-- Mobile Cards -->
+        <div class="md:hidden divide-y divide-gray-200">
+            <template x-if="loading">
+                <div class="px-4 py-8 text-center">
+                    <i class="fas fa-spinner fa-spin text-3xl text-gray-400 mb-2"></i>
+                    <p class="text-gray-500">Loading scans...</p>
+                </div>
+            </template>
+
+            <template x-if="!loading && scans.length === 0">
+                <div class="px-4 py-8 text-center">
+                    <i class="fas fa-baby text-4xl text-gray-300 mb-2"></i>
+                    <p class="text-gray-500">No scans found</p>
+                </div>
+            </template>
+
+            <template x-for="scan in scans" :key="scan.scan_id">
+                <div class="p-4 hover:bg-gray-50">
+                    <div class="flex items-start justify-between gap-2 mb-2">
+                        <div class="min-w-0">
+                            <p class="text-sm font-medium text-gray-900 truncate" x-text="scan.patient_name"></p>
+                            <p class="text-xs text-gray-500" x-text="scan.patient_number"></p>
+                        </div>
+                        <span class="flex-shrink-0 px-2 py-1 text-xs font-semibold rounded-full bg-purple-100 text-purple-800 capitalize"
+                              x-text="scan.scan_type"></span>
+                    </div>
+                    <div class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-600 mb-2">
+                        <span><i class="fas fa-calendar mr-1 text-gray-400"></i><span x-text="scan.scan_date"></span></span>
+                        <span x-show="scan.scan_type === 'obstetric' && scan.gestational_age_weeks">
+                            <i class="fas fa-baby mr-1 text-gray-400"></i><span x-text="`${scan.gestational_age_weeks}w ${scan.gestational_age_days || 0}d`"></span>
+                        </span>
+                        <span x-show="scan.performed_by_name"><i class="fas fa-user-md mr-1 text-gray-400"></i><span x-text="scan.performed_by_name"></span></span>
+                    </div>
+                    <p x-show="scan.indication" class="text-xs text-gray-500 mb-3 truncate" x-text="scan.indication"></p>
+                    <div class="flex flex-wrap gap-4 text-xs">
+                        <button @click="viewScan(scan.scan_id)" class="text-purple-600"><i class="fas fa-eye mr-1"></i>View</button>
+                        <button @click="printReport(scan.scan_id)" class="text-blue-600"><i class="fas fa-print mr-1"></i>Print</button>
+                    </div>
+                </div>
+            </template>
         </div>
 
         <!-- Pagination -->

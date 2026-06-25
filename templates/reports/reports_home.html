@@ -228,32 +228,32 @@
     <!-- Quick Stats Dashboard -->
     <div class="bg-white rounded-lg shadow-sm p-6 mb-8">
         <h3 class="text-lg font-semibold text-gray-800 mb-4">Key Metrics (Today)</h3>
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
             <div class="p-4 bg-gradient-to-br from-blue-50 to-blue-100 rounded-lg">
-                <p class="text-sm text-blue-600 font-medium mb-1">Appointments</p>
-                <p class="text-3xl font-bold text-blue-900" x-text="metrics.appointments || '0'">0</p>
+                <p class="text-xs sm:text-sm text-blue-600 font-medium mb-1">Appointments</p>
+                <p class="text-2xl sm:text-3xl font-bold text-blue-900" x-text="metrics.appointments || '0'">0</p>
                 <p class="text-xs text-blue-600 mt-1">
                     <span x-text="metrics.appointments_completed || '0'">0</span> completed
                 </p>
             </div>
 
             <div class="p-4 bg-gradient-to-br from-green-50 to-green-100 rounded-lg">
-                <p class="text-sm text-green-600 font-medium mb-1">Revenue</p>
-                <p class="text-3xl font-bold text-green-900">$<span x-text="formatCurrency(metrics.revenue || 0)">0.00</span></p>
+                <p class="text-xs sm:text-sm text-green-600 font-medium mb-1">Revenue</p>
+                <p class="text-2xl sm:text-3xl font-bold text-green-900">$<span x-text="formatCurrency(metrics.revenue || 0)">0.00</span></p>
                 <p class="text-xs text-green-600 mt-1">
                     <span x-text="metrics.bills || '0'">0</span> bills processed
                 </p>
             </div>
 
             <div class="p-4 bg-gradient-to-br from-purple-50 to-purple-100 rounded-lg">
-                <p class="text-sm text-purple-600 font-medium mb-1">New Patients</p>
-                <p class="text-3xl font-bold text-purple-900" x-text="metrics.new_patients || '0'">0</p>
+                <p class="text-xs sm:text-sm text-purple-600 font-medium mb-1">New Patients</p>
+                <p class="text-2xl sm:text-3xl font-bold text-purple-900" x-text="metrics.new_patients || '0'">0</p>
                 <p class="text-xs text-purple-600 mt-1">registered today</p>
             </div>
 
             <div class="p-4 bg-gradient-to-br from-orange-50 to-orange-100 rounded-lg">
-                <p class="text-sm text-orange-600 font-medium mb-1">Queue</p>
-                <p class="text-3xl font-bold text-orange-900" x-text="metrics.queue || '0'">0</p>
+                <p class="text-xs sm:text-sm text-orange-600 font-medium mb-1">Queue</p>
+                <p class="text-2xl sm:text-3xl font-bold text-orange-900" x-text="metrics.queue || '0'">0</p>
                 <p class="text-xs text-orange-600 mt-1">patients waiting</p>
             </div>
         </div>

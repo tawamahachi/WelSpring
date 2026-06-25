@@ -7,44 +7,44 @@
 {% block content %}
 <div x-data="queueDisplay()" x-init="loadQueue()">
     <!-- Queue Stats -->
-    <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
-        <div class="bg-white rounded-lg shadow-sm p-4 border-l-4 border-yellow-500">
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4 mb-6">
+        <div class="bg-white rounded-lg shadow-sm p-3 sm:p-4 border-l-4 border-yellow-500">
             <div class="flex items-center justify-between">
                 <div>
-                    <p class="text-sm text-gray-600">Waiting</p>
-                    <p class="text-3xl font-bold text-gray-800" x-text="stats.waiting || '0'">0</p>
+                    <p class="text-xs sm:text-sm text-gray-600">Waiting</p>
+                    <p class="text-2xl sm:text-3xl font-bold text-gray-800" x-text="stats.waiting || '0'">0</p>
                 </div>
-                <i class="fas fa-users text-3xl text-yellow-500"></i>
+                <i class="fas fa-users text-2xl sm:text-3xl text-yellow-500 hidden sm:block"></i>
             </div>
         </div>
 
-        <div class="bg-white rounded-lg shadow-sm p-4 border-l-4 border-blue-500">
+        <div class="bg-white rounded-lg shadow-sm p-3 sm:p-4 border-l-4 border-blue-500">
             <div class="flex items-center justify-between">
                 <div>
-                    <p class="text-sm text-gray-600">In Consultation</p>
-                    <p class="text-3xl font-bold text-gray-800" x-text="stats.in_consultation || '0'">0</p>
+                    <p class="text-xs sm:text-sm text-gray-600">In Consultation</p>
+                    <p class="text-2xl sm:text-3xl font-bold text-gray-800" x-text="stats.in_consultation || '0'">0</p>
                 </div>
-                <i class="fas fa-user-md text-3xl text-blue-500"></i>
+                <i class="fas fa-user-md text-2xl sm:text-3xl text-blue-500 hidden sm:block"></i>
             </div>
         </div>
 
-        <div class="bg-white rounded-lg shadow-sm p-4 border-l-4 border-green-500">
+        <div class="bg-white rounded-lg shadow-sm p-3 sm:p-4 border-l-4 border-green-500">
             <div class="flex items-center justify-between">
                 <div>
-                    <p class="text-sm text-gray-600">Completed Today</p>
-                    <p class="text-3xl font-bold text-gray-800" x-text="stats.completed || '0'">0</p>
+                    <p class="text-xs sm:text-sm text-gray-600">Completed Today</p>
+                    <p class="text-2xl sm:text-3xl font-bold text-gray-800" x-text="stats.completed || '0'">0</p>
                 </div>
-                <i class="fas fa-check-circle text-3xl text-green-500"></i>
+                <i class="fas fa-check-circle text-2xl sm:text-3xl text-green-500 hidden sm:block"></i>
             </div>
         </div>
 
-        <div class="bg-white rounded-lg shadow-sm p-4 border-l-4 border-orange-500">
+        <div class="bg-white rounded-lg shadow-sm p-3 sm:p-4 border-l-4 border-orange-500">
             <div class="flex items-center justify-between">
                 <div>
-                    <p class="text-sm text-gray-600">Avg Wait Time</p>
-                    <p class="text-3xl font-bold text-gray-800" x-text="stats.avg_wait_time || '0'">0</p>
+                    <p class="text-xs sm:text-sm text-gray-600">Avg Wait Time</p>
+                    <p class="text-2xl sm:text-3xl font-bold text-gray-800" x-text="stats.avg_wait_time || '0'">0</p>
                 </div>
-                <i class="fas fa-clock text-3xl text-orange-500"></i>
+                <i class="fas fa-clock text-2xl sm:text-3xl text-orange-500 hidden sm:block"></i>
             </div>
         </div>
     </div>
@@ -76,7 +76,8 @@
 
     <!-- Normal View -->
     <div x-show="displayMode === 'normal'" class="bg-white rounded-lg shadow-sm overflow-hidden">
-        <div class="overflow-x-auto">
+        <!-- Desktop Table -->
+        <div class="hidden md:block overflow-x-auto">
             <table class="min-w-full divide-y divide-gray-200">
                 <thead class="bg-gray-50">
                     <tr>
@@ -157,6 +158,54 @@
                     </template>
                 </tbody>
             </table>
+        </div>
+
+        <!-- Mobile Cards -->
+        <div class="md:hidden divide-y divide-gray-200">
+            <template x-if="loading && queue.length === 0">
+                <div class="px-4 py-8 text-center">
+                    <i class="fas fa-spinner fa-spin text-3xl text-gray-400 mb-2"></i>
+                    <p class="text-gray-500">Loading queue...</p>
+                </div>
+            </template>
+
+            <template x-if="!loading && queue.length === 0">
+                <div class="px-4 py-8 text-center">
+                    <i class="fas fa-check-circle text-4xl text-gray-300 mb-2"></i>
+                    <p class="text-gray-500">No patients in queue</p>
+                </div>
+            </template>
+
+            <template x-for="item in queue" :key="item.queue_id">
+                <div class="p-4 hover:bg-gray-50" :class="item.status === 'in_consultation' ? 'bg-blue-50' : ''">
+                    <div class="flex items-start gap-3 mb-2">
+                        <div class="flex-shrink-0 w-10 h-10 bg-yellow-100 rounded-full flex items-center justify-center">
+                            <span class="font-bold text-yellow-800" x-text="item.queue_number"></span>
+                        </div>
+                        <div class="min-w-0 flex-1">
+                            <p class="text-sm font-medium text-gray-900 truncate" x-text="item.patient_name"></p>
+                            <p class="text-xs text-gray-500" x-text="item.patient_number"></p>
+                        </div>
+                        <span class="flex-shrink-0 px-2 py-1 text-xs font-semibold rounded-full"
+                              :class="{
+                                  'bg-yellow-100 text-yellow-800': item.status === 'waiting',
+                                  'bg-blue-100 text-blue-800': item.status === 'in_consultation',
+                                  'bg-green-100 text-green-800': item.status === 'completed'
+                              }"
+                              x-text="item.status"></span>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-gray-600 mb-3">
+                        <span x-show="item.service_type"><i class="fas fa-stethoscope mr-1 text-gray-400"></i><span x-text="item.service_type"></span></span>
+                        <span><i class="fas fa-clock mr-1 text-gray-400"></i><span x-text="item.wait_time"></span></span>
+                        <span class="px-2 py-0.5 rounded-full font-semibold" :class="item.priority === 'urgent' ? 'bg-red-100 text-red-800' : 'bg-yellow-100 text-yellow-800'" x-text="item.priority"></span>
+                    </div>
+                    <div class="flex flex-wrap gap-4 text-xs">
+                        <button @click="callNext(item.queue_id)" x-show="item.status === 'waiting'" class="text-blue-600"><i class="fas fa-bell mr-1"></i>Call</button>
+                        <button @click="markComplete(item.queue_id)" x-show="item.status === 'in_consultation'" class="text-green-600"><i class="fas fa-check mr-1"></i>Complete</button>
+                        <button @click="cancelQueue(item.queue_id)" x-show="item.status === 'waiting'" class="text-red-600"><i class="fas fa-times mr-1"></i>Cancel</button>
+                    </div>
+                </div>
+            </template>
         </div>
     </div>
 

@@ -42,14 +42,14 @@
                 </div>
 
                 <!-- Selected Patient Display -->
-                <div x-show="form.patient" class="mt-3 p-3 bg-blue-50 rounded-lg">
-                    <div class="flex items-center justify-between">
-                        <div>
-                            <p class="font-medium text-gray-900" x-text="selectedPatient?.full_name"></p>
-                            <p class="text-sm text-gray-600" x-text="selectedPatient?.patient_number"></p>
+                <div x-show="form.patient" class="mt-3 p-4 bg-green-50 rounded-lg border border-green-100">
+                    <div class="flex items-center justify-between gap-3">
+                        <div class="min-w-0">
+                            <p class="font-semibold text-gray-900 truncate" x-text="selectedPatient?.full_name"></p>
+                            <p class="text-sm text-gray-600 font-mono mt-0.5" x-text="selectedPatient?.patient_number"></p>
                         </div>
                         <button type="button" @click="clearPatient()"
-                                class="text-red-600 hover:text-red-800">
+                                class="flex-shrink-0 w-8 h-8 flex items-center justify-center text-red-500 hover:text-red-700 hover:bg-red-50 rounded-lg transition-colors">
                             <i class="fas fa-times"></i>
                         </button>
                     </div>
@@ -153,13 +153,13 @@
             </div>
 
             <!-- Form Actions -->
-            <div class="flex gap-4 justify-end pt-4 border-t border-gray-200">
+            <div class="flex flex-col-reverse sm:flex-row gap-3 sm:justify-end pt-4 border-t border-gray-200">
                 <a href="{% url 'appointment_list' %}"
-                   class="px-6 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition-colors">
+                   class="px-6 py-2.5 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition-colors text-center text-sm font-medium">
                     Cancel
                 </a>
                 <button type="submit" :disabled="submitting"
-                        class="bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2">
+                        class="bg-blue-600 text-white px-6 py-2.5 rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 text-sm font-medium">
                     <i class="fas" :class="submitting ? 'fa-spinner fa-spin' : 'fa-calendar-check'"></i>
                     <span x-text="submitting ? 'Booking...' : 'Book Appointment'"></span>
                 </button>

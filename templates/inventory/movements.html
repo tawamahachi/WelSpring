@@ -42,7 +42,7 @@
     <!-- Item Summary Card (if item_id is provided) -->
     <template x-if="item">
         <div class="bg-white rounded-lg shadow-sm p-6 mb-6">
-            <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
                 <div>
                     <p class="text-sm text-gray-500">Current Stock</p>
                     <p class="text-2xl font-bold" :class="item.is_low_stock ? 'text-red-600' : 'text-gray-800'"
@@ -65,41 +65,41 @@
     </template>
 
     <!-- Movement Summary Stats -->
-    <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
-        <div class="bg-white rounded-lg shadow-sm p-4 border-l-4 border-green-500">
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4 mb-6">
+        <div class="bg-white rounded-lg shadow-sm p-3 sm:p-4 border-l-4 border-green-500">
             <div class="flex items-center justify-between">
                 <div>
-                    <p class="text-sm text-gray-600">Total Stock In</p>
-                    <p class="text-2xl font-bold text-green-600" x-text="stats.stock_in || '0'">0</p>
+                    <p class="text-xs sm:text-sm text-gray-600">Total Stock In</p>
+                    <p class="text-xl sm:text-2xl font-bold text-green-600" x-text="stats.stock_in || '0'">0</p>
                 </div>
-                <i class="fas fa-arrow-down text-3xl text-green-500"></i>
+                <i class="fas fa-arrow-down text-2xl sm:text-3xl text-green-500 hidden sm:block"></i>
             </div>
         </div>
-        <div class="bg-white rounded-lg shadow-sm p-4 border-l-4 border-red-500">
+        <div class="bg-white rounded-lg shadow-sm p-3 sm:p-4 border-l-4 border-red-500">
             <div class="flex items-center justify-between">
                 <div>
-                    <p class="text-sm text-gray-600">Total Stock Out</p>
-                    <p class="text-2xl font-bold text-red-600" x-text="stats.stock_out || '0'">0</p>
+                    <p class="text-xs sm:text-sm text-gray-600">Total Stock Out</p>
+                    <p class="text-xl sm:text-2xl font-bold text-red-600" x-text="stats.stock_out || '0'">0</p>
                 </div>
-                <i class="fas fa-arrow-up text-3xl text-red-500"></i>
+                <i class="fas fa-arrow-up text-2xl sm:text-3xl text-red-500 hidden sm:block"></i>
             </div>
         </div>
-        <div class="bg-white rounded-lg shadow-sm p-4 border-l-4 border-blue-500">
+        <div class="bg-white rounded-lg shadow-sm p-3 sm:p-4 border-l-4 border-blue-500">
             <div class="flex items-center justify-between">
                 <div>
-                    <p class="text-sm text-gray-600">Adjustments</p>
-                    <p class="text-2xl font-bold text-blue-600" x-text="stats.adjustments || '0'">0</p>
+                    <p class="text-xs sm:text-sm text-gray-600">Adjustments</p>
+                    <p class="text-xl sm:text-2xl font-bold text-blue-600" x-text="stats.adjustments || '0'">0</p>
                 </div>
-                <i class="fas fa-exchange-alt text-3xl text-blue-500"></i>
+                <i class="fas fa-exchange-alt text-2xl sm:text-3xl text-blue-500 hidden sm:block"></i>
             </div>
         </div>
-        <div class="bg-white rounded-lg shadow-sm p-4 border-l-4 border-purple-500">
+        <div class="bg-white rounded-lg shadow-sm p-3 sm:p-4 border-l-4 border-purple-500">
             <div class="flex items-center justify-between">
                 <div>
-                    <p class="text-sm text-gray-600">Total Movements</p>
-                    <p class="text-2xl font-bold text-purple-600" x-text="stats.total || '0'">0</p>
+                    <p class="text-xs sm:text-sm text-gray-600">Total Movements</p>
+                    <p class="text-xl sm:text-2xl font-bold text-purple-600" x-text="stats.total || '0'">0</p>
                 </div>
-                <i class="fas fa-history text-3xl text-purple-500"></i>
+                <i class="fas fa-history text-2xl sm:text-3xl text-purple-500 hidden sm:block"></i>
             </div>
         </div>
     </div>
@@ -109,7 +109,8 @@
         <div class="px-6 py-4 border-b border-gray-200">
             <h3 class="text-lg font-bold text-gray-800">Movement History</h3>
         </div>
-        <div class="overflow-x-auto">
+        <!-- Desktop Table -->
+        <div class="hidden md:block overflow-x-auto">
             <table class="min-w-full divide-y divide-gray-200">
                 <thead class="bg-gray-50">
                     <tr>
@@ -190,6 +191,56 @@
                     </template>
                 </tbody>
             </table>
+        </div>
+
+        <!-- Mobile Cards -->
+        <div class="md:hidden divide-y divide-gray-200">
+            <template x-if="loading">
+                <div class="px-4 py-8 text-center">
+                    <i class="fas fa-spinner fa-spin text-3xl text-gray-400 mb-2"></i>
+                    <p class="text-gray-500">Loading movements...</p>
+                </div>
+            </template>
+
+            <template x-if="!loading && movements.length === 0">
+                <div class="px-4 py-8 text-center">
+                    <i class="fas fa-history text-4xl text-gray-300 mb-2"></i>
+                    <p class="text-gray-500">No movements found</p>
+                </div>
+            </template>
+
+            <template x-for="movement in movements" :key="movement.movement_id">
+                <div class="p-4 hover:bg-gray-50">
+                    <div class="flex items-start justify-between gap-2 mb-2">
+                        <div class="min-w-0">
+                            <p class="text-sm font-medium text-gray-900 truncate" x-show="!itemId" x-text="movement.item_name"></p>
+                            <p class="text-xs text-gray-500"><span x-text="movement.movement_date"></span> <span x-text="movement.movement_time || ''"></span></p>
+                        </div>
+                        <span class="flex-shrink-0 px-2 py-1 text-xs font-semibold rounded-full"
+                              :class="{
+                                  'bg-green-100 text-green-800': movement.movement_type === 'stock_in',
+                                  'bg-red-100 text-red-800': movement.movement_type === 'stock_out',
+                                  'bg-blue-100 text-blue-800': movement.movement_type === 'adjustment',
+                                  'bg-yellow-100 text-yellow-800': movement.movement_type === 'return',
+                                  'bg-orange-100 text-orange-800': movement.movement_type === 'expired',
+                                  'bg-purple-100 text-purple-800': movement.movement_type === 'transfer'
+                              }"
+                              x-text="movement.movement_type_display || movement.movement_type"></span>
+                    </div>
+                    <div class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-600">
+                        <span class="font-medium"
+                              :class="{
+                                  'text-green-600': movement.movement_type === 'stock_in' || movement.movement_type === 'return',
+                                  'text-red-600': movement.movement_type === 'stock_out' || movement.movement_type === 'expired'
+                              }">
+                            <span x-text="(movement.movement_type === 'stock_in' || movement.movement_type === 'return') ? '+' : '-'"></span><span x-text="movement.quantity"></span>
+                        </span>
+                        <span><span x-text="movement.quantity_before"></span><i class="fas fa-arrow-right mx-1 text-gray-400"></i><span x-text="movement.quantity_after"></span></span>
+                        <span x-show="movement.performed_by_name"><i class="fas fa-user mr-1 text-gray-400"></i><span x-text="movement.performed_by_name || 'System'"></span></span>
+                    </div>
+                    <p x-show="movement.notes" class="text-xs text-gray-500 mt-1 truncate" x-text="movement.notes"></p>
+                </div>
+            </template>
         </div>
 
         <!-- Pagination -->

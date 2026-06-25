@@ -51,20 +51,25 @@
          * LAYOUT SHIFT FIX
          * The inline script above sets .sidebar-initially-open on <html> synchronously
          * before paint so the main content starts at the correct margin — no jump.
-         * The transition is disabled on first load via [x-cloak] trick, then re-enabled
-         * after Alpine initialises.
+         *
+         * MOBILE/TABLET: sidebar is an overlay — it must NEVER push the main content.
+         * DESKTOP (lg+): sidebar pushes the main content via margin-left.
          */
         #main-content-wrapper {
-            /* No transition on initial load — set by Alpine after init */
             transition: none;
             margin-left: 0;
         }
-        html.sidebar-initially-open #main-content-wrapper {
-            margin-left: 256px;
-        }
-        /* Re-enable smooth transition once Alpine is ready (class added in init()) */
-        #main-content-wrapper.transitions-ready {
-            transition: margin-left 0.3s ease-in-out;
+        /* Only shift content on desktop — mobile is overlay-only */
+        @media (min-width: 1024px) {
+            html.sidebar-initially-open #main-content-wrapper {
+                margin-left: 256px;
+            }
+            #main-content-wrapper.transitions-ready {
+                transition: margin-left 0.3s ease-in-out;
+            }
+            #main-content-wrapper.sidebar-open {
+                margin-left: 256px;
+            }
         }
 
         /* Sidebar: start in correct position immediately via the html class */
@@ -251,8 +256,7 @@
 
         <!-- Main Content -->
         <div id="main-content-wrapper" class="flex flex-col min-h-screen"
-             :class="sidebarOpen ? 'sidebar-open' : ''"
-             :style="sidebarOpen ? 'margin-left: 256px;' : 'margin-left: 0;'">
+             :class="sidebarOpen ? 'sidebar-open' : ''">
             <!-- Top Header -->
             {% if user.is_authenticated %}
             <header class="bg-white border-b border-gray-200 sticky top-0 z-30">
@@ -266,7 +270,9 @@
                             <i class="fas fa-bars text-lg"></i>
                         </button>
                         
-                        {% if request.resolver_match and request.resolver_match.url_name != 'dashboard' %}
+                        {% if request.resolver_match %}
+                        {% with url_name=request.resolver_match.url_name %}
+                        {% if url_name != 'dashboard' and url_name != 'patient_list' and url_name != 'appointment_list' and url_name != 'queue_display' and url_name != 'visit_list' and url_name != 'bill_list' and url_name != 'item_list' and url_name != 'service_menu' and url_name != 'reports_home' and url_name != 'user_list' and url_name != 'permissions_overview' and url_name != 'audit_log_list' and url_name != 'login_history_list' %}
                         <!-- Desktop/Tablet Back Button -->
                         <button onclick="smartGoBack()" class="mr-4 text-gray-500 hover:text-gray-800 bg-gray-100 hover:bg-gray-200 rounded-full w-8 h-8 hidden sm:flex items-center justify-center transition-colors" title="Go Back">
                             <i class="fas fa-arrow-left text-sm"></i>
@@ -275,6 +281,8 @@
                         <button onclick="smartGoBack()" class="mr-4 text-gray-500 hover:text-gray-800 flex sm:hidden items-center justify-center transition-colors" title="Go Back">
                             <i class="fas fa-arrow-left text-xl"></i>
                         </button>
+                        {% endif %}
+                        {% endwith %}
                         {% endif %}
 
                         <div class="min-w-0">
@@ -352,17 +360,28 @@
                         const wrapper = document.getElementById('main-content-wrapper');
                         if (wrapper) wrapper.classList.add('transitions-ready');
                         document.body.classList.add('alpine-ready');
+                        // CRITICAL: hand off from the pre-paint CSS class to Alpine's
+                        // reactive bindings. The `html.sidebar-initially-open` rules have
+                        // higher specificity than the Tailwind translate/`margin` classes,
+                        // so leaving the class on <html> permanently pins the sidebar open
+                        // (translateX(0) wins over -translate-x-full) — it can never close.
+                        document.documentElement.classList.remove('sidebar-initially-open');
+                    });
+
+                    // Close sidebar on Escape key.
+                    document.addEventListener('keydown', (e) => {
+                        if (e.key === 'Escape' && this.sidebarOpen) this.closeSidebar();
                     });
                 },
 
                 toggleSidebar() {
                     this.sidebarOpen = !this.sidebarOpen;
-                    localStorage.setItem('sidebarOpen', this.sidebarOpen);
+                    localStorage.setItem('sidebarOpen', String(this.sidebarOpen));
                 },
 
                 closeSidebar() {
                     this.sidebarOpen = false;
-                    localStorage.setItem('sidebarOpen', false);
+                    localStorage.setItem('sidebarOpen', 'false');
                 }
             }
         }
