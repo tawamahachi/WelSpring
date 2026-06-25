@@ -19,6 +19,9 @@ if ! docker compose version >/dev/null 2>&1; then
     sudo chmod +x /usr/local/lib/docker/cli-plugins/docker-compose
 fi
 
+echo "Removing any existing web container..."
+docker rm -f welspring-web 2>/dev/null || true
+
 echo "Building and restarting web service..."
 docker compose up -d --build web
 
