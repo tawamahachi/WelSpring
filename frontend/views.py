@@ -6,7 +6,8 @@ from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.utils import timezone
 from django.views.decorators.http import require_http_methods
-from apps.accounts.models import User
+from apps.accounts.models import LoginHistory, User
+from welspring.utils import get_client_ip
 
 
 def design_showcase(request):
@@ -35,6 +36,12 @@ def login_view(request):
 
         if user is not None:
             login(request, user)
+            LoginHistory.objects.create(
+                user=user,
+                ip_address=get_client_ip(request),
+                user_agent=request.META.get("HTTP_USER_AGENT", ""),
+                success=True,
+            )
             messages.success(request, f'Welcome back, {user.full_name}!')
 
             # Redirect to next or dashboard
@@ -43,6 +50,13 @@ def login_view(request):
         else:
             if user_obj:
                 user_obj.record_failed_login()
+                LoginHistory.objects.create(
+                    user=user_obj,
+                    ip_address=get_client_ip(request),
+                    user_agent=request.META.get("HTTP_USER_AGENT", ""),
+                    success=False,
+                    failure_reason="Invalid password",
+                )
             messages.error(request, 'Invalid username or password')
 
     return render(request, 'auth/login.html')

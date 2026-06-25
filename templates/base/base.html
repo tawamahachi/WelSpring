@@ -9,8 +9,11 @@
     <!-- CRITICAL: Synchronous sidebar state script — must run before any paint to prevent layout shift -->
     <script>
         (function() {
+            // On mobile the sidebar is always closed on page load (overlay pattern).
+            // On desktop we restore the saved state so the layout doesn't jump.
+            if (window.innerWidth < 1024) return;
             var saved = localStorage.getItem('sidebarOpen');
-            var isOpen = (saved !== null) ? (saved === 'true') : (window.innerWidth >= 1024);
+            var isOpen = (saved !== null) ? (saved === 'true') : true;
             if (isOpen) {
                 document.documentElement.classList.add('sidebar-initially-open');
             }
@@ -346,11 +349,13 @@
 
         function sidebarController() {
             return {
-                // Pre-read localStorage synchronously so Alpine's initial value
-                // matches what the inline <head> script already applied — no jump.
+                // Mobile: always closed on page load (overlay pattern — a new page
+                // should never inherit an open sidebar from the previous page).
+                // Desktop: restore the saved state so the layout doesn't jump.
                 sidebarOpen: (function() {
+                    if (window.innerWidth < 1024) return false;
                     var saved = localStorage.getItem('sidebarOpen');
-                    return (saved !== null) ? (saved === 'true') : (window.innerWidth >= 1024);
+                    return (saved !== null) ? (saved === 'true') : true;
                 })(),
 
                 init() {
