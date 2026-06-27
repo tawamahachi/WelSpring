@@ -28,17 +28,17 @@
             </div>
             <div>
                 <p class="text-sm text-gray-600">Balance Due</p>
-                <p class="text-lg font-bold text-red-600">$<span x-text="bill?.balance_due"></span></p>
+                <p class="text-lg font-bold text-red-600">$<span x-text="bill?.amount_outstanding"></span></p>
             </div>
             <div>
                 <p class="text-sm text-gray-600">Payment Status</p>
                 <span class="inline-block px-3 py-1 text-xs font-semibold rounded-full"
                       :class="{
-                          'bg-green-100 text-green-800': bill?.payment_status === 'paid',
-                          'bg-yellow-100 text-yellow-800': bill?.payment_status === 'partially_paid',
-                          'bg-red-100 text-red-800': bill?.payment_status === 'unpaid'
+                          'bg-green-100 text-green-800': bill?.status === 'paid',
+                          'bg-yellow-100 text-yellow-800': bill?.status === 'partial',
+                          'bg-red-100 text-red-800': bill?.status === 'pending'
                       }"
-                      x-text="bill?.payment_status"></span>
+                      x-text="bill?.status"></span>
             </div>
         </div>
     </div>
@@ -56,16 +56,16 @@
                 <div class="relative">
                     <span class="absolute left-3 top-3 text-gray-500">$</span>
                     <input type="number" x-model="form.amount" step="0.01" min="0.01"
-                           :max="bill?.balance_due" required
+                           :max="bill?.amount_outstanding" required
                            class="w-full pl-8 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
                 </div>
                 <div class="mt-2 flex gap-2">
-                    <button type="button" @click="form.amount = bill?.balance_due"
+                    <button type="button" @click="form.amount = bill?.amount_outstanding"
                             class="text-sm text-blue-600 hover:text-blue-800">
-                        Full Amount ($<span x-text="bill?.balance_due"></span>)
+                        Full Amount ($<span x-text="bill?.amount_outstanding"></span>)
                     </button>
                 </div>
-                <p x-show="errors.amount" x-text="errors.amount" class="text-red-500 text-sm mt-1"></p>
+                <p x-show="errors.amount" x-text="Array.isArray(errors.amount) ? errors.amount.join(', ') : errors.amount" class="text-red-500 text-sm mt-1"></p>
             </div>
 
             <!-- Payment Method -->
@@ -84,15 +84,15 @@
                     <option value="medical_aid">Medical Aid</option>
                     <option value="card">Card</option>
                 </select>
-                <p x-show="errors.payment_method" x-text="errors.payment_method" class="text-red-500 text-sm mt-1"></p>
+                <p x-show="errors.payment_method" x-text="Array.isArray(errors.payment_method) ? errors.payment_method.join(', ') : errors.payment_method" class="text-red-500 text-sm mt-1"></p>
             </div>
 
-            <!-- Mobile Money Details -->
+            <!-- Mobile Money Number -->
             <div x-show="['ecocash', 'onemoney', 'innbucks'].includes(form.payment_method)">
                 <label class="block text-sm font-medium text-gray-700 mb-2">
                     Mobile Number
                 </label>
-                <input type="tel" x-model="form.mobile_number"
+                <input type="tel" x-model="form.mobile_money_provider"
                        placeholder="e.g., 0771234567"
                        class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
             </div>
@@ -102,7 +102,7 @@
                 <label class="block text-sm font-medium text-gray-700 mb-2">
                     Transaction Reference
                 </label>
-                <input type="text" x-model="form.transaction_reference"
+                <input type="text" x-model="form.reference_number"
                        placeholder="Reference number or transaction ID"
                        class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
             </div>
@@ -112,7 +112,7 @@
                 <label class="block text-sm font-medium text-gray-700 mb-2">
                     Received By
                 </label>
-                <input type="text" x-model="form.received_by" readonly
+                <input type="text" value="{{ request.user.get_full_name }}" readonly
                        class="w-full px-4 py-2 border border-gray-200 rounded-lg bg-gray-50 text-gray-700">
             </div>
 
@@ -124,6 +124,14 @@
                 <textarea x-model="form.notes" rows="2"
                           placeholder="Additional notes..."
                           class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"></textarea>
+            </div>
+
+            <!-- Error summary -->
+            <div x-show="Object.keys(errors).length > 0" class="bg-red-50 border border-red-200 rounded-lg p-4">
+                <p class="text-red-700 text-sm font-medium mb-1">Please fix the following errors:</p>
+                <template x-for="[field, msg] in Object.entries(errors)" :key="field">
+                    <p class="text-red-600 text-sm" x-text="field + ': ' + (Array.isArray(msg) ? msg.join(', ') : msg)"></p>
+                </template>
             </div>
 
             <!-- Receipt Options -->
@@ -143,7 +151,7 @@
 
         <!-- Form Actions -->
         <div class="flex flex-col-reverse sm:flex-row gap-3 sm:justify-end pt-6 border-t border-gray-200 mt-6">
-            <a :href="'/billing/'"
+            <a href="/billing/"
                class="px-6 py-2.5 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition-colors text-center text-sm font-medium">
                 Cancel
             </a>
@@ -168,11 +176,12 @@ function paymentForm() {
         bill: null,
         form: {
             bill: '{{ bill_id }}',
+            patient: null,              // populated from bill after loadBill()
             amount: 0,
             payment_method: '',
-            mobile_number: '',
-            transaction_reference: '',
-            received_by: '{{ request.user.full_name }}',
+            mobile_money_provider: '',  // correct field name for serializer
+            reference_number: '',       // correct field name for serializer
+            transaction_status: 'successful',  // direct payments are always successful
             notes: ''
         },
         errors: {},
@@ -188,7 +197,10 @@ function paymentForm() {
                 const response = await fetch(`/api/billing/bills/${this.billId}/`);
                 if (response.ok) {
                     this.bill = await response.json();
-                    this.form.amount = this.bill.balance_due;
+                    // Pre-fill amount with the outstanding balance
+                    this.form.amount = this.bill.amount_outstanding;
+                    // Set patient PK required by the serializer
+                    this.form.patient = this.bill.patient;
                 } else {
                     alert('Failed to load bill details');
                 }
@@ -204,6 +216,24 @@ function paymentForm() {
             this.submitting = true;
             this.errors = {};
 
+            // Build payload with only the fields the serializer expects
+            const payload = {
+                bill: this.form.bill,
+                patient: this.form.patient,
+                amount: this.form.amount,
+                payment_method: this.form.payment_method,
+                transaction_status: this.form.transaction_status,
+                notes: this.form.notes,
+            };
+
+            // Only include optional fields if they have values
+            if (this.form.mobile_money_provider) {
+                payload.mobile_money_provider = this.form.mobile_money_provider;
+            }
+            if (this.form.reference_number) {
+                payload.reference_number = this.form.reference_number;
+            }
+
             try {
                 const response = await fetch('/api/billing/payments/', {
                     method: 'POST',
@@ -211,18 +241,18 @@ function paymentForm() {
                         'Content-Type': 'application/json',
                         'X-CSRFToken': '{{ csrf_token }}'
                     },
-                    body: JSON.stringify(this.form)
+                    body: JSON.stringify(payload)
                 });
 
                 if (response.ok) {
                     const data = await response.json();
 
-                    // Print receipt if requested
-                    if (this.printReceipt) {
+                    // Print receipt if requested and payment_id is returned
+                    if (this.printReceipt && data.payment_id) {
                         window.open(`/api/billing/payments/${data.payment_id}/receipt/`, '_blank');
                     }
 
-                    // Redirect to bill list
+                    // Redirect back to billing list
                     window.location.href = '/billing/';
                 } else {
                     const errorData = await response.json();
