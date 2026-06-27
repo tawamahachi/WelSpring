@@ -227,15 +227,25 @@ function loginHistoryViewer() {
         async loadHistory() {
             this.loading = true;
             try {
-                const response = await fetch('/api/accounts/login-history/');
-                if (response.ok) {
-                    this.history = await response.json();
-                    this.filteredHistory = this.history;
-                    this.calculateStats();
-                    this.checkSecurityAlerts();
-                } else {
-                    console.error('Failed to load login history');
+                // Fetch all pages from the paginated API
+                let url = '/api/accounts/login-history/?limit=200';
+                let allRecords = [];
+                while (url) {
+                    const response = await fetch(url);
+                    if (!response.ok) {
+                        console.error('Failed to load login history:', response.status);
+                        break;
+                    }
+                    const data = await response.json();
+                    // Handle both paginated ({results: [...]}) and plain array responses
+                    const records = Array.isArray(data) ? data : (data.results || []);
+                    allRecords = allRecords.concat(records);
+                    url = data.next || null;  // follow next page if exists
                 }
+                this.history = allRecords;
+                this.filteredHistory = allRecords;
+                this.calculateStats();
+                this.checkSecurityAlerts();
             } catch (error) {
                 console.error('Error loading login history:', error);
             } finally {

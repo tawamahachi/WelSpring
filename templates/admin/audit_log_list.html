@@ -289,14 +289,24 @@ function auditLogViewer() {
         async loadLogs() {
             this.loading = true;
             try {
-                const response = await fetch('/api/accounts/audit-logs/');
-                if (response.ok) {
-                    this.logs = await response.json();
-                    this.filteredLogs = this.logs;
-                    this.calculateStats();
-                } else {
-                    console.error('Failed to load audit logs');
+                // Fetch all pages from the paginated API
+                let url = '/api/accounts/audit-logs/?limit=200';
+                let allLogs = [];
+                while (url) {
+                    const response = await fetch(url);
+                    if (!response.ok) {
+                        console.error('Failed to load audit logs:', response.status);
+                        break;
+                    }
+                    const data = await response.json();
+                    // Handle both paginated ({results: [...]}) and plain array responses
+                    const logs = Array.isArray(data) ? data : (data.results || []);
+                    allLogs = allLogs.concat(logs);
+                    url = data.next || null;  // follow next page if exists
                 }
+                this.logs = allLogs;
+                this.filteredLogs = allLogs;
+                this.calculateStats();
             } catch (error) {
                 console.error('Error loading audit logs:', error);
             } finally {
